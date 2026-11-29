@@ -1,7 +1,7 @@
 .mw-slider {
-  --_sl-hit: var(--icon-lg);
-  --_sl-track: var(--space-1-5);
-  --_sl-thumb: var(--icon-sm);
+  --_sl-hit: var(--size-md-h);
+  --_sl-track: var(--space-6);
+  --_sl-thumb: calc(var(--space-6) + var(--space-0-5));
   --_sl-tick: var(--space-1);
   --_sl-v-len: calc(var(--size-lg-h) * 3.5);
   position: relative;
@@ -34,7 +34,9 @@
   width: 100%;
   height: var(--_sl-track);
   border-radius: var(--radius-full);
-  background-color: var(--fill-strong);
+  background-color: var(--fill-default);
+  border: var(--border-width) solid var(--border-subtle);
+  box-sizing: border-box;
   overflow: hidden;
   pointer-events: none;
 }
@@ -69,9 +71,7 @@
   width: var(--_sl-tick);
   height: var(--_sl-tick);
   border-radius: var(--radius-full);
-  /* 实体点 + 品牌色描边：填充段上描边隐去靠点体对比，未填充段靠描边对比 */
-  background-color: var(--bg-raised); /* opaque-ok: tick dot on filled track */
-  box-shadow: 0 0 0 calc(var(--border-width)) var(--accent);
+  background-color: rgb(var(--ink-rgb) / 0.24);
   transform: translate(-50%, -50%);
 }
 
@@ -115,7 +115,7 @@
   height: var(--_sl-thumb);
   border-radius: var(--radius-full);
   background-color: var(--control-knob); /* opaque-ok: physical slider thumb */
-  border: calc(var(--border-width) * 2) solid var(--accent);
+  border: var(--border-width) solid var(--border-subtle);
   box-shadow: var(--shadow-raised);
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -125,10 +125,18 @@
     box-shadow var(--duration-fast) var(--ease-standard);
 }
 
+.mw-slider:active:not(.mw-slider--disabled) .mw-slider__handle {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
 .mw-slider--vertical .mw-slider__handle {
   top: auto;
   left: 50%;
   transform: translate(-50%, 50%);
+}
+
+.mw-slider--vertical:active:not(.mw-slider--disabled) .mw-slider__handle {
+  transform: translate(-50%, 50%) scale(1.05);
 }
 
 .mw-slider__input:focus-visible ~ .mw-slider__handle {
