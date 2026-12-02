@@ -68,4 +68,83 @@ describe("SiteHeader mobile navigation", () => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true }));
     expect(document.activeElement).toBe(links.at(-1)?.element);
   });
+
+  it("支持桌面端二级下拉菜单、Escape 收起与移动端分组展开", async () => {
+    mounted = mountUiComponent(SiteHeader, {
+      attachTo: document.body,
+      props: {
+        items: [
+          {
+            label: "产品",
+            children: [
+              { label: "检索与轻消化", href: "#search", desc: "多源检索与逐字证据" },
+              { label: "在线体验案例", href: "#case", badge: "免登录" },
+            ],
+          },
+          { label: "定价", href: "#pricing" },
+        ],
+        showLang: true,
+        langLabel: "EN",
+        langTitle: "切换语言",
+      },
+      slots: {
+        "mobile-bar-actions": '<a href="/start" class="mw-btn-site">免费开始</a>',
+      },
+    });
+
+    expect(mounted.find(".mw-site-header__mobile-bar-actions .mw-btn-site").exists()).toBe(true);
+
+    const trigger = mounted.get(".mw-site-header__dropdown-trigger");
+    expect(trigger.attributes("aria-expanded")).toBe("false");
+    await trigger.trigger("click");
+    await nextTick();
+    expect(trigger.attributes("aria-expanded")).toBe("true");
+    expect(mounted.findAll(".mw-site-header__dropdown-item")).toHaveLength(2);
+    expect(mounted.find(".mw-site-header__dropdown-badge").text()).toBe("免登录");
+
+    await mounted.findAll(".mw-site-header__dropdown-item")[1]!.trigger("click");
+    await nextTick();
+    expect(mounted.emitted("nav-select")?.length).toBe(1);
+    expect(mounted.find(".mw-site-header__dropdown").exists()).toBe(false);
+
+    await trigger.trigger("click");
+    await nextTick();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(mounted.find(".mw-site-header__dropdown").exists()).toBe(false);
+
+    await mounted.get("button.mw-site-header__burger").trigger("click");
+    await nextTick();
+    expect(mounted.findAll(".mw-site-header__drawer-sublink")).toHaveLength(2);
+    const groupBtn = mounted.get(".mw-site-header__drawer-group-btn");
+    await groupBtn.trigger("click");
+    await nextTick();
+    expect(mounted.findAll(".mw-site-header__drawer-sublink")).toHaveLength(0);
+  });
+
+  it("含多分组 children 时渲染双栏超级菜单与外链安全属性", async () => {
+    mounted = mountUiComponent(SiteHeader, {
+      attachTo: document.body,
+      props: {
+        items: [
+          {
+            label: "产品",
+            children: [
+              { label: "文献检索与精读", href: "/product/literature", group: "核心工作台" },
+              { label: "妙记 · 田野调查", href: "/product/minutes", group: "核心工作台", badge: "社科特色" },
+              { label: "芒果降 AI", href: "https://rewrite.example.com", group: "生态与在线体验", external: true },
+            ],
+          },
+        ],
+      },
+    });
+
+    await mounted.get(".mw-site-header__dropdown-trigger").trigger("click");
+    await nextTick();
+    expect(mounted.find(".mw-site-header__dropdown--mega").exists()).toBe(true);
+    expect(mounted.findAll(".mw-site-header__dropdown-col")).toHaveLength(2);
+    const ext = mounted.findAll(".mw-site-header__dropdown-item")[2]!;
+    expect(ext.attributes("target")).toBe("_blank");
+    expect(ext.attributes("rel")).toContain("noopener");
+  });
 });

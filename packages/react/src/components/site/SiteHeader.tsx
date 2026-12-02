@@ -1,4 +1,5 @@
 import {
+  Fragment,
   forwardRef,
   useCallback,
   useEffect,
@@ -9,19 +10,35 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { ChevronDown, Globe, Menu, Moon, Sun, X } from "lucide-react";
 import { useThemePreference } from "../../lib/theme";
 import AppLogo from "../AppLogo";
 
-export interface SiteNavItem {
+export interface SiteNavChild {
   label: string;
   href: string;
+  desc?: string;
+  badge?: string;
+  group?: string;
+  external?: boolean;
+}
+
+export interface SiteNavItem {
+  label: string;
+  href?: string;
   active?: boolean;
+  children?: SiteNavChild[];
 }
 
 export interface SiteHeaderMobileActionsProps {
   closeDrawer: () => void;
+}
+
+export interface SiteHeaderNavSelectPayload {
+  event: ReactMouseEvent<HTMLAnchorElement>;
+  href: string;
+  item: SiteNavItem;
+  child?: SiteNavChild;
 }
 
 export interface SiteHeaderProps extends HTMLAttributes<HTMLElement> {
@@ -36,11 +53,32 @@ export interface SiteHeaderProps extends HTMLAttributes<HTMLElement> {
   menuLabel?: string;
   brandLabel?: string;
   onToggleLang?: () => void;
+  onNavSelect?: (payload: SiteHeaderNavSelectPayload) => void;
   brand?: ReactNode;
   actions?: ReactNode;
+  mobileBarActions?:
+    | ReactNode
+    | ((props: SiteHeaderMobileActionsProps) => ReactNode);
   mobileActions?:
     | ReactNode
     | ((props: SiteHeaderMobileActionsProps) => ReactNode);
+}
+
+function itemKey(item: SiteNavItem, index: number): string {
+  return item.href ?? `group:${item.label}:${index}`;
+}
+
+function groupedChildren(
+  children: SiteNavChild[],
+): Array<{ group: string | null; items: SiteNavChild[] }> {
+  const groups: Array<{ group: string | null; items: SiteNavChild[] }> = [];
+  for (const child of children) {
+    const g = child.group ?? null;
+    const existing = groups.find((entry) => entry.group === g);
+    if (existing) existing.items.push(child);
+    else groups.push({ group: g, items: [child] });
+  }
+  return groups;
 }
 
 export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
@@ -57,8 +95,10 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
       menuLabel = "Menu",
       brandLabel = "MangoWrite",
       onToggleLang,
+      onNavSelect,
       brand,
       actions,
+      mobileBarActions,
       mobileActions,
       className,
       ...rest
@@ -68,12 +108,16 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
     const { resolved: themeResolved, setTheme } = useThemePreference();
     const [scrolled, setScrolled] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
 
     const headerRef = useRef<HTMLElement | null>(null);
     const burgerRef = useRef<HTMLButtonElement | null>(null);
     const drawerRef = useRef<HTMLDivElement | null>(null);
     const previousOverflowRef = useRef("");
     const menuOpenRef = useRef(false);
+    const openDropdownRef = useRef<string | null>(null);
+    const dropdownCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const setHeaderNode = useCallback(
       (node: HTMLElement | null) => {
@@ -85,6 +129,69 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
         }
       },
       [forwardedRef],
+    );
+
+    const clearDropdownTimer = useCallback(() => {
+      if (dropdownCloseTimerRef.current !== null) {
+        clearTimeout(dropdownCloseTimerRef.current);
+        dropdownCloseTimerRef.current = null;
+      }
+    }, []);
+
+    const dropdownHoverOpenedAtRef = useRef(0);
+
+    const closeDesktopDropdown = useCallback(
+      (restoreFocus = false) => {
+        const closedKey = openDropdownRef.current;
+        clearDropdownTimer();
+        openDropdownRef.current = null;
+        setOpenDropdown(null);
+        if (restoreFocus && closedKey) {
+          const trigger = Array.from(
+            headerRef.current?.querySelectorAll<HTMLButtonElement>(
+              "[data-dropdown-key]",
+            ) ?? [],
+          ).find((el) => el.dataset.dropdownKey === closedKey);
+          trigger?.focus();
+        }
+      },
+      [clearDropdownTimer],
+    );
+
+    const openDesktopDropdown = useCallback(
+      (key: string) => {
+        clearDropdownTimer();
+        if (openDropdownRef.current !== key) {
+          dropdownHoverOpenedAtRef.current = Date.now();
+        }
+        openDropdownRef.current = key;
+        setOpenDropdown(key);
+      },
+      [clearDropdownTimer],
+    );
+
+    const scheduleCloseDropdown = useCallback(() => {
+      clearDropdownTimer();
+      dropdownCloseTimerRef.current = setTimeout(() => {
+        openDropdownRef.current = null;
+        setOpenDropdown(null);
+      }, 120);
+    }, [clearDropdownTimer]);
+
+    const toggleDesktopDropdown = useCallback(
+      (key: string) => {
+        clearDropdownTimer();
+        if (openDropdownRef.current === key) {
+          if (Date.now() - dropdownHoverOpenedAtRef.current < 250) return;
+          openDropdownRef.current = null;
+          setOpenDropdown(null);
+        } else {
+          dropdownHoverOpenedAtRef.current = 0;
+          openDropdownRef.current = key;
+          setOpenDropdown(key);
+        }
+      },
+      [clearDropdownTimer],
     );
 
     const remeasureDrawerMax = useCallback(() => {
@@ -121,13 +228,28 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
         closeDrawer();
         return;
       }
+      closeDesktopDropdown();
       if (typeof document !== "undefined") {
         previousOverflowRef.current = document.body.style.overflow;
         document.body.style.overflow = "hidden";
       }
       menuOpenRef.current = true;
       setMenuOpen(true);
-    }, [closeDrawer]);
+    }, [closeDesktopDropdown, closeDrawer]);
+
+    const handleNavClick = useCallback(
+      (
+        event: ReactMouseEvent<HTMLAnchorElement>,
+        item: SiteNavItem,
+        child?: SiteNavChild,
+      ) => {
+        const href = child?.href ?? item.href ?? "";
+        onNavSelect?.({ event, href, item, child });
+        closeDesktopDropdown();
+        if (menuOpenRef.current) closeDrawer();
+      },
+      [closeDesktopDropdown, closeDrawer, onNavSelect],
+    );
 
     useLayoutEffect(() => {
       if (!menuOpen) return;
@@ -148,13 +270,25 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
         else if (window.scrollY <= 20) setScrolled(false);
       };
 
+      const onDocumentPointerDown = (e: Event) => {
+        if (!openDropdownRef.current) return;
+        const target = e.target as Node | null;
+        if (target && headerRef.current?.contains(target)) return;
+        closeDesktopDropdown();
+      };
+
       const onKeyDown = (e: KeyboardEvent) => {
-        if (!menuOpenRef.current) return;
         if (e.key === "Escape") {
-          closeDrawer();
-          return;
+          if (openDropdownRef.current) {
+            closeDesktopDropdown(true);
+            return;
+          }
+          if (menuOpenRef.current) {
+            closeDrawer();
+            return;
+          }
         }
-        if (e.key !== "Tab") return;
+        if (!menuOpenRef.current || e.key !== "Tab") return;
         const focusables = drawerFocusables();
         const first = focusables[0];
         const last = focusables.at(-1);
@@ -178,33 +312,50 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
 
       document.addEventListener("scroll", onScroll, true);
       document.addEventListener("keydown", onKeyDown);
+      document.addEventListener("pointerdown", onDocumentPointerDown);
       window.addEventListener("resize", remeasureDrawerMax);
 
       return () => {
+        clearDropdownTimer();
         document.removeEventListener("scroll", onScroll, true);
         document.removeEventListener("keydown", onKeyDown);
+        document.removeEventListener("pointerdown", onDocumentPointerDown);
         window.removeEventListener("resize", remeasureDrawerMax);
         if (menuOpenRef.current) {
           document.body.style.overflow = previousOverflowRef.current;
         }
       };
-    }, [closeDrawer, drawerFocusables, remeasureDrawerMax]);
+    }, [clearDropdownTimer, closeDesktopDropdown, closeDrawer, drawerFocusables, remeasureDrawerMax]);
 
     const handleToggleTheme = (event: ReactMouseEvent<HTMLButtonElement>) => {
       setTheme(themeResolved === "dark" ? "light" : "dark", event.nativeEvent);
+    };
+
+    const isMobileGroupOpen = (key: string) => mobileExpanded[key] ?? true;
+
+    const toggleMobileGroup = (key: string) => {
+      setMobileExpanded((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }));
     };
 
     const classes = [
       "mw-site-header",
       "mw-frost",
       scrolled ? "scrolled" : undefined,
+      menuOpen ? "is-drawer-open" : undefined,
       className,
     ]
       .filter(Boolean)
       .join(" ");
 
+    const hasMobileBarActions = mobileBarActions !== undefined && mobileBarActions !== null;
+    const hasMobileActions = mobileActions !== undefined && mobileActions !== null;
+
     return (
-      <header ref={setHeaderNode} {...rest} className={classes}>
+      <>
+        {menuOpen ? (
+          <div className="mw-site-header__scrim" onClick={closeDrawer} />
+        ) : null}
+        <header ref={setHeaderNode} {...rest} className={classes}>
         <div className="mw-site-header__inner">
           <a
             href={homeHref}
@@ -217,66 +368,194 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
           <div className="mw-site-header__desktop">
             {items.length > 0 ? (
               <nav className="mw-site-header__nav" aria-label={navigationLabel}>
-                {items.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    className={[
-                      "mw-site-header__link",
-                      item.active ? "active" : undefined,
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    aria-current={item.active ? "page" : undefined}
-                  >
-                    {item.label}
-                  </a>
-                ))}
+                {items.map((item, idx) => {
+                  const key = itemKey(item, idx);
+                  if (item.children?.length) {
+                    const isOpen = openDropdown === key;
+                    return (
+                      <div
+                        key={key}
+                        className="mw-site-header__dropdown-wrap"
+                        onMouseEnter={() => openDesktopDropdown(key)}
+                        onMouseLeave={scheduleCloseDropdown}
+                      >
+                        <button
+                          type="button"
+                          className={[
+                            "mw-site-header__link",
+                            "mw-site-header__dropdown-trigger",
+                            item.active || isOpen ? "active" : undefined,
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                          data-dropdown-key={key}
+                          aria-expanded={isOpen}
+                          onClick={() => toggleDesktopDropdown(key)}
+                        >
+                          <span>{item.label}</span>
+                          <ChevronDown
+                            className={[
+                              "mw-site-header__chevron",
+                              isOpen ? "is-open" : undefined,
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {isOpen ? (() => {
+                          const groups = groupedChildren(item.children);
+                          const isMega = groups.length >= 2;
+                          return (
+                            <div
+                              className={[
+                                "mw-site-header__dropdown-bridge",
+                                isMega ? "is-mega" : undefined,
+                              ]
+                                .filter(Boolean)
+                                .join(" ")}
+                            >
+                              <div
+                                className={[
+                                  "mw-site-header__dropdown",
+                                  isMega ? "mw-site-header__dropdown--mega" : undefined,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                              >
+                                {groups.map((grp, gIdx) => (
+                                  <div
+                                    key={grp.group ?? `col-${gIdx}`}
+                                    className={[
+                                      "mw-site-header__dropdown-col",
+                                      gIdx > 0 ? "is-secondary" : undefined,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" ")}
+                                  >
+                                    {grp.group ? (
+                                      <div className="mw-site-header__dropdown-group">
+                                        {grp.group}
+                                      </div>
+                                    ) : null}
+                                    {grp.items.map((child) => (
+                                      <a
+                                        key={`${child.href}:${child.label}`}
+                                        href={child.href}
+                                        target={child.external ? "_blank" : undefined}
+                                        rel={child.external ? "noopener noreferrer" : undefined}
+                                        className="mw-site-header__dropdown-item"
+                                        onClick={(e) => handleNavClick(e, item, child)}
+                                      >
+                                        <span className="mw-site-header__dropdown-head">
+                                          <span className="mw-site-header__dropdown-title">
+                                            {child.label}
+                                          </span>
+                                          {child.badge ? (
+                                            <span className="mw-site-header__dropdown-badge">
+                                              {child.badge}
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        {child.desc ? (
+                                          <span className="mw-site-header__dropdown-desc">
+                                            {child.desc}
+                                          </span>
+                                        ) : null}
+                                      </a>
+                                    ))}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })() : null}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <a
+                      key={key}
+                      href={item.href}
+                      className={[
+                        "mw-site-header__link",
+                        item.active ? "active" : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      aria-current={item.active ? "page" : undefined}
+                      onClick={(e) => handleNavClick(e, item)}
+                    >
+                      {item.label}
+                    </a>
+                  );
+                })}
               </nav>
             ) : null}
 
-            {showLang ? (
-              <button
-                type="button"
-                className="mw-site-header__icon-btn mw-site-header__lang"
-                aria-label={langTitle}
-                title={langTitle}
-                onClick={() => onToggleLang?.()}
-              >
-                {langLabel}
-              </button>
+            {items.length > 0 && (showLang || showTheme || actions) ? (
+              <span className="mw-site-header__divider" aria-hidden="true" />
             ) : null}
 
-            {showTheme ? (
-              <button
-                type="button"
-                className="mw-site-header__icon-btn mw-site-header__theme-btn"
-                data-theme-state={themeResolved}
-                aria-label={themeLabel}
-                title={themeLabel}
-                onClick={handleToggleTheme}
-              >
-                <span className="mw-site-header__theme-stage" aria-hidden="true">
-                  <Sun className="mw-site-header__theme-icon mw-site-header__theme-icon--sun" />
-                  <Moon className="mw-site-header__theme-icon mw-site-header__theme-icon--moon" />
-                </span>
-              </button>
-            ) : null}
+            <div className="mw-site-header__utilities">
+              {showLang ? (
+                <button
+                  type="button"
+                  className="mw-site-header__icon-btn mw-site-header__lang"
+                  aria-label={langTitle}
+                  title={langTitle}
+                  onClick={() => onToggleLang?.()}
+                >
+                  {langLabel}
+                </button>
+              ) : null}
 
-            {actions}
+              {showTheme ? (
+                <button
+                  type="button"
+                  className="mw-site-header__icon-btn mw-site-header__theme-btn"
+                  data-theme-state={themeResolved}
+                  aria-label={themeLabel}
+                  title={themeLabel}
+                  onClick={handleToggleTheme}
+                >
+                  <span className="mw-site-header__theme-stage" aria-hidden="true">
+                    <Sun className="mw-site-header__theme-icon mw-site-header__theme-icon--sun" />
+                    <Moon className="mw-site-header__theme-icon mw-site-header__theme-icon--moon" />
+                  </span>
+                </button>
+              ) : null}
+
+              {actions}
+            </div>
           </div>
 
-          <button
-            ref={burgerRef}
-            type="button"
-            className="mw-site-header__burger"
-            aria-expanded={menuOpen}
-            aria-controls="mw-site-header-drawer"
-            aria-label={menuLabel}
-            onClick={toggleDrawer}
-          >
-            {!menuOpen ? <Menu aria-hidden="true" /> : <X aria-hidden="true" />}
-          </button>
+          <div className="mw-site-header__mobile-bar">
+            {hasMobileBarActions ? (
+              <div className="mw-site-header__mobile-bar-actions">
+                {typeof mobileBarActions === "function"
+                  ? mobileBarActions({ closeDrawer })
+                  : mobileBarActions}
+              </div>
+            ) : null}
+            <button
+              ref={burgerRef}
+              type="button"
+              className={[
+                "mw-site-header__burger",
+                menuOpen ? "is-open" : undefined,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-expanded={menuOpen}
+              aria-controls="mw-site-header-drawer"
+              aria-label={menuLabel}
+              onClick={toggleDrawer}
+            >
+              {!menuOpen ? <Menu aria-hidden="true" /> : <X aria-hidden="true" />}
+            </button>
+          </div>
         </div>
 
         {menuOpen ? (
@@ -294,72 +573,144 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                 className="mw-site-header__drawer-nav"
                 aria-label={navigationLabel}
               >
-                {items.map((item) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    className={[
-                      "mw-site-header__drawer-link",
-                      item.active ? "active" : undefined,
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    aria-current={item.active ? "page" : undefined}
-                    onClick={closeDrawer}
-                  >
-                    {item.label}
-                  </a>
-                ))}
+                {items.map((item, idx) => {
+                  const key = itemKey(item, idx);
+                  if (item.children?.length) {
+                    const expanded = isMobileGroupOpen(key);
+                    return (
+                      <div key={key} className="mw-site-header__drawer-group">
+                        <button
+                          type="button"
+                          className="mw-site-header__drawer-group-btn"
+                          aria-expanded={expanded}
+                          onClick={() => toggleMobileGroup(key)}
+                        >
+                          <span>{item.label}</span>
+                          <ChevronDown
+                            className={[
+                              "mw-site-header__chevron",
+                              expanded ? "is-open" : undefined,
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {expanded ? (
+                          <div className="mw-site-header__drawer-sublist">
+                            {groupedChildren(item.children).map((grp, gIdx) => (
+                              <Fragment key={grp.group ?? `mgrp-${gIdx}`}>
+                                {grp.group ? (
+                                  <div className="mw-site-header__drawer-subhead">
+                                    {grp.group}
+                                  </div>
+                                ) : null}
+                                {grp.items.map((child) => (
+                                  <a
+                                    key={`${child.href}:${child.label}`}
+                                    href={child.href}
+                                    target={child.external ? "_blank" : undefined}
+                                    rel={child.external ? "noopener noreferrer" : undefined}
+                                    className="mw-site-header__drawer-sublink"
+                                    onClick={(e) => handleNavClick(e, item, child)}
+                                  >
+                                    <span className="mw-site-header__dropdown-head">
+                                      <span className="mw-site-header__drawer-sublink-title">
+                                        {child.label}
+                                      </span>
+                                      {child.badge ? (
+                                        <span className="mw-site-header__dropdown-badge">
+                                          {child.badge}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    {child.desc ? (
+                                      <span className="mw-site-header__drawer-sublink-desc">
+                                        {child.desc}
+                                      </span>
+                                    ) : null}
+                                  </a>
+                                ))}
+                              </Fragment>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <a
+                      key={key}
+                      href={item.href}
+                      className={[
+                        "mw-site-header__drawer-link",
+                        item.active ? "active" : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      aria-current={item.active ? "page" : undefined}
+                      onClick={(e) => handleNavClick(e, item)}
+                    >
+                      {item.label}
+                    </a>
+                  );
+                })}
               </nav>
             ) : null}
-            <div className="mw-site-header__drawer-row">
-              {showLang ? (
-                <button
-                  type="button"
-                  className="mw-site-header__drawer-theme mw-site-header__lang"
-                  aria-label={langTitle}
-                  onClick={() => {
-                    onToggleLang?.();
-                    closeDrawer();
-                  }}
-                >
-                  {langLabel}
-                </button>
-              ) : null}
-              {showTheme ? (
-                <button
-                  type="button"
-                  className="mw-site-header__drawer-theme mw-site-header__theme-btn"
-                  data-theme-state={themeResolved}
-                  aria-label={themeLabel}
-                  onClick={handleToggleTheme}
-                >
-                  <span
-                    className="mw-site-header__theme-stage"
-                    aria-hidden="true"
-                  >
-                    <Sun className="mw-site-header__theme-icon mw-site-header__theme-icon--sun" />
-                    <Moon className="mw-site-header__theme-icon mw-site-header__theme-icon--moon" />
-                  </span>
-                </button>
-              ) : null}
-              {typeof mobileActions === "function"
-                ? mobileActions({ closeDrawer })
-                : mobileActions}
-            </div>
+
+            {showLang || showTheme || hasMobileActions ? (
+              <div className="mw-site-header__drawer-footer">
+                {showLang || showTheme ? (
+                  <div className="mw-site-header__drawer-prefs">
+                    {showLang ? (
+                      <button
+                        type="button"
+                        className="mw-site-header__drawer-pref-btn mw-site-header__lang"
+                        aria-label={langTitle}
+                        onClick={() => {
+                          onToggleLang?.();
+                          closeDrawer();
+                        }}
+                      >
+                        <Globe className="mw-site-header__pref-icon" aria-hidden="true" />
+                        <span>{langTitle}</span>
+                        <span className="mw-site-header__pref-pill">{langLabel}</span>
+                      </button>
+                    ) : null}
+                    {showTheme ? (
+                      <button
+                        type="button"
+                        className="mw-site-header__drawer-pref-btn mw-site-header__theme-btn"
+                        data-theme-state={themeResolved}
+                        aria-label={themeLabel}
+                        onClick={handleToggleTheme}
+                      >
+                        <span
+                          className="mw-site-header__theme-stage"
+                          aria-hidden="true"
+                        >
+                          <Sun className="mw-site-header__theme-icon mw-site-header__theme-icon--sun" />
+                          <Moon className="mw-site-header__theme-icon mw-site-header__theme-icon--moon" />
+                        </span>
+                        <span>{themeLabel}</span>
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                {hasMobileActions ? (
+                  <div className="mw-site-header__drawer-row">
+                    {typeof mobileActions === "function"
+                      ? mobileActions({ closeDrawer })
+                      : mobileActions}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
-
-        {menuOpen && typeof document !== "undefined"
-          ? createPortal(
-              <div
-                className="mw-site-header__scrim"
-                onClick={closeDrawer}
-              />,
-              document.body,
-            )
-          : null}
-      </header>
+        </header>
+      </>
     );
   },
 );
