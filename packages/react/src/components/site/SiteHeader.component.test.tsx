@@ -112,4 +112,62 @@ describe("SiteHeader", () => {
     expect(themeBtn.getAttribute("data-theme-state")).toBe("dark");
     setTheme("light", { animate: false });
   });
+
+  it("支持桌面端二级下拉、mobileBarActions 与移动端分组收起", () => {
+    const onNavSelect = vi.fn();
+    const { container } = render(
+      <SiteHeader
+        items={[
+          {
+            label: "产品",
+            children: [
+              { label: "检索与轻消化", href: "#search", desc: "多源检索" },
+              { label: "在线体验案例", href: "#case", badge: "免登录" },
+            ],
+          },
+          { label: "定价", href: "#pricing" },
+        ]}
+        onNavSelect={onNavSelect}
+        mobileBarActions={<a href="/start" className="mw-btn-site">免费开始</a>}
+      />,
+    );
+
+    expect(container.querySelector(".mw-site-header__mobile-bar-actions .mw-btn-site")).not.toBeNull();
+    const trigger = container.querySelector<HTMLButtonElement>(".mw-site-header__dropdown-trigger")!;
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelectorAll(".mw-site-header__dropdown-item")).toHaveLength(2);
+
+    fireEvent.click(container.querySelectorAll(".mw-site-header__dropdown-item")[1]!);
+    expect(onNavSelect).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".mw-site-header__dropdown")).toBeNull();
+
+    fireEvent.click(container.querySelector("button.mw-site-header__burger")!);
+    expect(container.querySelectorAll(".mw-site-header__drawer-sublink")).toHaveLength(2);
+    fireEvent.click(container.querySelector(".mw-site-header__drawer-group-btn")!);
+    expect(container.querySelectorAll(".mw-site-header__drawer-sublink")).toHaveLength(0);
+  });
+
+  it("含多分组 children 时渲染双栏超级菜单与外链安全属性", () => {
+    const { container } = render(
+      <SiteHeader
+        items={[
+          {
+            label: "产品",
+            children: [
+              { label: "文献检索与精读", href: "/product/literature", group: "核心工作台" },
+              { label: "芒果降 AI", href: "https://rewrite.example.com", group: "生态与在线体验", external: true },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(container.querySelector(".mw-site-header__dropdown-trigger")!);
+    expect(container.querySelector(".mw-site-header__dropdown--mega")).not.toBeNull();
+    expect(container.querySelectorAll(".mw-site-header__dropdown-col")).toHaveLength(2);
+    const ext = container.querySelectorAll(".mw-site-header__dropdown-item")[1]!;
+    expect(ext.getAttribute("target")).toBe("_blank");
+    expect(ext.getAttribute("rel")).toContain("noopener");
+  });
 });
