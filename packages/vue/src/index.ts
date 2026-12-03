@@ -37,8 +37,15 @@ export {
   type SelectProps,
   type SelectSize,
 } from "./components/select-defs";
+export { default as SiteFaq } from "./components/site/SiteFaq.vue";
 export { default as SiteHeader } from "./components/site/SiteHeader.vue";
+export { default as SiteHero } from "./components/site/SiteHero.vue";
 export { default as SiteFooter } from "./components/site/SiteFooter.vue";
+export {
+  type SiteFaqItem,
+  type SiteFaqProps,
+  type SiteHeroProps,
+} from "./components/site/site-defs";
 export { default as AdminListPage } from "./components/admin/AdminListPage.vue";
 export { default as AdminConfigPage } from "./components/admin/AdminConfigPage.vue";
 export { default as ConfigSection, default as AdminConfigSection } from "./components/admin/AdminConfigSection.vue";

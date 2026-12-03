@@ -27,6 +27,7 @@ export interface SiteNavItem {
   label: string;
   href?: string;
   active?: boolean;
+  external?: boolean;
   children?: SiteNavChild[];
 }
 
@@ -478,6 +479,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                     <a
                       key={key}
                       href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
                       className={[
                         "mw-site-header__link",
                         item.active ? "active" : undefined,
@@ -643,6 +646,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                     <a
                       key={key}
                       href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
                       className={[
                         "mw-site-header__drawer-link",
                         item.active ? "active" : undefined,

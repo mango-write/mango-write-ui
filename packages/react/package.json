@@ -742,6 +742,14 @@
       "types": "./dist/components/select-button.d.ts",
       "default": "./dist/components/select-button.js"
     },
+    "./components/site/SiteFaq": {
+      "mango-source": {
+        "types": "./src/components/site/SiteFaq.tsx",
+        "default": "./src/components/site/SiteFaq.tsx"
+      },
+      "types": "./dist/components/site/SiteFaq.d.ts",
+      "default": "./dist/components/site/SiteFaq.js"
+    },
     "./components/site/SiteFooter": {
       "mango-source": {
         "types": "./src/components/site/SiteFooter.tsx",
@@ -757,6 +765,14 @@
       },
       "types": "./dist/components/site/SiteHeader.d.ts",
       "default": "./dist/components/site/SiteHeader.js"
+    },
+    "./components/site/SiteHero": {
+      "mango-source": {
+        "types": "./src/components/site/SiteHero.tsx",
+        "default": "./src/components/site/SiteHero.tsx"
+      },
+      "types": "./dist/components/site/SiteHero.d.ts",
+      "default": "./dist/components/site/SiteHero.js"
     },
     "./components/site/social-icons": {
       "mango-source": {
@@ -1362,6 +1378,11 @@
         "import": "./dist/components/select-button.js",
         "default": "./dist/components/select-button.js"
       },
+      "./components/site/SiteFaq": {
+        "types": "./dist/components/site/SiteFaq.d.ts",
+        "import": "./dist/components/site/SiteFaq.js",
+        "default": "./dist/components/site/SiteFaq.js"
+      },
       "./components/site/SiteFooter": {
         "types": "./dist/components/site/SiteFooter.d.ts",
         "import": "./dist/components/site/SiteFooter.js",
@@ -1371,6 +1392,11 @@
         "types": "./dist/components/site/SiteHeader.d.ts",
         "import": "./dist/components/site/SiteHeader.js",
         "default": "./dist/components/site/SiteHeader.js"
+      },
+      "./components/site/SiteHero": {
+        "types": "./dist/components/site/SiteHero.d.ts",
+        "import": "./dist/components/site/SiteHero.js",
+        "default": "./dist/components/site/SiteHero.js"
       },
       "./components/site/social-icons": {
         "types": "./dist/components/site/social-icons.d.ts",

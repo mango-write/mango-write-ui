@@ -121,11 +121,20 @@ export {
   type SelectValueSlotProps,
 } from "./components/select-defs";
 export {
+  default as SiteFaq,
+  type SiteFaqItem,
+  type SiteFaqProps,
+} from "./components/site/SiteFaq";
+export {
   default as SiteHeader,
   type SiteHeaderMobileActionsProps,
   type SiteHeaderProps,
   type SiteNavItem,
 } from "./components/site/SiteHeader";
+export {
+  default as SiteHero,
+  type SiteHeroProps,
+} from "./components/site/SiteHero";
 export {
   default as SiteFooter,
   type SiteFooterLocale,

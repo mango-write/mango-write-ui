@@ -12,6 +12,7 @@ export interface SiteNavItem {
   label: string;
   href?: string;
   active?: boolean;
+  external?: boolean;
   children?: SiteNavChild[];
 }
 </script>
@@ -334,6 +335,8 @@ onUnmounted(() => {
             <a
               v-else
               :href="item.href"
+              :target="item.external ? '_blank' : undefined"
+              :rel="item.external ? 'noopener noreferrer' : undefined"
               class="mw-site-header__link"
               :class="{ active: item.active }"
               :aria-current="item.active ? 'page' : undefined"
@@ -452,6 +455,8 @@ onUnmounted(() => {
           <a
             v-else
             :href="item.href"
+            :target="item.external ? '_blank' : undefined"
+            :rel="item.external ? 'noopener noreferrer' : undefined"
             class="mw-site-header__drawer-link"
             :class="{ active: item.active }"
             :aria-current="item.active ? 'page' : undefined"

@@ -64,5 +64,7 @@
 @import "./styles/components/admin-detail-page.css";
 @import "./styles/components/admin-list-page.css";
 @import "./styles/components/admin-stat-bar.css";
+@import "./styles/components/site-faq.css";
 @import "./styles/components/site-footer.css";
 @import "./styles/components/site-header.css";
+@import "./styles/components/site-hero.css";

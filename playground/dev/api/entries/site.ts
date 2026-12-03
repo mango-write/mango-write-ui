@@ -2,10 +2,10 @@ import type { ApiEntry } from "../types";
 
 export const api: ApiEntry = {
   slug: "site",
-  component: "SiteHeader / SiteFooter",
+  component: "SiteHeader / SiteFooter / SiteHero / SiteFaq",
   title: { zh: "营销站框架", en: "Marketing site chrome" },
   importPath: "@mango-write/ui-vue",
-  exports: ["SiteHeader", "SiteFooter"],
+  exports: ["SiteHeader", "SiteFooter", "SiteHero", "SiteFaq"],
   rows: [
     {
       name: "SiteHeader items",
