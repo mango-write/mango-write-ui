@@ -4,6 +4,7 @@
 > - **Core 核心令牌**：[`packages/core/src/var.css`](packages/core/src/var.css)（数值唯一真相源，展示站 Foundations 直接读取这里）
 > - **Desktop 桌面端设计规范**：[`DESIGN-DESKTOP.md`](DESIGN-DESKTOP.md)（Web / Electron 工作台 / Admin 后台）
 > - **Mobile 移动端与小程序设计规范**：[`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)（[`packages/core/src/mobile-tokens.css`](packages/core/src/mobile-tokens.css)，微信小程序 / 移动端 H5 / 原生移动伴侣）
+> - **Site 公开站点设计规范**：[`DESIGN-SITE.md`](DESIGN-SITE.md)（落地页 / 定价 / 下载 / 插件 / 帮助 / 法律文档等免登录页面的页面原型、排版阶梯与 `mw-site-*` 原语）
 > - 可视化活规格与双端对照见展示站文档页（`pnpm dev`）。文中出现的 token 名就是代码里的变量名。
 
 ## 1. 一句话与一核双翼架构
@@ -17,6 +18,7 @@
 | **Core 核心设计语言** | 跨端不变量：色彩哲学、纸与霜材质、半透明叠层、黄金分割动效、4px 网格、字重阶梯与状态语义 | 本文（`DESIGN.md`）+ [`packages/core/src/var.css`](packages/core/src/var.css) | `@mango-write/ui-core` |
 | **Desktop 桌面设计语言** | 精细工作台：`24/28/32/40px` 指针尺寸轴、`13px` 紧凑排版、描边控件、Hover/Focus Ring、画布多浮岛、锚定弹出层与后台四壳模板 | [`DESIGN-DESKTOP.md`](DESIGN-DESKTOP.md) + `var.css` 默认几何 | `@mango-write/ui-vue` / `@mango-write/ui-react` |
 | **Mobile 移动设计语言** | 内容优先的掌上信息流：`36/44/48px` 胶囊交互尺寸、`15px/16px` 正文、全幅纸面通铺、单轨悬浮霜胶囊、左上返回圆钮与四周内缩厚霜抽屉 | [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md) + [`packages/core/src/mobile-tokens.css`](packages/core/src/mobile-tokens.css) | `@mango-write/ui-mp` |
+| **Site 站点展台（桌面翼的分支）** | 免登录公开页：四种页面原型、衬线展示标题阶梯、`760/1080/1180px` 容器、单一主 CTA 与 `mw-site-*` 原语 | [`DESIGN-SITE.md`](DESIGN-SITE.md) + `base.css` 营销站原语 + `site-kit.css` | `@mango-write/ui-vue`（`site/*`） |
 
 ## 2. 六条原则（冲突时按序取舍）
 

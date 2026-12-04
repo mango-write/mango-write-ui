@@ -637,11 +637,24 @@ html.mw-lowfx .mw-source-card {
   animation: none;
 }
 
-/* 营销站原语（write 落地页、rewrite 营销站、auth 登录共用）。 */
+/* 营销站原语（write 落地页、rewrite 营销站、auth 登录共用）；规格见 DESIGN-SITE.md §4。 */
 :root {
-  --site-container: 1120px;
+  --site-w-prose: 760px;
+  --site-w-content: 1080px;
+  --site-w-wide: 1180px;
+  --site-container: var(--site-w-content);
   --site-chrome: 1240px;
-  --site-section-y: 100px;
+  --site-gutter: var(--space-6);
+  --site-section-y: 96px;
+  --site-stack: var(--space-12);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --site-gutter: var(--space-4);
+    --site-section-y: var(--space-16);
+    --site-stack: var(--space-8);
+  }
 }
 
 .mw-btn-hero {
