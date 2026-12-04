@@ -88,6 +88,7 @@
 ## 7. 颜色、面与图标
 
 - **面**：页面底 `--bg-canvas`；卡片 `--bg-raised` + `--border-subtle` + `--shadow-raised`；卡片内凹陷区（代码块、图标砖）`--bg-sunken`。站点不使用霜材质，唯一例外是 `SiteHeader` 吸顶后的霜条。
+- 实心橙色站点按钮用 `--text-on-site-accent`，深浅主题与悬停态均满足普通文本 AA 对比度。
 - **强调色出场位置**：主按钮、标题强调词、eyebrow、图标砖前景、`--highlight` 卡的光晕（≤ 14% 混合）。正文链接用 `--text-accent`。
 - **状态色**只出现在 `.mw-site-callout`、`.mw-site-badge` 与状态圆点里，不给整张卡上色边框。
 - 只引用语义 token（`--bg-*` / `--text-*` / `--accent*` / `--border-*` / `--type-*`）；**禁止旧名 `--color-*`、`--font-family-*`**（⑥ Legacy 层）。
@@ -105,4 +106,4 @@
 2. 首屏用 `SiteHero`（非首页加 `compact`），每页只有一个 `h1`。
 3. 章节标题用 `mw-site-section-head`，卡片用 `mw-site-card`，按钮按 §6 分级，不新写同类 CSS。
 4. 亮 / 暗两种主题 × 桌面 / 移动各截图核对一次。
-5. 通过 `apps/web/src/features/site/site-design.guard.test.ts`：站点页面不得引用 ⑥ Legacy token、不得写死 `px` 字号，`pages/*` 必须经 `SitePageLayout` 渲染。
+5. 通过主仓 `pnpm ui:check` 的站点守卫：站点页面不得引用 ⑥ Legacy token、不得写死 `px` 字号，`pages/*` 必须经 `SitePageLayout` 渲染。

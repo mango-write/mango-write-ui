@@ -679,7 +679,7 @@ html.mw-lowfx .mw-source-card {
 
 .mw-btn-hero--primary {
   background: var(--accent);
-  color: var(--text-on-accent);
+  color: var(--text-on-site-accent);
   box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
@@ -722,7 +722,7 @@ html.mw-lowfx .mw-source-card {
   border: none;
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--accent-hover), var(--accent));
-  color: var(--text-on-accent);
+  color: var(--text-on-site-accent);
   font-size: var(--type-body-sm-size);
   font-weight: var(--weight-semibold);
   text-decoration: none;
@@ -735,7 +735,7 @@ html.mw-lowfx .mw-source-card {
 }
 
 .mw-btn-site:hover {
-  color: var(--text-on-accent);
+  color: var(--text-on-site-accent);
   transform: translateY(-1px);
   box-shadow: 0 14px 28px color-mix(in srgb, var(--accent) 34%, transparent);
 }
