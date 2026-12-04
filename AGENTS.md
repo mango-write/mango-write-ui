@@ -11,7 +11,7 @@
 - `packages/mp` (`@mango-write/ui-mp`)：移动与微信小程序 / `uni-app` 组件库与样式编译管线（`compileWxssTokens` 合并 `var.css` + `mobile-tokens.css` → `mp-tokens.wxss`）；真实纵向切片宿主与微信验收归主仓 `apps/write-mp`。
 - `playground` (`@mango-write/ui-playground`)：独立文档与交互展示站（桌面组件支持 `Vue` / `React` 双框架实时切换预览与代码生成，另含 `/foundations/*` 及 `/mp.html`、`/react.html` 独立沙箱入口），与库发布包物理隔离。
 
-设计语言采用「一核双翼」三部曲权威规格：核心设计语言见 [`DESIGN.md`](DESIGN.md)，桌面精细工作台设计语言见 [`DESIGN-DESKTOP.md`](DESIGN-DESKTOP.md)，移动与微信小程序设计语言（纸与霜 · 掌上版）见 [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)。详细架构契约、组件开发模板与业务页面架构模板见 [`../../docs/architecture/ui-components.md`](../../docs/architecture/ui-components.md)，业务层消费速查见 [`../../docs/frontend-design-guide.md`](../../docs/frontend-design-guide.md)。
+设计语言采用「一核双翼」三部曲权威规格：核心设计语言见 [`DESIGN.md`](DESIGN.md)，桌面精细工作台设计语言见 [`DESIGN-DESKTOP.md`](DESIGN-DESKTOP.md)，移动与微信小程序设计语言（纸与霜 · 掌上版）见 [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)，免登录公开站点（展台）见 [`DESIGN-SITE.md`](DESIGN-SITE.md)。详细架构契约、组件开发模板与业务页面架构模板见 [`../../docs/architecture/ui-components.md`](../../docs/architecture/ui-components.md)，业务层消费速查见 [`../../docs/frontend-design-guide.md`](../../docs/frontend-design-guide.md)。
 
 ## 新增/修改组件强制清单（文件四件套）
 

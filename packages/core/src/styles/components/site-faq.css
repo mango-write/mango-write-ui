@@ -10,8 +10,11 @@
 }
 
 .mw-site-faq__title {
+  --mw-site-faq-title-min: 1.75rem;
+  --mw-site-faq-title-max: 2.5rem;
   margin: var(--space-0);
-  font-size: clamp(var(--type-headline-size), 3vw, var(--type-display-size));
+  font-family: var(--font-serif);
+  font-size: clamp(var(--mw-site-faq-title-min), 3.4vw, var(--mw-site-faq-title-max));
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-display);
