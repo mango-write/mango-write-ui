@@ -113,7 +113,10 @@ export function useComboPanel(
     panelStyle.value = {
       position: "fixed",
       left: `${Math.round(left)}px`,
-      ...(options.matchTriggerWidth === false ? {} : { minWidth: `${Math.round(r.width)}px` }),
+      maxWidth: "calc(100vw - 16px)",
+      ...(options.matchTriggerWidth === false
+        ? {}
+        : { minWidth: `min(${Math.round(r.width)}px, calc(100vw - 16px))` }),
       zIndex: String(panelZIndex()),
       ...(flip
         ? { bottom: `${Math.round(window.innerHeight - r.top + 2)}px` }

@@ -57,8 +57,8 @@ const s = {
     en: "Trigger width locks to the widest option (capped at <code>--mw-select-fit-max</code>, default 24rem) so it does not shift when the selection changes; override <code>--mw-select-fit-text</code> to turn that off, or use <code>fluid</code> to fill the container.",
   },
   rule4: {
-    zh: "若核心交互是「聚焦直接在框内打字过滤」，用更紧凑的 <code>SearchableSelect</code>。",
-    en: "If the core interaction is focusing and typing to filter in place, use the more compact <code>SearchableSelect</code>.",
+    zh: "需要行内输入过滤、多选、远程检索或自定义创建时，直接用 <code>Select</code> 的 <code>filter-mode=\"inline\"</code> / <code>multiple</code> / <code>remote</code> / <code>allow-create</code>，勿再使用已废弃的旧变体。",
+    en: "For inline filtering, multi-select, remote search, or custom creation, use <code>Select</code> with <code>filter-mode=\"inline\"</code>, <code>multiple</code>, <code>remote</code>, or <code>allow-create</code> instead of legacy variants.",
   },
   rule5: {
     zh: "仅 2–4 个短选项且用于视图/范围切换时，用 <code>SelectButton</code>。",
@@ -117,7 +117,7 @@ const s = {
         <li data-kind="do" v-html="t(s.rule1)" />
         <li data-kind="do" v-html="t(s.rule2)" />
         <li data-kind="do" v-html="t(s.rule3)" />
-        <li data-kind="dont" v-html="t(s.rule4)" />
+        <li data-kind="do" v-html="t(s.rule4)" />
         <li data-kind="dont" v-html="t(s.rule5)" />
       </ul>
     </DocSection>

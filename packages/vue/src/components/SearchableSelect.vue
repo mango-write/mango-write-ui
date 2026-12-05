@@ -1,21 +1,12 @@
 <script setup lang="ts">
-// 可搜索单选 — Element Plus 风格：收起态就是一个可输入的框，直接在框里打字
-// 过滤，选中后框内显示所选项文字。不是「面板里另起一行搜索框」。
-//
-// 外形不自造 token，几何读 var.css 语义变量（--control-h/px/radius/font、--focus-*），
-// 边框/圆角/聚焦光环/箭头列宽/选项行内边距与原生 Select 逐像素对齐。
-// 面板用自管的 Teleport 浮层（见 useComboPanel），避免 PrimeVue Popover 在
-// 「聚焦即输入过滤」场景下中途自我关闭。
-//
-// 输入框宽度按内容用一个隐藏镜像 span 量算（inputWidth），所以选中后字段直接缩到
-// 文字宽度、不预留多余的输入空当；打字时随查询串增长。
-import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
-import { ChevronDown, X } from "lucide-vue-next";
-import { useI18n } from "vue-i18n";
-import { vScrollFade } from "../lib/scroll-fade";
-import { useComboPanel } from "../lib/useComboPanel";
+/** @deprecated 请直接使用 `<Select filter filter-mode="inline" ...>`；本组件保留为向后兼容薄壳。 */
+import { computed, useAttrs } from "vue";
+import Select from "./Select.vue";
 
-const { t } = useI18n();
+defineOptions({
+  name: "MwSearchableSelect",
+  inheritAttrs: false,
+});
 
 const props = withDefaults(
   defineProps<{
@@ -50,225 +41,44 @@ const props = withDefaults(
     emptyMessage: undefined,
   },
 );
-const emit = defineEmits<{ (e: "update:modelValue", value: unknown): void; (e: "show"): void }>();
 
-const emptyMessageText = computed(() => props.emptyMessage ?? t("common.select.noMatch"));
+const emit = defineEmits<{
+  (e: "update:modelValue", value: unknown): void;
+  (e: "show"): void;
+}>();
 
-function labelOf(option: Record<string, unknown>): string {
-  return String(option[props.optionLabel] ?? "");
-}
-function valueOf(option: Record<string, unknown>): unknown {
-  return props.optionValue ? option[props.optionValue] : option;
-}
-
-const rootRef = ref<HTMLElement | null>(null);
-const inputRef = ref<HTMLInputElement | null>(null);
-const mirrorRef = ref<HTMLElement | null>(null);
-const panelRef = ref<HTMLElement | null>(null);
-const { open, panelStyle, openPanel, closePanel } = useComboPanel(rootRef, panelRef);
-
-const generatedId = useId();
-const fieldId = computed(() => props.inputId ?? `mw-ss-${generatedId}`);
-const listboxId = computed(() => `${fieldId.value}-listbox`);
-const optionId = (index: number) => `${listboxId.value}-option-${index}`;
-
-const typing = ref(false);
-const query = ref("");
-const activeIndex = ref(-1);
-const inputWidth = ref(0);
-
-const sizeClass = computed(() =>
-  props.size === "small" ? "mw-ss-sm" : props.size === "large" ? "mw-ss-lg" : "mw-ss-md",
+const attrs = useAttrs();
+const objectFallback = computed(() =>
+  !props.optionValue && props.modelValue !== null && typeof props.modelValue === "object"
+    ? props.modelValue
+    : undefined,
 );
-
-const selectedOption = computed<Record<string, unknown> | null>(() => {
-  if (!props.optionValue) return (props.modelValue as Record<string, unknown> | null) ?? null;
-  return props.options.find((o) => valueOf(o) === props.modelValue) ?? null;
-});
-const selectedLabel = computed(() => (selectedOption.value ? labelOf(selectedOption.value) : ""));
-const filled = computed(() => selectedOption.value != null && selectedLabel.value !== "");
-
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  return q ? props.options.filter((o) => labelOf(o).toLowerCase().includes(q)) : [...props.options];
-});
-
-// 未打字时框内呈现所选项文字；打字时呈现查询串。
-const inputValue = computed(() => (typing.value ? query.value : selectedLabel.value));
-// 镜像文字：有内容量内容，否则量 placeholder（保证空态也能容纳提示语）。
-const mirrorText = computed(() => inputValue.value || props.placeholder || "");
-
-function measure() {
-  if (mirrorRef.value) inputWidth.value = Math.ceil(mirrorRef.value.getBoundingClientRect().width) + 2;
-}
-onMounted(measure);
-watch(mirrorText, () => nextTick(measure));
-
-function scrollActiveIntoView() {
-  nextTick(() => {
-    const option = panelRef.value?.querySelectorAll<HTMLElement>('[role="option"]')[activeIndex.value];
-    option?.scrollIntoView?.({ block: "nearest" });
-  });
-}
-watch(activeIndex, scrollActiveIntoView);
-
-function reveal() {
-  if (props.disabled || open.value) return;
-  emit("show");
-  activeIndex.value = filtered.value.findIndex((o) => valueOf(o) === props.modelValue);
-  openPanel();
-  scrollActiveIntoView();
-}
-function dismiss() {
-  closePanel();
-  typing.value = false;
-  query.value = "";
-  activeIndex.value = -1;
-}
-
-function onFocus() {
-  reveal();
-  nextTick(() => inputRef.value?.select());
-}
-function onInput(event: Event) {
-  typing.value = true;
-  query.value = (event.target as HTMLInputElement).value;
-  reveal();
-  activeIndex.value = filtered.value.length ? 0 : -1;
-}
-function onFieldMousedown(event: MouseEvent) {
-  if (open.value) {
-    event.preventDefault();
-    dismiss();
-    inputRef.value?.blur();
-  }
-}
-function selectOption(option: Record<string, unknown>) {
-  emit("update:modelValue", valueOf(option));
-  dismiss();
-  inputRef.value?.blur();
-}
-function clear(event: Event) {
-  event.stopPropagation();
-  emit("update:modelValue", null);
-  typing.value = false;
-  query.value = "";
-  inputRef.value?.focus();
-}
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === "ArrowDown") {
-    event.preventDefault();
-    if (!open.value) return reveal();
-    if (filtered.value.length) activeIndex.value = Math.min(activeIndex.value + 1, filtered.value.length - 1);
-  } else if (event.key === "ArrowUp") {
-    event.preventDefault();
-    if (!open.value) return reveal();
-    if (filtered.value.length) activeIndex.value = Math.max(activeIndex.value - 1, 0);
-  } else if (event.key === "Home" && open.value) {
-    event.preventDefault();
-    activeIndex.value = filtered.value.length ? 0 : -1;
-  } else if (event.key === "End" && open.value) {
-    event.preventDefault();
-    activeIndex.value = filtered.value.length - 1;
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    if (!open.value) return reveal();
-    const option = filtered.value[activeIndex.value] ?? filtered.value[0];
-    if (option) selectOption(option);
-  } else if (event.key === "Escape" && open.value) {
-    event.stopPropagation();
-    dismiss();
-  }
-}
 </script>
 
 <template>
-  <div
-    ref="rootRef"
-    class="mw-ss"
-    :class="[sizeClass, { 'mw-ss-focus': open, 'mw-ss-disabled': disabled, 'mw-ss-invalid': invalid }]"
-    @mousedown="onFieldMousedown"
-    @click="!open && inputRef?.focus()"
-  >
-    <div class="mw-ss-field">
-      <input
-        :id="fieldId"
-        ref="inputRef"
-        class="mw-ss-input"
-        :class="{ 'mw-ss-placeholder': !filled && !typing }"
-        :style="{ width: inputWidth ? inputWidth + 'px' : undefined }"
-        :value="inputValue"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :required="required"
-        :aria-label="ariaLabel"
-        :aria-labelledby="ariaLabelledby"
-        :aria-describedby="ariaDescribedby"
-        :aria-invalid="invalid || undefined"
-        aria-autocomplete="list"
-        aria-haspopup="listbox"
-        :aria-expanded="open"
-        :aria-controls="listboxId"
-        :aria-activedescendant="open && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-        role="combobox"
-        type="text"
-        autocomplete="off"
-        spellcheck="false"
-        @focus="onFocus"
-        @input="onInput"
-        @keydown="onKeydown"
-      />
-      <span ref="mirrorRef" class="mw-ss-mirror" aria-hidden="true">{{ mirrorText }}</span>
-    </div>
-    <button
-      v-if="showClear && filled && !disabled"
-      type="button"
-      class="mw-ss-clear"
-      :aria-label="t('common.select.clear')"
-      @mousedown.stop.prevent
-      @click="clear"
-    >
-      <X aria-hidden="true" />
-    </button>
-    <span class="mw-ss-dropdown" aria-hidden="true">
-      <ChevronDown aria-hidden="true" />
-    </span>
-
-    <Teleport to="body">
-      <div
-        v-if="open"
-        ref="panelRef"
-        class="mw-ss-overlay mw-frost mw-scroll-scope"
-        :style="panelStyle"
-      >
-        <ul
-          :id="listboxId"
-          v-scroll-fade.sm
-          class="mw-ss-list mw-scroll"
-          :aria-label="ariaLabel"
-          :aria-labelledby="ariaLabelledby"
-          role="listbox"
-        >
-          <li
-            v-for="(option, i) in filtered"
-            :id="optionId(i)"
-            :key="`${String(valueOf(option))}-${i}`"
-            class="mw-ss-option"
-            :class="{
-              'mw-ss-option-selected': valueOf(option) === modelValue,
-              'mw-ss-option-active': i === activeIndex,
-            }"
-            :aria-selected="valueOf(option) === modelValue"
-            role="option"
-            @mousedown.prevent="selectOption(option)"
-            @mousemove="activeIndex = i"
-          >
-            {{ labelOf(option) }}
-          </li>
-          <li v-if="!filtered.length" class="mw-ss-empty">{{ emptyMessageText }}</li>
-        </ul>
-      </div>
-    </Teleport>
-  </div>
+  <Select
+    v-bind="attrs"
+    :model-value="props.modelValue"
+    :options="props.options"
+    :option-label="props.optionLabel"
+    :option-value="props.optionValue"
+    :fallback-option="objectFallback"
+    :input-id="props.inputId"
+    :aria-label="props.ariaLabel"
+    :aria-labelledby="props.ariaLabelledby"
+    :aria-describedby="props.ariaDescribedby"
+    :placeholder="props.placeholder"
+    :show-clear="props.showClear"
+    :disabled="props.disabled"
+    :invalid="props.invalid"
+    :required="props.required"
+    :size="props.size"
+    :empty-message="props.emptyMessage"
+    :empty-filter-message="props.emptyMessage"
+    filter
+    filter-mode="inline"
+    :show-check="false"
+    @update:model-value="emit('update:modelValue', $event)"
+    @show="emit('show')"
+  />
 </template>

@@ -412,4 +412,128 @@ describe("Select", () => {
       "ctx-help ctx-error extra-desc",
     );
   });
+
+  it("supports multiple selection, chips, select-all, clear to [], and keeps panel open by default", () => {
+    const onValueChange = vi.fn();
+    const onClear = vi.fn();
+    const onRemoveTag = vi.fn();
+
+    function MultiHost() {
+      const [val, setVal] = useState<string[]>(["a"]);
+      return (
+        <Select<string>
+          multiple
+          showClear
+          showCheckbox
+          showSelectAll
+          value={val}
+          options={defaultOptions}
+          optionLabel="label"
+          optionValue="value"
+          onValueChange={(next) => {
+            onValueChange(next);
+            setVal(next);
+          }}
+          onClear={onClear}
+          onRemoveTag={onRemoveTag}
+        />
+      );
+    }
+
+    const { container, getByRole } = render(<MultiHost />);
+    const trigger = getByRole("combobox");
+    expect(container.querySelectorAll(".mw-select__tags .mw-select__chip")).toHaveLength(1);
+
+    fireEvent.click(trigger);
+    const opts = document.body.querySelectorAll<HTMLElement>('[role="option"]');
+    expect(opts[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(opts[1]?.getAttribute("aria-selected")).toBe("false");
+
+    fireEvent.click(opts[1]!);
+    expect(onValueChange).toHaveBeenLastCalledWith(["a", "b"]);
+    expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(container.querySelectorAll(".mw-select__tags .mw-select__chip")).toHaveLength(2);
+
+    fireEvent.click(document.body.querySelector(".mw-select__toggle-all")!);
+    expect(onValueChange).toHaveBeenLastCalledWith(["a", "b", "c"]);
+
+    fireEvent.click(container.querySelector(".mw-select__chip-remove")!);
+    expect(onRemoveTag).toHaveBeenCalledWith("a");
+    expect(onValueChange).toHaveBeenLastCalledWith(["b", "c"]);
+
+    fireEvent.click(container.querySelector("button.mw-select__clear")!);
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("supports grouped options, allowCreate dedupe against unfiltered options, and ignores header button Enter", () => {
+    const onValueChange = vi.fn();
+    const onCreate = vi.fn();
+    const onHeaderAction = vi.fn();
+
+    const { getByRole } = render(
+      <Select
+        multiple
+        filter
+        allowCreate
+        value={[]}
+        options={[
+          {
+            label: "Group 1",
+            options: [
+              { label: "Alpha", value: "a" },
+              { label: "Beta", value: "b" },
+            ],
+          },
+        ]}
+        optionLabel="label"
+        optionValue="value"
+        optionFilter={(opt, q) => opt.value === "b" && opt.label.toLowerCase().includes(q)}
+        header={
+          <button type="button" className="hdr-btn" onClick={onHeaderAction}>
+            Action
+          </button>
+        }
+        onValueChange={onValueChange}
+        onCreate={onCreate}
+      />,
+    );
+
+    fireEvent.click(getByRole("combobox"));
+    expect(document.body.querySelectorAll(".mw-select__group-label")).toHaveLength(1);
+
+    // Header button Enter must NOT commit a highlighted option
+    const hdrBtn = document.body.querySelector<HTMLButtonElement>(".hdr-btn")!;
+    fireEvent.keyDown(hdrBtn, { key: "Enter" });
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    // Typing "  alpha  " (hidden by custom optionFilter) must NOT offer duplicate create
+    const filterInput = document.body.querySelector<HTMLInputElement>(".mw-select__filter-input")!;
+    fireEvent.change(filterInput, { target: { value: "  alpha  " } });
+    expect(document.body.querySelector(".mw-select__option--create")).toBeNull();
+
+    // Brand new value creates cleanly
+    fireEvent.change(filterInput, { target: { value: "Gamma" } });
+    fireEvent.click(document.body.querySelector(".mw-select__option--create")!);
+    expect(onCreate).toHaveBeenCalledWith("Gamma");
+    expect(onValueChange).toHaveBeenLastCalledWith(["Gamma"]);
+  });
+
+  it("escalates z-index inside high-z Dialog and keeps list-wrap scroll fade separate from ul", () => {
+    const { getByRole } = render(
+      <div style={{ zIndex: 5000, position: "relative" }}>
+        <Select
+          value="a"
+          options={defaultOptions}
+          optionLabel="label"
+          optionValue="value"
+        />
+      </div>,
+    );
+
+    fireEvent.click(getByRole("combobox"));
+    const panel = document.body.querySelector<HTMLElement>("[data-mw-select-panel]")!;
+    expect(Number(panel.style.zIndex)).toBeGreaterThan(5000);
+    expect(panel.querySelector(".mw-select__list-wrap > ul.mw-select__list")).not.toBeNull();
+  });
 });

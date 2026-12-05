@@ -24,3 +24,19 @@ export function formatOverlayLayerZ(slot: number): string | undefined {
 export function formatOverlayScrimZ(slot: number): string | undefined {
   return slot > 0 ? `calc(var(--z-overlay) + ${slot - 1})` : undefined;
 }
+
+/**
+ * 计算浮层面板实际 z-index（纯函数，无 DOM 依赖）：
+ * 当锚点祖先链存在高于 `overlayBaseZ + slot` 的自定义 Dialog/容器时提权至 `maxAnchorZ + 1`。
+ */
+export function resolveOverlayPanelZ(
+  maxAnchorZ: number,
+  overlayBaseZ: number,
+  slot: number,
+  fallbackZ?: string,
+): string | undefined {
+  const baseStr = formatOverlayLayerZ(slot) ?? fallbackZ;
+  if (maxAnchorZ <= 0) return baseStr;
+  const effectiveBase = overlayBaseZ + Math.max(slot, 0);
+  return maxAnchorZ >= effectiveBase ? String(maxAnchorZ + 1) : baseStr;
+}

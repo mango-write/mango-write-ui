@@ -2,9 +2,13 @@
 import { computed } from "vue";
 import { X } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
-import SearchableMultiSelect from "./SearchableMultiSelect.vue";
+import Select from "./Select.vue";
 import UserChip from "./UserChip.vue";
 import type { UserSelectOption } from "./user-select";
+
+defineOptions({
+  name: "MwUserSelect",
+});
 
 const props = defineProps<{
   modelValue: string[];
@@ -19,35 +23,47 @@ const { t } = useI18n();
 const placeholderText = computed(() => props.placeholder ?? t("common.userSelect.placeholder"));
 const emptyMessageText = computed(() => props.emptyMessage ?? t("common.userSelect.empty"));
 
-function asUser(option: Record<string, unknown>): UserSelectOption {
-  return option as unknown as UserSelectOption;
+function isUserOption(option: unknown): option is UserSelectOption {
+  return typeof option === "object" && option !== null && typeof (option as UserSelectOption).name === "string";
 }
 
-function filterUser(option: Record<string, unknown>, query: string): boolean {
-  const user = asUser(option);
-  return user.name.toLowerCase().includes(query) || (user.email ?? "").toLowerCase().includes(query);
+function asUser(option: unknown): UserSelectOption {
+  return option as UserSelectOption;
 }
 
-function onUpdate(value: unknown[]) {
-  emit("update:modelValue", value as string[]);
+function filterUser(option: unknown, query: string): boolean {
+  if (!isUserOption(option)) return String(option ?? "").toLowerCase().includes(query);
+  return option.name.toLowerCase().includes(query) || (option.email ?? "").toLowerCase().includes(query);
+}
+
+function onUpdate(value: unknown) {
+  emit("update:modelValue", Array.isArray(value) ? (value as string[]) : []);
 }
 </script>
 
 <template>
-  <SearchableMultiSelect
+  <Select
     :model-value="modelValue"
     :options="users"
     option-label="name"
     option-value="id"
+    multiple
+    filter
+    filter-mode="inline"
+    display="chip"
+    fluid
+    :show-check="false"
     :option-filter="filterUser"
     :placeholder="placeholderText"
     :disabled="disabled"
     :empty-message="emptyMessageText"
+    :empty-filter-message="emptyMessageText"
     @update:model-value="onUpdate"
   >
-    <template #chip="{ option, remove }">
+    <template #chip="{ option, label, remove }">
       <span class="mw-user-select__chip">
-        <UserChip :user="asUser(option)" variant="tag" :show-card="false" />
+        <UserChip v-if="isUserOption(option)" :user="option" variant="tag" :show-card="false" />
+        <span v-else class="mw-select__chip-label">{{ label || String(option ?? "") }}</span>
         <X class="mw-user-select__remove" aria-hidden="true" @mousedown.stop.prevent="remove()" />
       </span>
     </template>
@@ -58,5 +74,5 @@ function onUpdate(value: unknown[]) {
         <span v-if="asUser(option).email" class="tw:truncate tw:text-muted tw:text-xs">{{ asUser(option).email }}</span>
       </span>
     </template>
-  </SearchableMultiSelect>
+  </Select>
 </template>

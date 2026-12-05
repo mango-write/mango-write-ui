@@ -32,7 +32,9 @@ export { default as SearchableSelect } from "./components/SearchableSelect.vue";
 export { default as Select } from "./components/Select.vue";
 export {
   type SelectChangeEvent,
+  type SelectDisplay,
   type SelectFilterEvent,
+  type SelectFilterMode,
   type SelectOptionAccessor,
   type SelectProps,
   type SelectSize,

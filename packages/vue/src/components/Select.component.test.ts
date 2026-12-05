@@ -285,4 +285,226 @@ describe("Select", () => {
       (wrapper.get('[role="combobox"]').element as HTMLElement).style.getPropertyValue("--mw-select-fit-text"),
     ).toBe("0px");
   });
+
+  it("multiple + display=chip + filterMode=panel 支持多选不关面板、自定义 #chip/#footer 与清空", async () => {
+    const wrapper = mountSelect(
+      {
+        modelValue: ["a"],
+        multiple: true,
+        display: "chip",
+        filter: true,
+        showClear: true,
+      },
+      {
+        chip: ({ label, remove }: { label: string; remove: () => void }) =>
+          h("span", { class: "custom-chip" }, [
+            label,
+            h("button", { type: "button", class: "custom-chip-x", onClick: remove }, "x"),
+          ]),
+        footer: ({ close }: { close: () => void }) =>
+          h("button", { type: "button", class: "custom-footer-close", onClick: close }, "Done"),
+      },
+    );
+
+    expect(wrapper.findAll(".mw-select__tags .custom-chip")).toHaveLength(1);
+
+    await wrapper.get('[role="combobox"]').trigger("click");
+    await nextTick();
+    const opts = document.body.querySelectorAll<HTMLElement>('[role="option"]');
+    expect(opts).toHaveLength(3);
+    opts[1].click();
+    await nextTick();
+    expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([["a", "b"]]);
+    // 多选默认不关闭面板
+    expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+
+    // #footer 提供的 close() 可关闭面板
+    document.body.querySelector<HTMLButtonElement>(".custom-footer-close")?.click();
+    await nextTick();
+    expect(wrapper.get('[role="combobox"]').attributes("aria-expanded")).toBe("false");
+
+    await wrapper.get(".custom-chip-x").trigger("click");
+    expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([[]]);
+  });
+
+  it("支持分组 options（Antd 风格）与 allowCreate 新建条目", async () => {
+    const wrapper = mountSelect({
+      modelValue: [],
+      multiple: true,
+      filter: true,
+      allowCreate: true,
+      options: [
+        {
+          label: "Group 1",
+          options: [
+            { label: "One", value: "1" },
+            { label: "Two", value: "2" },
+          ],
+        },
+        {
+          label: "Group 2",
+          options: [{ label: "Three", value: "3" }],
+        },
+      ],
+    });
+
+    await wrapper.get('[role="combobox"]').trigger("click");
+    await nextTick();
+    expect(document.body.querySelectorAll(".mw-select__group-label")).toHaveLength(2);
+    expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(3);
+
+    const filterInput = document.body.querySelector<HTMLInputElement>(".mw-select__filter-input")!;
+    filterInput.value = "BrandNew";
+    filterInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+
+    const createRow = document.body.querySelector<HTMLElement>(".mw-select__option--create");
+    expect(createRow?.textContent).toContain("BrandNew");
+    createRow?.click();
+    await nextTick();
+    expect(wrapper.emitted("create")?.at(-1)).toEqual(["BrandNew"]);
+    expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([["BrandNew"]]);
+  });
+
+  it("defineExpose 暴露 show()/hide()/toggle()，hideList 隐藏空列表区", async () => {
+    const wrapper = mountSelect(
+      { modelValue: null, options: [], hideList: true },
+      { header: () => h("div", { class: "year-body" }, "Custom Panel") },
+    );
+
+    const vm = wrapper.vm as unknown as { show: () => void; hide: () => void };
+    vm.show();
+    await nextTick();
+    expect(document.body.querySelector(".year-body")?.textContent).toBe("Custom Panel");
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+
+    vm.hide();
+    await nextTick();
+    expect(wrapper.get('[role="combobox"]').attributes("aria-expanded")).toBe("false");
+    expect(wrapper.emitted("hide")).toHaveLength(1);
+  });
+
+  it("插槽内按钮按 Enter 不误提交高亮选项，IME 组合输入不提前查询或提交", async () => {
+    const onHeaderClick = vi.fn();
+    const wrapper = mountSelect(
+      { modelValue: null, filter: true },
+      {
+        header: () =>
+          h("button", { type: "button", class: "slot-btn", onClick: onHeaderClick }, "Shortcut"),
+      },
+    );
+
+    await wrapper.get('[role="combobox"]').trigger("click");
+    await nextTick();
+
+    const btn = document.body.querySelector<HTMLButtonElement>(".slot-btn")!;
+    const enterEvt = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    btn.dispatchEvent(enterEvt);
+    await nextTick();
+    expect(enterEvt.defaultPrevented).toBe(false);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+
+    const filterInput = document.body.querySelector<HTMLInputElement>(".mw-select__filter-input")!;
+    filterInput.dispatchEvent(new Event("compositionstart", { bubbles: true }));
+    filterInput.value = "zh";
+    filterInput.dispatchEvent(new Event("input", { bubbles: true }));
+    const imeEnter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    filterInput.dispatchEvent(imeEnter);
+    await nextTick();
+    expect(wrapper.emitted("search")).toBeUndefined();
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+
+    filterInput.value = "Alpha";
+    filterInput.dispatchEvent(new Event("compositionend", { bubbles: true }));
+    await nextTick();
+    expect(wrapper.emitted("search")?.at(-1)).toEqual(["Alpha"]);
+  });
+
+  it("受控 open 拒绝打开不误发 show，multiple+inline+comma/value 保留键盘与搜索入口", async () => {
+    const controlled = mountSelect({ modelValue: null, open: false });
+    await controlled.get('[role="combobox"]').trigger("click");
+    await nextTick();
+    expect(controlled.emitted("update:open")?.at(-1)).toEqual([true]);
+    expect(controlled.emitted("show")).toBeUndefined();
+
+    const commaInline = mountSelect({
+      modelValue: ["a"],
+      multiple: true,
+      filter: true,
+      filterMode: "inline",
+      display: "comma",
+    });
+    const trigger = commaInline.get('[role="combobox"]');
+    expect(trigger.attributes("tabindex")).toBe("0");
+    await trigger.trigger("click");
+    await nextTick();
+    expect(document.body.querySelector(".mw-select__filter-input")).not.toBeNull();
+  });
+
+  it("allowCreate 按未过滤全量候选去重，hideList 隐藏 ARIA 引用并忽略回车提交", async () => {
+    const wrapper = mountSelect({
+      modelValue: [],
+      multiple: true,
+      filter: true,
+      allowCreate: true,
+      optionFilter: (opt: any, q: string) => opt.value === "b" && opt.label.toLowerCase().includes(q),
+    });
+    await wrapper.get('[role="combobox"]').trigger("click");
+    await nextTick();
+
+    const filterInput = document.body.querySelector<HTMLInputElement>(".mw-select__filter-input")!;
+    filterInput.value = "  alpha  ";
+    filterInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    expect(document.body.querySelector(".mw-select__option--create")).toBeNull();
+
+    const hiddenList = mountSelect({ modelValue: null, hideList: true });
+    const combobox = hiddenList.get('[role="combobox"]');
+    expect(combobox.attributes("aria-controls")).toBeUndefined();
+    await combobox.trigger("click");
+    await nextTick();
+    await combobox.trigger("keydown", { key: "Enter" });
+    await nextTick();
+    expect(hiddenList.emitted("update:modelValue")).toBeUndefined();
+  });
+
+  it("嵌套 Select 即使挂在父层前面的容器中也不会在点击时误关父面板", async () => {
+    const earlierHost = document.createElement("div");
+    earlierHost.id = "earlier-portal-host";
+    document.body.prepend(earlierHost);
+    try {
+      const wrapper = mountSelect(
+        { modelValue: null, hideList: true },
+        {
+          header: () =>
+            h(Select, {
+              modelValue: null,
+              options: [
+                { label: "Alpha", value: "a" },
+                { label: "Beta", value: "b" },
+              ],
+              optionLabel: "label",
+              optionValue: "value",
+              appendTo: "#earlier-portal-host",
+              class: "child-select",
+            }),
+        },
+      );
+
+      await wrapper.get('[role="combobox"]').trigger("click");
+      await nextTick();
+      const childTrigger = document.body.querySelector<HTMLElement>(".child-select")!;
+      childTrigger.click();
+      await nextTick();
+
+      const childPanel = earlierHost.querySelector<HTMLElement>("[data-mw-select-panel]")!;
+      expect(childPanel).not.toBeNull();
+      const childOpt = childPanel.querySelector<HTMLElement>('[role="option"]')!;
+      childOpt.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      await nextTick();
+      expect(wrapper.get('[role="combobox"]').attributes("aria-expanded")).toBe("true");
+    } finally {
+      earlierHost.remove();
+    }
+  });
 });

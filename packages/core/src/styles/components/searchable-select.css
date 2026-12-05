@@ -168,6 +168,10 @@
 }
 
 .mw-ss-overlay .mw-ss-option {
+  flex-shrink: 0;
+  min-height: var(--size-sm-h);
+  display: flex;
+  align-items: center;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-item);
   color: var(--text-primary);
@@ -190,6 +194,7 @@
 }
 
 .mw-ss-overlay .mw-ss-empty {
+  flex-shrink: 0;
   padding: var(--space-2) var(--space-2-5);
   color: var(--text-tertiary);
   font-size: var(--type-body-sm-size);
