@@ -30,6 +30,16 @@
 .mw-select--fluid {
   display: flex;
   width: 100%;
+  min-width: 0;
+}
+
+.mw-select--multiple {
+  height: auto;
+  min-height: var(--control-h);
+}
+
+.mw-select--inline-filter {
+  cursor: text;
 }
 
 .mw-select--disabled,
@@ -40,6 +50,14 @@
 .mw-select--readonly,
 .mw-select[data-readonly="true"] {
   cursor: default;
+}
+
+.mw-select__prefix {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
 }
 
 .mw-select__label {
@@ -54,7 +72,90 @@
   color: var(--text-tertiary);
 }
 
-.mw-select__input {
+.mw-select__tags {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding-block: var(--space-0-5);
+}
+
+.mw-select__chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-xs);
+  background-color: var(--fill-default);
+  color: var(--text-primary);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  white-space: nowrap;
+}
+
+.mw-select__chip-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mw-select__chip--more {
+  color: var(--text-secondary);
+}
+
+.mw-select__chip-remove {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-select__chip-remove:hover {
+  color: var(--text-primary);
+  background-color: var(--fill-strong);
+}
+
+.mw-select__chip-remove:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--space-px);
+}
+
+.mw-select__chip-remove svg,
+svg.mw-select__chip-remove {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.mw-select__measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mw-select__input,
+.mw-select__inline-input {
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
@@ -67,7 +168,19 @@
   font: inherit;
 }
 
-.mw-select__input::placeholder {
+.mw-select--multiple .mw-select__inline-input {
+  width: 1%;
+  min-width: var(--size-xs-h);
+}
+
+.mw-select--multiple[data-has-value]:not(.mw-select--open) .mw-select__inline-input {
+  flex: 0 0 auto;
+  width: 0;
+  min-width: 0;
+}
+
+.mw-select__input::placeholder,
+.mw-select__inline-input::placeholder {
   color: var(--text-tertiary);
   opacity: 1;
 }
@@ -134,7 +247,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--float-padding);
-  min-width: var(--reka-popover-trigger-width, var(--radix-popover-trigger-width));
+  min-width: min(
+    var(--reka-popover-trigger-width, var(--radix-popover-trigger-width, 0px)),
+    calc(100vw - var(--space-4))
+  );
+  max-width: calc(100vw - var(--space-4));
+  max-height: min(
+    calc(100vh - var(--space-4)),
+    var(
+      --reka-popover-content-available-height,
+      var(--radix-popover-content-available-height, calc(100vh - var(--space-4)))
+    )
+  );
   padding: var(--float-padding);
   border-radius: var(--radius-float);
   color: var(--text-primary);
@@ -180,6 +304,7 @@
 }
 
 .mw-select__header {
+  flex-shrink: 0;
   padding: var(--space-1) var(--space-2) 0;
   color: var(--text-tertiary);
   font-size: var(--type-caption-size);
@@ -187,14 +312,60 @@
   font-weight: var(--weight-medium);
 }
 
+.mw-select__filter-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mw-select__toggle-all,
+.mw-select__checkbox {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  padding: 0;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background-color: var(--control-bg);
+  color: var(--text-on-accent);
+  cursor: pointer;
+}
+
+.mw-select__toggle-all--checked,
+.mw-select__option[data-state="checked"] .mw-select__checkbox {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.mw-select__toggle-all svg,
+.mw-select__checkbox svg {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
 .mw-select__panel .mw-select__filter-input {
   --control-bg: var(--fill-subtle);
   --control-bg-hover: var(--fill-default);
+  flex: 1 1 auto;
+  min-width: 0;
   width: 100%;
   height: var(--size-sm-h);
   padding-inline: var(--space-2);
   border-radius: var(--radius-item);
   font-size: var(--type-body-sm-size);
+}
+
+/* 滚动壳与 flex 列表分离，确保选项永远不被 flex 压缩；短视口下由滚动壳吸收剩余高度。 */
+.mw-select__list-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .mw-select__list {
@@ -204,7 +375,15 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-y: auto;
+}
+
+.mw-select__group-label {
+  flex-shrink: 0;
+  padding: var(--space-1-5) var(--space-2) var(--space-0-5);
+  color: var(--text-tertiary);
+  font-size: var(--type-micro-size);
+  line-height: var(--type-micro-line);
+  font-weight: var(--weight-semibold);
 }
 
 .mw-select__option {
@@ -238,6 +417,11 @@
   cursor: not-allowed;
 }
 
+.mw-select__option--create {
+  color: var(--text-accent);
+  font-weight: var(--weight-medium);
+}
+
 .mw-select__option-label {
   flex: 1 1 auto;
   min-width: 0;
@@ -254,11 +438,18 @@
 }
 
 .mw-select__empty {
+  flex-shrink: 0;
   padding: var(--space-3) var(--space-2);
   color: var(--text-tertiary);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line);
   text-align: center;
+}
+
+.mw-select__footer {
+  flex-shrink: 0;
+  padding-top: var(--space-1-5);
+  border-top: var(--border-width) solid var(--border-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {

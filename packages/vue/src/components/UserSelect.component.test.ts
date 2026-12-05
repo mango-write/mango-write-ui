@@ -11,12 +11,12 @@ const users: UserSelectOption[] = [
 ];
 
 async function openPanel(wrapper: ReturnType<typeof mountUiComponent>) {
-  await wrapper.find(".mw-ms-input").trigger("focus");
+  await wrapper.find(".mw-select__inline-input").trigger("focus");
   await nextTick();
 }
 
 function panelOptions(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>(".mw-ms-option"));
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'));
 }
 
 afterEach(() => {
@@ -49,7 +49,7 @@ describe("UserSelect", () => {
     expect(options[0].querySelector(".mw-user-chip__avatar-only")).not.toBeNull();
     expect(options[0].textContent).toContain("zhang.san@mango.write");
 
-    options[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    options[1].click();
     await nextTick();
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([["u-li"]]);
   });
@@ -57,7 +57,7 @@ describe("UserSelect", () => {
   it("按名字和邮箱过滤，默认空态由 UI 文案提供", async () => {
     const wrapper = mountUiComponent(UserSelect, { props: { modelValue: [], users } });
     await openPanel(wrapper);
-    const input = wrapper.find(".mw-ms-input");
+    const input = wrapper.find(".mw-select__inline-input");
 
     await input.setValue("zhang.san+2");
     await nextTick();
@@ -70,31 +70,57 @@ describe("UserSelect", () => {
     await input.setValue("nobody");
     await nextTick();
     expect(panelOptions()).toHaveLength(0);
-    expect(document.querySelector(".mw-ms-empty")?.textContent).toBe("没有可选用户");
+    expect(document.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("没有可选用户");
   });
 
   it("disabled 与自定义 emptyMessage 分别生效", async () => {
     const disabled = mountUiComponent(UserSelect, {
       props: { modelValue: [], users: [], disabled: true, emptyMessage: "暂无可选用户" },
     });
-    expect(disabled.find(".mw-ms-input").attributes("disabled")).toBeDefined();
+    expect(disabled.find(".mw-select__inline-input").attributes("disabled")).toBeDefined();
 
     const empty = mountUiComponent(UserSelect, {
       props: { modelValue: [], users: [], emptyMessage: "暂无可选用户" },
     });
     await openPanel(empty);
-    expect(document.querySelector(".mw-ms-empty")?.textContent).toBe("暂无可选用户");
+    expect(document.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("暂无可选用户");
   });
 
   it("同名用户按 id 区分并正确折叠", async () => {
+    const proto = Element.prototype as unknown as Record<string, unknown>;
+    const rectDesc = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
+    Object.defineProperty(proto, "getBoundingClientRect", {
+      configurable: true,
+      value(this: Element) {
+        if (this.classList.contains("mw-select__tags")) return { width: 170 };
+        if (this.classList.contains("mw-select__chip--more")) return { width: 34 };
+        return { width: 80 };
+      },
+    });
+
+    try {
+      const wrapper = mountUiComponent(UserSelect, {
+        props: { modelValue: ["u-zhang", "u-wang"], users },
+      });
+      await nextTick();
+      await nextTick();
+
+      expect(wrapper.findAll(".mw-select__tags .mw-user-select__chip")).toHaveLength(1);
+      expect(wrapper.find(".mw-select__chip--more").text()).toBe("+1");
+      expect(wrapper.findAll(".mw-select__measure .mw-user-select__chip")).toHaveLength(2);
+    } finally {
+      if (rectDesc) Object.defineProperty(proto, "getBoundingClientRect", rectDesc);
+      else delete proto.getBoundingClientRect;
+    }
+  });
+
+  it("已选 id 不在候选列表时安全降级展示且可移除", async () => {
     const wrapper = mountUiComponent(UserSelect, {
-      props: { modelValue: ["u-zhang", "u-wang"], users },
+      props: { modelValue: ["stale-id"], users: [] },
     });
     await nextTick();
-    await nextTick();
-
-    expect(wrapper.findAll(".mw-ms-label .mw-user-select__chip")).toHaveLength(1);
-    expect(wrapper.find(".mw-ms-chip-more").text()).toBe("+1");
-    expect(wrapper.findAll(".mw-ms-measure .mw-user-select__chip")).toHaveLength(2);
+    expect(wrapper.find(".mw-user-select__chip").text()).toContain("stale-id");
+    await wrapper.get(".mw-user-select__remove").trigger("mousedown");
+    expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([[]]);
   });
 });

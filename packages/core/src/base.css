@@ -212,6 +212,15 @@ html.mw-lowfx .mw-frost--thick {
   padding-inline: var(--space-2-5) var(--space-1-5);
 }
 
+.mw-toolbar .mw-select--multiple {
+  padding-inline: var(--space-2) var(--space-1-5);
+}
+
+.mw-toolbar .mw-select__chip {
+  background-color: var(--accent-subtle);
+  color: var(--text-accent);
+}
+
 /* ms 宽度按组件量出的最宽候选（--mw-ms-fit-text）定死，随选择/清除保持不变；
    超出仍受上面的 max-width: 13rem 约束，chip 由组件自身的折叠逻辑收进 +N。 */
 .mw-toolbar .mw-ms {
@@ -655,89 +664,6 @@ html.mw-lowfx .mw-source-card {
     --site-section-y: var(--space-16);
     --site-stack: var(--space-8);
   }
-}
-
-.mw-btn-hero {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  height: var(--space-12);
-  padding: 0 var(--space-6);
-  border: none;
-  border-radius: var(--radius-lg);
-  font-size: var(--type-body-lg-size);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-base) var(--ease-standard),
-    box-shadow var(--duration-base) var(--ease-standard);
-}
-
-.mw-btn-hero--primary {
-  background: var(--accent);
-  color: var(--text-on-site-accent);
-  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.mw-btn-hero--primary:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-.mw-btn-hero--secondary {
-  background: var(--bg-raised);
-  color: var(--text-primary);
-  border: var(--border-width) solid var(--border-default);
-  box-shadow: var(--shadow-raised);
-}
-
-.mw-btn-hero--secondary:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
-
-.mw-btn-hero--white {
-  background: var(--palette-paper-0);
-  color: var(--palette-mango-700);
-  box-shadow: var(--shadow-floating);
-}
-
-.mw-btn-hero--white:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-overlay);
-}
-
-.mw-btn-site {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1-5);
-  min-height: 36px;
-  padding: 0 18px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--accent-hover), var(--accent));
-  color: var(--text-on-site-accent);
-  font-size: var(--type-body-sm-size);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 28%, transparent);
-  transition:
-    transform var(--duration-base) var(--ease-standard),
-    box-shadow var(--duration-base) var(--ease-standard);
-}
-
-.mw-btn-site:hover {
-  color: var(--text-on-site-accent);
-  transform: translateY(-1px);
-  box-shadow: 0 14px 28px color-mix(in srgb, var(--accent) 34%, transparent);
 }
 
 /* Legacy 类名（存量 app 仍在用；新代码用 .mw-frost）。 */

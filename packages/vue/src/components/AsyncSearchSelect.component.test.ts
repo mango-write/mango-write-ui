@@ -50,11 +50,8 @@ function mountSelect(props: Record<string, unknown> = {}) {
   return { wrapper: mounted, pending };
 }
 
-// 空态/加载文案行同样挂 role="option"（上游 #empty 的容器），断言真实选项时排除。
 function bodyOptions() {
-  return document.body.querySelectorAll(
-    '[role="option"]:not(.mw-ass-empty)',
-  );
+  return document.body.querySelectorAll('[role="option"]');
 }
 
 describe("AsyncSearchSelect", () => {
@@ -68,7 +65,7 @@ describe("AsyncSearchSelect", () => {
     expect(bodyOptions()).toHaveLength(3);
 
     await input.setValue("al");
-    expect(pending).toHaveLength(1); // 防抖窗口内不取数
+    expect(pending).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(250);
     expect(pending).toHaveLength(2);
     expect((wrapper.props("search") as ReturnType<typeof vi.fn>).mock.calls.at(-1)).toEqual(["al"]);
@@ -89,12 +86,11 @@ describe("AsyncSearchSelect", () => {
 
     pending[2].resolve([options[1]]);
     await flushPromises();
-    pending[1].resolve(options); // 慢的旧响应后到
+    pending[1].resolve(options);
     await flushPromises();
     expect(bodyOptions()).toHaveLength(1);
-    expect(bodyOptions()[0].id).toMatch(/_0$/);
-    // 新响应落地后 loading 已收，字段级 spinner 不回闪
-    expect(document.body.querySelector(".mw-ass-loader")).toBeNull();
+    expect(bodyOptions()[0].id).toMatch(/-option-0$/);
+    expect(document.body.querySelector(".mw-select__spinner")).toBeNull();
   });
 
   it("键盘选择同时发 update:modelValue 与 select，收起时显示所选项", async () => {
@@ -104,17 +100,15 @@ describe("AsyncSearchSelect", () => {
     pending[0].resolve(options);
     await flushPromises();
 
-    // autoOptionFocus：结果落地即高亮首项
     expect(input.attributes("aria-expanded")).toBe("true");
-    expect(input.attributes("aria-activedescendant")).toMatch(/_0$/);
+    expect(input.attributes("aria-activedescendant")).toMatch(/-option-0$/);
     await input.trigger("keydown", { key: "ArrowDown", code: "ArrowDown" });
-    expect(input.attributes("aria-activedescendant")).toMatch(/_1$/);
+    expect(input.attributes("aria-activedescendant")).toMatch(/-option-1$/);
     await input.trigger("keydown", { key: "Enter", code: "Enter" });
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["b"]);
     expect(wrapper.emitted("select")?.at(-1)).toEqual([options[1]]);
     await wrapper.setProps({ modelValue: "b" });
     await flushPromises();
-    await vi.advanceTimersByTimeAsync(1); // 上游 hide 走 0ms 定时器，fake timers 下需推进
     expect(input.attributes("aria-expanded")).toBe("false");
     expect((input.element as HTMLInputElement).value).toBe("Beta");
   });
@@ -134,13 +128,13 @@ describe("AsyncSearchSelect", () => {
     await input.trigger("focus");
     pending[0].resolve(options);
     await flushPromises();
-    await input.trigger("keydown", { key: "Enter", code: "Enter" }); // 选中 Alpha
+    await input.trigger("keydown", { key: "Enter", code: "Enter" });
     await wrapper.setProps({ modelValue: "a" });
     await flushPromises();
 
-    const clear = wrapper.get("button.mw-ass-clear");
+    const clear = wrapper.get("button.mw-select__clear");
     expect(clear.attributes("aria-label")).toBe("清除选择");
-    await input.setValue("x"); // 触发一次防抖取数，让在途请求存在
+    await input.setValue("x");
     await vi.advanceTimersByTimeAsync(250);
     await clear.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([null]);
@@ -149,7 +143,7 @@ describe("AsyncSearchSelect", () => {
     expect(wrapper.emitted("select")?.at(-1)).toEqual([null]);
     expect((input.element as HTMLInputElement).value).toBe("");
 
-    pending[1].resolve(options); // 在途响应后到，不应复活列表
+    pending[1].resolve(options);
     await flushPromises();
     expect(bodyOptions()).toHaveLength(0);
   });
@@ -158,16 +152,15 @@ describe("AsyncSearchSelect", () => {
     const { wrapper, pending } = mountSelect();
     const input = wrapper.get("input");
     await input.trigger("focus");
-    // 首次取数期间面板未开，字段级 spinner 承担加载指示
-    expect(document.body.querySelector(".mw-ass-loader")).not.toBeNull();
+    expect(wrapper.find(".mw-select__spinner").exists()).toBe(true);
 
     pending[0].resolve([]);
     await flushPromises();
-    expect(document.body.querySelector(".mw-ass-note")?.textContent).toBe("无匹配项");
+    expect(document.body.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("无匹配项");
 
     await input.setValue("x");
     await vi.advanceTimersByTimeAsync(250);
-    expect(document.body.querySelector(".mw-ass-note")?.textContent).toBe("正在搜索…");
+    expect(document.body.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("正在搜索…");
   });
 
   it("外部设入未见过的 modelValue 时回退显示原始值", async () => {
@@ -191,17 +184,17 @@ describe("AsyncSearchSelect", () => {
     await input.trigger("focus");
     pending[0].resolve(options);
     await flushPromises();
-    await input.trigger("keydown", { key: "Enter", code: "Enter" }); // 选中 Alpha
+    await input.trigger("keydown", { key: "Enter", code: "Enter" });
     await wrapper.setProps({ modelValue: "a" });
     await flushPromises();
 
     await input.setValue("Gam");
     await vi.advanceTimersByTimeAsync(250);
-    pending[1].resolve(options); // 面板随结果落地重新打开，Escape 才有「收起」可言
+    pending[1].resolve(options);
     await flushPromises();
     expect(input.attributes("aria-expanded")).toBe("true");
     await input.trigger("keydown", { key: "Escape", code: "Escape" });
-    await input.trigger("blur"); // hide 之外，blur 也承担收口（走焦路径）
+    await input.trigger("blur");
     await flushPromises();
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual(["a"]);
     expect((input.element as HTMLInputElement).value).toBe("Alpha");
@@ -213,7 +206,7 @@ describe("AsyncSearchSelect", () => {
     await input.trigger("focus");
     pending[0].resolve(options);
     await flushPromises();
-    await input.trigger("keydown", { key: "Enter", code: "Enter" }); // 选中 Alpha
+    await input.trigger("keydown", { key: "Enter", code: "Enter" });
     await wrapper.setProps({ modelValue: "a" });
     await flushPromises();
 
@@ -221,5 +214,41 @@ describe("AsyncSearchSelect", () => {
     await flushPromises();
     expect(wrapper.emitted("update:modelValue") ?? []).not.toContainEqual([null]);
     expect((input.element as HTMLInputElement).value).toBe("Alpha");
+  });
+
+  it("防抖窗口内输入新词或按 Escape 关闭后，迟到的旧请求被作废且不重开面板", async () => {
+    const { wrapper, pending } = mountSelect();
+    const input = wrapper.get("input");
+
+    await input.setValue("first");
+    await vi.advanceTimersByTimeAsync(250);
+    expect(pending).toHaveLength(1);
+
+    // 新词在防抖窗口内即作废旧请求
+    await input.setValue("second");
+    pending[0].resolve([{ value: "old", label: "Old Result" }]);
+    await flushPromises();
+    expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(250);
+    expect(pending).toHaveLength(2);
+    await input.trigger("keydown", { key: "Escape", code: "Escape" });
+    pending[1].resolve([{ value: "late", label: "Late Result" }]);
+    await flushPromises();
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it("未选中值但输入查询时支持一键清空查询且不发选择事件", async () => {
+    const { wrapper } = mountSelect({ modelValue: null });
+    const input = wrapper.get("input");
+    await input.setValue("abc");
+    await flushPromises();
+
+    const clearBtn = wrapper.find("button.mw-select__clear");
+    expect(clearBtn.exists()).toBe(true);
+    await clearBtn.trigger("click");
+    await flushPromises();
+    expect((input.element as HTMLInputElement).value).toBe("");
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
   });
 });

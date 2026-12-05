@@ -61,18 +61,17 @@ describe("SearchableMultiSelect", () => {
     });
     await nextTick();
 
-    const fitOf = () => (wrapper.get(".mw-ms").element as HTMLElement).style.getPropertyValue("--mw-ms-fit-text");
-    // 最宽候选 19 字 × 10px = 190 → ceil + 2 slack（placeholder 更短不取）
+    const fitOf = () =>
+      (wrapper.get(".mw-select").element as HTMLElement).style.getPropertyValue("--mw-select-fit-text");
     expect(fitOf()).toBe("192px");
 
-    await wrapper.get(".mw-ms input").setValue("Q"); // 打字过滤不影响锁定宽
+    await wrapper.get("input").setValue("Q");
     await nextTick();
     expect(fitOf()).toBe("192px");
 
     await wrapper.setProps({ options, placeholder: undefined });
     await nextTick();
     await nextTick();
-    // Alpha/Beta/Gamma 最宽 5 字 → 52px
     expect(fitOf()).toBe("52px");
   });
 
@@ -92,6 +91,7 @@ describe("SearchableMultiSelect", () => {
     expect(input.attributes("aria-required")).toBe("true");
 
     await input.trigger("focus");
+    await nextTick();
     const listbox = document.body.querySelector('[role="listbox"]');
     expect(listbox?.getAttribute("aria-multiselectable")).toBe("true");
     expect(document.body.querySelector('[role="option"]')?.getAttribute("aria-selected")).toBe("true");
@@ -104,7 +104,7 @@ describe("SearchableMultiSelect", () => {
 
   it("chip 删除是带选项名称的原生按钮", async () => {
     const wrapper = mountMulti();
-    const remove = wrapper.get("button.mw-ms-chip-remove");
+    const remove = wrapper.get("button.mw-select__chip-remove");
     expect(remove.attributes("aria-label")).toBe("移除 Alpha");
     await remove.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([[]]);
@@ -112,15 +112,17 @@ describe("SearchableMultiSelect", () => {
 
   it("禁用时不打开面板也不暴露 chip 删除", async () => {
     const wrapper = mountMulti({ disabled: true });
-    expect(wrapper.find("button.mw-ms-chip-remove").exists()).toBe(false);
+    expect(wrapper.find("button.mw-select__chip-remove").exists()).toBe(false);
     await wrapper.get("input").trigger("focus");
+    await nextTick();
     expect(document.body.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it("无匹配时呈现空结果", async () => {
     const wrapper = mountMulti();
     await wrapper.get("input").setValue("not-found");
-    expect(document.body.querySelector(".mw-ms-empty")?.textContent).toBe("无匹配项");
+    await nextTick();
+    expect(document.body.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("无匹配项");
     expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(0);
   });
 });

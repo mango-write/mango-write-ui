@@ -113,7 +113,10 @@ export {
 export { default as Select, type SelectComponent } from "./components/Select";
 export {
   type SelectChangeEvent,
+  type SelectChipSlotProps,
+  type SelectDisplay,
   type SelectFilterEvent,
+  type SelectFilterMode,
   type SelectOptionAccessor,
   type SelectOptionSlotProps,
   type SelectProps,
