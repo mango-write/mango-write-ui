@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import AppLogo from "./AppLogo";
+import Button from "./Button";
 
 export interface NotFoundPageProps
   extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -60,21 +61,19 @@ export const NotFoundPage = forwardRef<HTMLElement, NotFoundPageProps>(
           ) : null}
 
           <div className="mw-nf__actions">
-            <button
-              type="button"
-              className="mw-btn-site"
+            <Button
+              size="lg"
+              label={primaryLabel}
               onClick={() => onPrimary?.()}
-            >
-              {primaryLabel}
-            </button>
+            />
             {secondaryLabel ? (
-              <button
-                type="button"
-                className="mw-nf__btn--text"
+              <Button
+                size="lg"
+                severity="secondary"
+                variant="text"
+                label={secondaryLabel}
                 onClick={() => onSecondary?.()}
-              >
-                {secondaryLabel}
-              </button>
+              />
             ) : null}
           </div>
         </div>

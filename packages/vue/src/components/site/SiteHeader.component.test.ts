@@ -88,11 +88,11 @@ describe("SiteHeader mobile navigation", () => {
         langTitle: "切换语言",
       },
       slots: {
-        "mobile-bar-actions": '<a href="/start" class="mw-btn-site">免费开始</a>',
+        "mobile-bar-actions": '<a href="/start" class="mw-btn mw-btn--filled mw-btn--primary">免费开始</a>',
       },
     });
 
-    expect(mounted.find(".mw-site-header__mobile-bar-actions .mw-btn-site").exists()).toBe(true);
+    expect(mounted.find(".mw-site-header__mobile-bar-actions .mw-btn").exists()).toBe(true);
 
     const trigger = mounted.get(".mw-site-header__dropdown-trigger");
     expect(trigger.attributes("aria-expanded")).toBe("false");

@@ -14,7 +14,7 @@
 
 1. **价值主张 → 证据 → 单一 CTA**：每个页面、每个章节都按这个顺序组织。证据优先用真实产品画面或可核实的数字，不用抽象插画。
 2. **两种密度，各守边界**：叙事层（标题、导语、卡片）用站点尺度；舞台层（`demo/*` 产品演示）照搬工作台密度，让访客看到的就是真实产品。站点尺度不得进入工作台，工作台的小字号也不得溢出舞台。
-3. **一屏一个主动作**：实心橙色主按钮（`mw-btn-hero--primary` / `mw-site-btn--primary`）在同一视口内至多一个；其余动作降级为次按钮或箭头链接。
+3. **一屏一个主动作**：实心橙色主按钮（`Button` 默认 `severity="primary"`）在同一视口内至多一个；其余动作降级为 `severity="secondary"` 次按钮或 `.mw-site-link` 箭头链接。
 4. **从原型起步，不从空白起步**：新页面必须选 §3 的一种页面原型，用 §6 的原语拼装；页面私有 CSS 只写这个页面独有的内容布局。
 5. **同一个事实只写一次样式**：标题、卡片、按钮、步骤、提示条等通用外观只在 `site-kit.css` 定义；页面里出现第二份相似 CSS 即视为违规。
 
@@ -74,23 +74,22 @@
 | 卡片 | `.mw-site-card` · `--flat` · `--interactive` · `--highlight` | 抬起纸卡 `--radius-2xl`；可点卡用 `--interactive`；主动作卡用 `--highlight`（顶部强调色光晕） |
 | 卡片内部 | `__icon` · `__title` · `__body` · `__actions` · `__meta` | 图标砖 `44px`、内部纵向 `gap 12px` |
 | 网格 | `.mw-site-grid` · `--2` · `--3` | 卡片网格，`≤960px` 自动单栏 |
-| 按钮 | `mw-btn-hero--primary` / `--secondary` | `48px`，只用于 Hero 与居中收尾 CTA |
-| | `.mw-site-btn--primary` / `--secondary` · `--sm` | `40px`，卡片内、页内与 `--inline` 收尾 CTA；`--sm`（`32px`）给复制等辅助动作 |
+| 按钮 | `Button`（`class="mw-btn--hero"`） | `48px`，只用于 Hero 与居中收尾 CTA；复用 `Button` 组件与 `--text-on-accent` 配色 |
+| | `Button`（`size="lg"` / 默认） | `40px` 用于卡片内、页内与 `--inline` 收尾 CTA；默认 `md`（`32px`）用于 Header 与辅助动作 |
 | | `.mw-site-link` · `--muted` | 文字链接 + 右箭头，悬停箭头右移 |
-| | `mw-btn-site` | 仅 Header 右上角 |
-| 徽标 | `.mw-site-badge` · `--accent` · `--success` · `--warning` · `--mono` · `--on-accent` | 版本号（`--mono`）、「推荐」「最新」等短标签；放在主按钮里用 `--on-accent` |
+| 标签 | `Tag`（`rounded`） | 版本号、推荐、最新与状态胶囊；主按钮内短标用 `Button` 的 `badge` prop |
 | 步骤 | `.mw-site-steps`（`<ol>`）· `__title` · `__body` | 带序号圆点 + 竖向连线，适合安装 / 升级流程 |
 | 代码与地址 | `.mw-site-code` · `--block` | 等宽、可整段选中；配复制按钮用 `.mw-site-code-row` |
-| 状态提示 | `.mw-site-callout` · `--success` / `--warning` / `--danger` / `--info` · `.mw-site-status-dot` | 只有这里出现状态色，主体仍是纸面 |
+| 状态提示 | `Message` · `.mw-site-status-dot` | 只有这里出现状态色，主体仍是纸面 |
 | 收尾 CTA | `.mw-site-cta` · `--inline` · `__title` · `__accent` · `__sub` · `__actions` · `__links` | 页面最后一个大动作；`--inline` 为左文右钮的紧凑版 |
 | 常见问题 | `SiteFaq` | 页面末尾，标题与 Section 同级 |
 
 ## 7. 颜色、面与图标
 
 - **面**：页面底 `--bg-canvas`；卡片 `--bg-raised` + `--border-subtle` + `--shadow-raised`；卡片内凹陷区（代码块、图标砖）`--bg-sunken`。站点不使用霜材质，唯一例外是 `SiteHeader` 吸顶后的霜条。
-- 实心橙色站点按钮用 `--text-on-site-accent`，深浅主题与悬停态均满足普通文本 AA 对比度。
+- **按钮与基础控件**：全站按钮、标签、分段切换、输入框、状态提示、头像一律复用 `@mango-write/ui` 基础组件（`Button` / `Tag` / `SelectButton` / `InputText` / `Message` / `Avatar`），实心橙色主按钮统一用 `--text-on-accent`（`#ffffff`），不另造平行纯 CSS 控件。
 - **强调色出场位置**：主按钮、标题强调词、eyebrow、图标砖前景、`--highlight` 卡的光晕（≤ 14% 混合）。正文链接用 `--text-accent`。
-- **状态色**只出现在 `.mw-site-callout`、`.mw-site-badge` 与状态圆点里，不给整张卡上色边框。
+- **状态色**只出现在 `Message`、`Tag` 与状态圆点里，不给整张卡上色边框。
 - 只引用语义 token（`--bg-*` / `--text-*` / `--accent*` / `--border-*` / `--type-*`）；**禁止旧名 `--color-*`、`--font-family-*`**（⑥ Legacy 层）。
 - 图标统一 `lucide`：链接箭头 `14px`、按钮内 `16px`、图标砖 `20px`；装饰性图标加 `aria-hidden`。
 
@@ -104,6 +103,6 @@
 
 1. 选定原型（§3），在 `apps/web/src/app/router.ts` 注册，并用 `SitePageLayout` 包裹。
 2. 首屏用 `SiteHero`（非首页加 `compact`），每页只有一个 `h1`。
-3. 章节标题用 `mw-site-section-head`，卡片用 `mw-site-card`，按钮按 §6 分级，不新写同类 CSS。
+3. 章节标题用 `mw-site-section-head`，卡片用 `mw-site-card`，按钮/标签/提示条/输入等基础控件复用 `@mango-write/ui` 组件，不新写同类 CSS。
 4. 亮 / 暗两种主题 × 桌面 / 移动各截图核对一次。
 5. 通过主仓 `pnpm ui:check` 的站点守卫：站点页面不得引用 ⑥ Legacy token、不得写死 `px` 字号，`pages/*` 必须经 `SitePageLayout` 渲染。

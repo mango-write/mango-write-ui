@@ -43,10 +43,10 @@ describe("NotFoundPage", () => {
       "/drafts/unknown",
     );
 
-    fireEvent.click(container.querySelector(".mw-btn-site")!);
+    fireEvent.click(container.querySelector(".mw-nf__actions .mw-btn--primary")!);
     expect(onPrimary).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(container.querySelector(".mw-nf__btn--text")!);
+    fireEvent.click(container.querySelector(".mw-nf__actions .mw-btn--text")!);
     expect(onSecondary).toHaveBeenCalledTimes(1);
   });
 
@@ -61,6 +61,6 @@ describe("NotFoundPage", () => {
 
     expect(container.querySelector(".mw-nf__tagline")).toBeNull();
     expect(container.querySelector(".mw-nf__path")).toBeNull();
-    expect(container.querySelector(".mw-nf__btn--text")).toBeNull();
+    expect(container.querySelector(".mw-nf__actions .mw-btn--text")).toBeNull();
   });
 });

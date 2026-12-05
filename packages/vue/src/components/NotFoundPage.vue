@@ -3,6 +3,7 @@
 // 文案与跳转全部由宿主注入——两站的鉴权模型和首页落点不同（write 走空间/登录，
 // rewrite 走 locale 裸根），包内不感知路由与 store。卡片用霜（.mw-frost），不自调 blur。
 import AppLogo from "./AppLogo.vue";
+import Button from "./Button.vue";
 
 withDefaults(
   defineProps<{
@@ -48,17 +49,15 @@ const emit = defineEmits<{ (e: "primary"): void; (e: "secondary"): void }>();
       </div>
 
       <div class="mw-nf__actions">
-        <button type="button" class="mw-btn-site" @click="emit('primary')">
-          {{ primaryLabel }}
-        </button>
-        <button
+        <Button size="lg" :label="primaryLabel" @click="emit('primary')" />
+        <Button
           v-if="secondaryLabel"
-          type="button"
-          class="mw-nf__btn--text"
+          size="lg"
+          severity="secondary"
+          variant="text"
+          :label="secondaryLabel"
           @click="emit('secondary')"
-        >
-          {{ secondaryLabel }}
-        </button>
+        />
       </div>
     </div>
   </section>

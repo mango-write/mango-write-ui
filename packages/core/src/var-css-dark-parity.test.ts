@@ -102,10 +102,6 @@ describe("实心动作面与正文对比度达到 WCAG AA", () => {
       ["--text-accent", "--bg-surface"],
       ["--text-inverse", "--bg-inverse"],
     ];
-    const siteAccentText = lightBlock.get("--text-on-site-accent")!;
-    for (const bg of ["--accent", "--accent-hover"]) {
-      expect(contrast(siteAccentText, block.get(bg)!), `site CTA on ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
     for (const [fg, bg] of pairs) {
       expect(contrast(block.get(fg)!, block.get(bg)!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }

@@ -128,11 +128,11 @@ describe("SiteHeader", () => {
           { label: "定价", href: "#pricing" },
         ]}
         onNavSelect={onNavSelect}
-        mobileBarActions={<a href="/start" className="mw-btn-site">免费开始</a>}
+        mobileBarActions={<a href="/start" className="mw-btn mw-btn--filled mw-btn--primary">免费开始</a>}
       />,
     );
 
-    expect(container.querySelector(".mw-site-header__mobile-bar-actions .mw-btn-site")).not.toBeNull();
+    expect(container.querySelector(".mw-site-header__mobile-bar-actions .mw-btn")).not.toBeNull();
     const trigger = container.querySelector<HTMLButtonElement>(".mw-site-header__dropdown-trigger")!;
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");

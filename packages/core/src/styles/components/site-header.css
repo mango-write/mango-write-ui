@@ -307,9 +307,9 @@
   align-items: center;
 }
 
-.mw-site-header__mobile-bar-actions .mw-btn-site {
+.mw-site-header__mobile-bar-actions .mw-btn {
   height: var(--size-md-h);
-  padding: 0 var(--space-3);
+  padding-inline: var(--space-3);
   font-size: var(--type-caption-size);
 }
 
@@ -533,7 +533,7 @@
   gap: var(--space-2);
 }
 
-.mw-site-header__drawer-row > .mw-btn-site {
+.mw-site-header__drawer-row > .mw-btn {
   width: 100%;
   justify-content: center;
   min-height: var(--hit-min);
