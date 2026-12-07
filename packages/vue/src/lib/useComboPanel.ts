@@ -11,7 +11,7 @@
 // The anchor is either a static element ref (combobox) or a rect getter
 // (decoration widgets whose DOM node is rebuilt on every transaction — the
 // getter re-resolves the live rect on each scroll frame).
-import { onBeforeUnmount, ref, type Ref } from "vue";
+import { onBeforeUnmount, onDeactivated, ref, type Ref } from "vue";
 
 export type ComboPanelAnchor = Ref<HTMLElement | null> | (() => DOMRect | null);
 
@@ -165,6 +165,7 @@ export function useComboPanel(
     unbind();
   }
 
+  onDeactivated(closePanel);
   onBeforeUnmount(unbind);
 
   return { open, panelStyle, side, openPanel, closePanel, reposition };

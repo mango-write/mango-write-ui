@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 图片灯箱：全屏查看单张图片（缩放 / 旋转 / 拖动）。是媒体查看器而不是表单对话框，
 // 固定暗场（--lightbox-*），不随主题翻转。
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RotateCw, RotateCcw, X, ZoomIn, ZoomOut, Maximize } from "lucide-vue-next";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
@@ -17,7 +17,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (event: "update:visible", value: boolean): void }>();
 
-const layer = useOverlayLayer(() => props.visible);
+const deactivated = ref(false);
+const effectiveVisible = computed(() => props.visible && !deactivated.value);
+const layer = useOverlayLayer(() => effectiveVisible.value);
 const lightboxStyle = computed(() =>
   layer.layerZ.value ? { zIndex: layer.layerZ.value } : undefined,
 );
@@ -133,13 +135,23 @@ function closeViewer() {
 }
 
 watch(
-  () => props.visible,
+  effectiveVisible,
   (open) => {
     if (open) openViewer();
     else closeViewer();
   },
   { immediate: true },
 );
+
+onDeactivated(() => {
+  deactivated.value = true;
+  closeViewer();
+  if (props.visible) close();
+});
+
+onActivated(() => {
+  deactivated.value = false;
+});
 
 onBeforeUnmount(closeViewer);
 </script>
@@ -148,7 +160,7 @@ onBeforeUnmount(closeViewer);
   <Teleport to="body">
     <Transition name="mw-lightbox">
       <div
-        v-if="visible"
+        v-if="effectiveVisible"
         ref="dialogRef"
         class="mw-lightbox"
         role="dialog"

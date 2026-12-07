@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {
   computed,
+  onActivated,
   onBeforeUnmount,
+  onDeactivated,
   ref,
   useAttrs,
   watch,
@@ -85,8 +87,9 @@ watch(
   { flush: "sync" },
 );
 
-const isOpen = computed(() =>
-  props.open !== undefined ? props.open : internalOpen.value,
+const deactivated = ref(false);
+const isOpen = computed(
+  () => !deactivated.value && (props.open !== undefined ? props.open : internalOpen.value),
 );
 const layer = useOverlayLayer(() => isOpen.value);
 
@@ -107,8 +110,10 @@ function setOpen(next: boolean) {
   if (next === isOpen.value && props.open !== undefined) {
     return;
   }
-  internalOpen.value = next;
   emit("update:open", next);
+  if (props.open === undefined) {
+    internalOpen.value = next;
+  }
 }
 
 function resolveAnchor(
@@ -235,6 +240,18 @@ function onCloseAutoFocus(event: Event) {
   }
   interactedOutside.value = false;
 }
+
+onDeactivated(() => {
+  if (isOpen.value) {
+    setOpen(false);
+  }
+  deactivated.value = true;
+  anchorEl.value = null;
+});
+
+onActivated(() => {
+  deactivated.value = false;
+});
 
 onBeforeUnmount(() => {
   anchorEl.value = null;
