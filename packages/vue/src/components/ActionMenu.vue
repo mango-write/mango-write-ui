@@ -2,7 +2,9 @@
 import {
   computed,
   nextTick,
+  onActivated,
   onBeforeUnmount,
+  onDeactivated,
   ref,
   useAttrs,
   watch,
@@ -95,8 +97,9 @@ const visibleItems = computed<ActionMenuItem[]>(() =>
   (props.items ?? []).filter(isItemVisible),
 );
 
-const isOpen = computed<boolean>(() =>
-  props.open !== undefined ? props.open : internalOpen.value,
+const deactivated = ref(false);
+const isOpen = computed<boolean>(
+  () => !deactivated.value && (props.open !== undefined ? props.open : internalOpen.value),
 );
 const layer = useOverlayLayer(() => isOpen.value);
 
@@ -558,6 +561,18 @@ function onWindowResize() {
   if (!isOpen.value) return;
   hide();
 }
+
+onDeactivated(() => {
+  if (isOpen.value) hide();
+  deactivated.value = true;
+  removeGlobalListeners();
+  resetMenuState();
+  triggerEl.value = null;
+});
+
+onActivated(() => {
+  deactivated.value = false;
+});
 
 onBeforeUnmount(() => {
   removeGlobalListeners();

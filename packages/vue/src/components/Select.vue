@@ -6,10 +6,13 @@ import {
   getCurrentInstance,
   inject,
   nextTick,
+  onActivated,
   onBeforeUnmount,
+  onDeactivated,
   onMounted,
   provide,
   ref,
+  shallowRef,
   useAttrs,
   useId,
   useSlots,
@@ -274,7 +277,8 @@ const editableInputRef = ref<HTMLInputElement | null>(null);
 const filterInputRef = ref<HTMLInputElement | null>(null);
 const listboxRef = ref<HTMLElement | null>(null);
 
-const seenOptions = ref<any[]>([]);
+const MAX_SEEN_OPTIONS = 250;
+const seenOptions = shallowRef<any[]>([]);
 
 const flatOptions = computed<any[]>(() => {
   const out: any[] = [];
@@ -297,13 +301,47 @@ watch(
     else if (fb !== undefined && fb !== null) incoming.push(fb);
     if (!incoming.length) return;
     const next = [...seenOptions.value];
+    const primitiveIndex = new Map<unknown, number>();
+    for (let i = 0; i < next.length; i++) {
+      const val = resolveOptionValue(next[i]);
+      if (val === null || typeof val !== "object") primitiveIndex.set(val, i);
+    }
     for (const opt of incoming) {
       const val = resolveOptionValue(opt);
-      const idx = next.findIndex((existing) => isSameValue(resolveOptionValue(existing), val));
-      if (idx >= 0) next[idx] = opt;
-      else next.push(opt);
+      if (val === null || typeof val !== "object") {
+        const idx = primitiveIndex.get(val);
+        if (idx !== undefined) next[idx] = opt;
+        else {
+          primitiveIndex.set(val, next.length);
+          next.push(opt);
+        }
+      } else {
+        const idx = next.findIndex((existing) => isSameValue(resolveOptionValue(existing), val));
+        if (idx >= 0) next[idx] = opt;
+        else next.push(opt);
+      }
     }
-    seenOptions.value = next;
+    if (next.length > MAX_SEEN_OPTIONS) {
+      const selected = Array.isArray(props.modelValue)
+        ? props.modelValue
+        : props.modelValue !== undefined && props.modelValue !== null
+          ? [props.modelValue]
+          : [];
+      const pinned = next.filter((opt) =>
+        selected.some((sv) => isSameValue(resolveOptionValue(opt), sv)),
+      );
+      const tail = next.slice(-MAX_SEEN_OPTIONS);
+      const merged = [...tail];
+      for (const opt of pinned) {
+        const val = resolveOptionValue(opt);
+        if (!merged.some((existing) => isSameValue(resolveOptionValue(existing), val))) {
+          merged.push(opt);
+        }
+      }
+      seenOptions.value = merged;
+    } else {
+      seenOptions.value = next;
+    }
   },
   { immediate: true },
 );
@@ -510,19 +548,59 @@ function recalcChips() {
 }
 
 let chipRo: ResizeObserver | null = null;
+let chipRoRaf = 0;
+let lastChipAvailWidth = -1;
+let unmounted = false;
+
+function scheduleRecalcChips() {
+  if (unmounted) return;
+  const avail = tagsRef.value ? Math.round(tagsRef.value.getBoundingClientRect().width) : -1;
+  if (avail === lastChipAvailWidth) return;
+  lastChipAvailWidth = avail;
+  if (typeof requestAnimationFrame !== "function") {
+    recalcChips();
+    return;
+  }
+  if (chipRoRaf) cancelAnimationFrame(chipRoRaf);
+  chipRoRaf = requestAnimationFrame(() => {
+    chipRoRaf = 0;
+    if (!unmounted) recalcChips();
+  });
+}
+
+function attachChipObserver() {
+  if (!props.multiple || chipRo || typeof ResizeObserver === "undefined") return;
+  chipRo = new ResizeObserver(scheduleRecalcChips);
+  if (triggerRef.value) chipRo.observe(triggerRef.value);
+  if (tagsRef.value) chipRo.observe(tagsRef.value);
+}
+
+function detachChipObserver() {
+  if (chipRoRaf) cancelAnimationFrame(chipRoRaf);
+  chipRoRaf = 0;
+  chipRo?.disconnect();
+  chipRo = null;
+  lastChipAvailWidth = -1;
+}
+
 onMounted(() => {
   measureFitTextWidth();
   document.fonts?.ready.then(() => {
+    if (unmounted) return;
     measureFitTextWidth();
     recalcChips();
   }).catch(() => {});
-  if (typeof ResizeObserver !== "undefined") {
-    chipRo = new ResizeObserver(() => recalcChips());
-    if (triggerRef.value) chipRo.observe(triggerRef.value);
-    if (tagsRef.value) chipRo.observe(tagsRef.value);
-  }
+  attachChipObserver();
   nextTick(recalcChips);
 });
+
+watch(
+  () => props.multiple,
+  (isMultiple) => {
+    if (isMultiple) attachChipObserver();
+    else detachChipObserver();
+  },
+);
 
 watch(tagsRef, (el, prev) => {
   if (!chipRo) return;
@@ -538,8 +616,20 @@ function clearSearchDebounce() {
   }
 }
 
+onDeactivated(() => {
+  closePanel(false);
+  detachChipObserver();
+  clearSearchDebounce();
+});
+
+onActivated(() => {
+  attachChipObserver();
+  nextTick(recalcChips);
+});
+
 onBeforeUnmount(() => {
-  chipRo?.disconnect();
+  unmounted = true;
+  detachChipObserver();
   clearSearchDebounce();
 });
 

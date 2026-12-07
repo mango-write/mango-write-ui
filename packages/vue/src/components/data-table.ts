@@ -404,6 +404,7 @@ export function extractColumnsFromVNodes(
   nodes: VNodeArrayChildren | VNodeChild | undefined,
 ): NormalizedDataTableColumn[] {
   const result: NormalizedDataTableColumn[] = [];
+  const usedKeys = new Set<string>();
 
   function walk(children: VNodeArrayChildren | VNodeChild | undefined) {
     if (!children) return;
@@ -488,11 +489,13 @@ export function extractColumnsFromVNodes(
 
       const vnodeKey =
         children.key != null ? String(children.key) : undefined;
-      const resolvedKey =
+      const baseKey =
         columnKey ??
         (typeof field === "string" && field ? field : undefined) ??
         vnodeKey ??
         `col-${idx}`;
+      const resolvedKey = usedKeys.has(baseKey) ? `${baseKey}__${idx}` : baseKey;
+      usedKeys.add(resolvedKey);
 
       const rawProps: ColumnProps = {
         field,

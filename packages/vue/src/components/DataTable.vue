@@ -2,6 +2,7 @@
 import {
   computed,
   onBeforeUnmount,
+  onDeactivated,
   ref,
   useAttrs,
   useSlots,
@@ -640,8 +641,15 @@ function cleanupResizeListeners() {
   window.removeEventListener("mouseup", onGlobalResizeEnd);
   window.removeEventListener("touchmove", onGlobalResizeMove);
   window.removeEventListener("touchend", onGlobalResizeEnd);
+  window.removeEventListener("touchcancel", onGlobalResizeCancel);
   window.removeEventListener("pointermove", onGlobalResizeMove);
   window.removeEventListener("pointerup", onGlobalResizeEnd);
+  window.removeEventListener("pointercancel", onGlobalResizeCancel);
+}
+
+function onGlobalResizeCancel() {
+  activeResize = null;
+  cleanupResizeListeners();
 }
 
 function onGlobalResizeEnd(event: MouseEvent | TouchEvent | PointerEvent) {
@@ -686,10 +694,14 @@ function onResizeStart(
     window.addEventListener("mouseup", onGlobalResizeEnd);
     window.addEventListener("touchmove", onGlobalResizeMove);
     window.addEventListener("touchend", onGlobalResizeEnd);
+    window.addEventListener("touchcancel", onGlobalResizeCancel);
     window.addEventListener("pointermove", onGlobalResizeMove);
     window.addEventListener("pointerup", onGlobalResizeEnd);
+    window.addEventListener("pointercancel", onGlobalResizeCancel);
   }
 }
+
+onDeactivated(onGlobalResizeCancel);
 
 onBeforeUnmount(() => {
   activeResize = null;

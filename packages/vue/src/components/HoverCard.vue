@@ -16,7 +16,7 @@
  * 展示逻辑：hover 进出各带延迟（showDelay 防扫过乱弹，hideDelay 是从锚点
  * 移进面板的指针桥）；`interactive: false` 时面板不吃指针，退化为纯提示。
  */
-import { nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
+import { nextTick, onBeforeUnmount, onDeactivated, ref, useId, watch } from "vue";
 
 import {
   computeHoverCardPosition,
@@ -203,6 +203,12 @@ watch(
     if (disabled) hideNow();
   },
 );
+
+onDeactivated(() => {
+  hideNow();
+  clearTimers();
+  unbind();
+});
 
 onBeforeUnmount(() => {
   clearTimers();

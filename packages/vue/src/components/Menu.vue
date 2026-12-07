@@ -3,6 +3,7 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onDeactivated,
   ref,
   useAttrs,
   watch,
@@ -353,6 +354,10 @@ function show(event?: Event, target?: HTMLElement) {
     emit("show");
   }
   void nextTick(() => {
+    if (!isOpen.value) {
+      openingEvent = null;
+      return;
+    }
     position.value = computePosition(event, target);
     menuRef.value?.focus();
     openingEvent = null;
@@ -417,6 +422,9 @@ function moveFocus(direction: "next" | "prev" | "first" | "last") {
 function onItemClick(event: Event, item: MenuItem) {
   if (lastHandledEvent === event) return;
   lastHandledEvent = event;
+  queueMicrotask(() => {
+    if (lastHandledEvent === event) lastHandledEvent = null;
+  });
 
   if (isItemDisabled(item)) {
     event.preventDefault();
@@ -523,6 +531,14 @@ const rootStyle = computed<StyleValue>(() => {
 const rootAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs;
   return rest;
+});
+
+onDeactivated(() => {
+  hide();
+  removeGlobalListeners();
+  triggerEl.value = null;
+  openingEvent = null;
+  lastHandledEvent = null;
 });
 
 onBeforeUnmount(() => {

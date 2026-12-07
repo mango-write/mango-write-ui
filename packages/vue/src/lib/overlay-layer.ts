@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from "vue";
+import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, watch, type ComputedRef } from "vue";
 import {
   acquireOverlaySlot,
   formatOverlayLayerZ,
@@ -53,6 +53,19 @@ export function useOverlayLayer(isOpen: () => boolean): OverlayLayer {
     },
     { immediate: true },
   );
+
+  onDeactivated(() => {
+    if (slot.value) {
+      releaseOverlaySlot(slot.value);
+      slot.value = 0;
+    }
+  });
+
+  onActivated(() => {
+    if (isOpen() && !slot.value) {
+      slot.value = acquireOverlaySlot();
+    }
+  });
 
   onBeforeUnmount(() => {
     if (slot.value) releaseOverlaySlot(slot.value);

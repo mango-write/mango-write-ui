@@ -90,6 +90,19 @@ export function attachScrollFade(
   applySizeClasses(el, opts);
 
   const sync = () => syncScrollFade(el, opts);
+  const scheduleSync = () => {
+    if (rafId != null) return;
+    if (typeof requestAnimationFrame !== "function") {
+      syncObservedChild();
+      sync();
+      return;
+    }
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      syncObservedChild();
+      sync();
+    });
+  };
   const onScroll = () => {
     sync();
   };
@@ -97,7 +110,7 @@ export function attachScrollFade(
   el.addEventListener("scroll", onScroll, { passive: true });
 
   const resizeObserver =
-    typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => sync()) : null;
+    typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleSync) : null;
   resizeObserver?.observe(el);
 
   function syncObservedChild() {
@@ -110,26 +123,24 @@ export function attachScrollFade(
   }
   syncObservedChild();
 
+  // 子树变更合并到单帧 rAF，避免流式输出 / ECharts SVG 渲染触发同步重排风暴。
   const mutationObserver =
-    typeof MutationObserver !== "undefined"
-      ? new MutationObserver(() => {
-          syncObservedChild();
-          sync();
-        })
-      : null;
+    typeof MutationObserver !== "undefined" ? new MutationObserver(scheduleSync) : null;
   mutationObserver?.observe(el, { childList: true, subtree: true });
 
   sync();
-  if (typeof requestAnimationFrame === "function") {
-    rafId = requestAnimationFrame(() => {
-      rafId = null;
-      sync();
-    });
-  }
+  scheduleSync();
 
   return {
     sync,
     update(nextOptions: ScrollFadeOptions) {
+      if (
+        nextOptions.size === opts.size &&
+        nextOptions.stickyHeader === opts.stickyHeader &&
+        nextOptions.disabled === opts.disabled
+      ) {
+        return;
+      }
       opts = { ...nextOptions };
       applySizeClasses(el, opts);
       syncObservedChild();

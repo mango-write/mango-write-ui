@@ -3,7 +3,9 @@ import {
   computed,
   getCurrentInstance,
   nextTick,
+  onActivated,
   onBeforeUnmount,
+  onDeactivated,
   onMounted,
   ref,
   useAttrs,
@@ -95,7 +97,8 @@ const resolvedBackLabel = computed(
     translate("common.admin.back", uiMessages["zh-CN"].common.admin.back),
 );
 
-const isOpen = computed(() => props.open ?? props.visible ?? false);
+const deactivated = ref(false);
+const isOpen = computed(() => !deactivated.value && (props.open ?? props.visible ?? false));
 const resolvedTitle = computed(() => props.title ?? props.header ?? "");
 const resolvedWidth = computed(
   () => props.width ?? (props.size ? SIZE_WIDTH_MAP[props.size] : undefined),
@@ -230,6 +233,18 @@ onMounted(() => {
   if (isOpen.value) {
     emit("show");
   }
+});
+
+onDeactivated(() => {
+  pointerDownInsideContent = false;
+  if (isOpen.value) {
+    setOpen(false);
+  }
+  deactivated.value = true;
+});
+
+onActivated(() => {
+  deactivated.value = false;
 });
 
 onBeforeUnmount(() => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** @deprecated 请直接使用 `<Select filter filter-mode="inline" remote :loading @search ...>`；本组件保留为向后兼容薄壳。 */
-import { computed, onBeforeUnmount, ref, useAttrs, watch } from "vue";
+import { computed, onBeforeUnmount, onDeactivated, ref, useAttrs, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import Select from "./Select.vue";
 import type { AsyncSearchOption } from "./async-search-select";
@@ -50,7 +50,21 @@ const attrs = useAttrs();
 const { t } = useI18n();
 const emptyText = computed(() => props.emptyMessage ?? t("common.select.noMatch"));
 const rawResults = ref<AsyncSearchOption[]>([]);
+const MAX_SEEN_CACHE = 200;
 const seen = ref(new Map<string, AsyncSearchOption>());
+function rememberOption(opt: AsyncSearchOption) {
+  const map = seen.value;
+  map.delete(opt.value);
+  map.set(opt.value, opt);
+  if (map.size > MAX_SEEN_CACHE) {
+    for (const key of map.keys()) {
+      if (key !== props.modelValue && key !== props.initialOption?.value) {
+        map.delete(key);
+        if (map.size <= MAX_SEEN_CACHE) break;
+      }
+    }
+  }
+}
 const loading = ref(false);
 const panelOpen = ref(false);
 
@@ -67,7 +81,7 @@ const fallbackOpt = computed<AsyncSearchOption | undefined>(() => {
 watch(
   () => props.initialOption,
   (opt) => {
-    if (opt) seen.value.set(opt.value, opt);
+    if (opt) rememberOption(opt);
   },
   { immediate: true },
 );
@@ -88,6 +102,11 @@ function cancelPendingSearch() {
   loading.value = false;
 }
 
+onDeactivated(() => {
+  cancelPendingSearch();
+  panelOpen.value = false;
+});
+
 onBeforeUnmount(() => {
   cancelPendingSearch();
 });
@@ -98,7 +117,7 @@ async function runSearch(query: string) {
   try {
     const items = await props.search(query);
     if (current !== seq) return;
-    for (const opt of items) seen.value.set(opt.value, opt);
+    for (const opt of items) rememberOption(opt);
     rawResults.value = [...items];
     panelOpen.value = true;
   } catch {
