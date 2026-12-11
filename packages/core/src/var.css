@@ -210,6 +210,9 @@
   --duration-base: 180ms;
   --duration-slow: 290ms;
   --duration-slower: 470ms;
+  --duration-swap: 320ms;
+  --duration-reveal: 320ms;
+  --duration-letter: 380ms;
   /* 快 / 中 / 慢三档语义速度（180ms / 290ms / 760ms，按 ×1.618 黄金阶梯锚定） */
   --speed-fast: var(--duration-base);
   --speed-medium: var(--duration-slow);
@@ -220,6 +223,10 @@
   --ease-exit: cubic-bezier(0.382, 0, 0.764, 0.236);
   --ease-emphasized: cubic-bezier(0.236, 0.618, 0.382, 1);
   --ease-golden: cubic-bezier(0.382, 0, 0.618, 1);
+  --ease-quick: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-reveal: cubic-bezier(0.4, 0, 0.6, 1);
+  /* 全组件库霜材质通透度输入（0 ~ 1，默认 balanced=0.62）；不直接作为裸 alpha，经材质公式映射。 */
+  --frost-opacity: 0.62;
   /* Apple（iOS / macOS / Core Animation）经典阻尼曲线族 */
   --ease-apple-default: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -317,8 +324,13 @@
   /* 物理旋钮（开关圆片 / 滑块手柄）＝一颗纸粒：浅色取纸面白，深色取暖纸白——纯白会在暖棕面板里发光。 */
   --control-knob: var(--bg-raised);
 
+  --frost-rgb: 252 250 247;
   --frost-bg: rgb(252 250 247 / 0.8);
+  --frost-bg-clear: rgb(252 250 247 / 0.68);
+  --frost-bg-tinted: rgb(252 250 247 / 0.88);
   --frost-bg-thick: rgb(252 250 247 / 0.9);
+  --frost-bg-thick-clear: rgb(252 250 247 / 0.78);
+  --frost-bg-thick-tinted: rgb(252 250 247 / 0.94);
   --frost-fallback: #faf8f5;
   --frost-blur: blur(24px) saturate(190%) brightness(1.05);
   --frost-blur-thick: blur(38px) saturate(210%) brightness(1.07);
@@ -433,8 +445,13 @@
   --control-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
   --control-knob: var(--bg-inverse);
 
+  --frost-rgb: 34 32 30;
   --frost-bg: rgb(34 32 30 / 0.78);
+  --frost-bg-clear: rgb(34 32 30 / 0.68);
+  --frost-bg-tinted: rgb(34 32 30 / 0.88);
   --frost-bg-thick: rgb(34 32 30 / 0.88);
+  --frost-bg-thick-clear: rgb(34 32 30 / 0.78);
+  --frost-bg-thick-tinted: rgb(34 32 30 / 0.94);
   --frost-fallback: #22201e;
   --frost-blur: blur(24px) saturate(160%) brightness(0.68) contrast(1.05);
   --frost-blur-thick: blur(38px) saturate(175%) brightness(0.62) contrast(1.06);
@@ -543,8 +560,13 @@
     --control-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
     --control-knob: var(--bg-inverse);
 
+    --frost-rgb: 34 32 30;
     --frost-bg: rgb(34 32 30 / 0.78);
+    --frost-bg-clear: rgb(34 32 30 / 0.68);
+    --frost-bg-tinted: rgb(34 32 30 / 0.88);
     --frost-bg-thick: rgb(34 32 30 / 0.88);
+    --frost-bg-thick-clear: rgb(34 32 30 / 0.78);
+    --frost-bg-thick-tinted: rgb(34 32 30 / 0.94);
     --frost-fallback: #22201e;
     --frost-blur: blur(24px) saturate(160%) brightness(0.68) contrast(1.05);
     --frost-blur-thick: blur(38px) saturate(175%) brightness(0.62) contrast(1.06);

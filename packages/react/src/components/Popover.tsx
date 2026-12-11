@@ -16,6 +16,7 @@ import {
 } from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
 import { useOverlayZIndex } from "../lib/overlay-layer";
+import { useFrostSurface } from "../lib/frost";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -190,6 +191,13 @@ export const Popover = forwardRef<PopoverHandle, PopoverProps>(function MwPopove
 
   const interactedOutsideRef = useRef(false);
   const panelNodeRef = useRef<HTMLDivElement | null>(null);
+  const [panelEl, setPanelEl] = useState<HTMLDivElement | null>(null);
+  useFrostSurface(panelEl, {
+    variant: "regular",
+    motion: "morph",
+    open: isOpen,
+    side,
+  });
 
   const { slot, layerZ } = useOverlayZIndex(isOpen);
   const slotRef = useRef(slot);
@@ -291,6 +299,7 @@ export const Popover = forwardRef<PopoverHandle, PopoverProps>(function MwPopove
   const setMergedContentRef = useCallback(
     (node: HTMLDivElement | null) => {
       panelNodeRef.current = node;
+      setPanelEl(node);
       if (node && layerZ) {
         const wrapper = node.parentElement;
         if (wrapper?.hasAttribute("data-radix-popper-content-wrapper")) {

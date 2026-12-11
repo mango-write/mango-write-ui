@@ -9,6 +9,7 @@ import {
 } from "react";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type { SelectButtonProps } from "./select-button";
+import { useRailIndicator } from "../lib/motion";
 
 export type {
   SelectButtonChangeEvent,
@@ -85,13 +86,23 @@ export const SelectButton = forwardRef<HTMLDivElement, SelectButtonProps>(functi
 
   const canEmpty = allowEmpty !== false && unselectable !== false;
 
+  const [groupNode, setGroupNode] = useState<HTMLDivElement | null>(null);
   const setRefs = useCallback(
     (node: HTMLDivElement | null) => {
       groupRef.current = node;
+      setGroupNode(node);
       assignRef(forwardedRef, node);
     },
     [forwardedRef],
   );
+
+  useRailIndicator(groupNode, {
+    mode: "pill",
+    activeSelector:
+      '.mw-select-button__item--active, .mw-select-button__item[data-state="checked"]',
+    disabled: multiple,
+    activeKey: currentValue,
+  });
 
   function isSameValue(a: any, b: any): boolean {
     if (Object.is(a, b)) return true;

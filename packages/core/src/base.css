@@ -99,10 +99,63 @@ body {
 
 /* 霜（Frost）· 唯一的浮层材质 ─────────────────────────────────────────────
    高不透明度底色保证上层文字可读，模糊暗示「底下有内容」，配斜向微光与顶缘内高光。
+   桌面高端设备通过显式注册升级为 WebGL2 液态玻璃霜（data-mw-frost-ready 隐藏底层 CSS 霜）；
+   低性能设备、无 WebGL2 或 data-frost-tier="lightweight" 无缝回退至下方轻量级 CSS 霜，
+   并统一响应全局 --frost-opacity（0 ~ 1）与 data-frost-preset 预设。
    霜面内部只允许半透明填充（--fill-* / *-subtle / --control-bg）。 */
+[data-frost-preset="clear"] {
+  --frost-opacity: 0.35;
+}
+
+[data-frost-preset="balanced"] {
+  --frost-opacity: 0.62;
+}
+
+[data-frost-preset="tinted"] {
+  --frost-opacity: 0.85;
+}
+
+[data-motion-tempo="quick"] {
+  --duration-base: 140ms;
+  --duration-slow: 220ms;
+  --duration-slower: 320ms;
+  --duration-swap: 220ms;
+  --duration-reveal: 220ms;
+  --duration-letter: 240ms;
+  --ease-enter: var(--ease-quick);
+  --ease-emphasized: var(--ease-quick);
+}
+
+/* 非继承高频动效变量：由物理弹簧写入容器时仅重算当前节点，不触发子树级联重排。 */
+@property --mw-ride-x {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --mw-ride-y {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --mw-ride-zoom {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --mw-ride-clip {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --mw-ride-soft {
+  syntax: "*";
+  inherits: false;
+}
+
 .mw-frost {
   color: var(--text-primary);
   background-color: var(--frost-bg);
+  background-color: rgb(var(--frost-rgb) / clamp(0.54, calc(0.54 + var(--frost-opacity, 0.62) * 0.4), 0.95));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur);
   backdrop-filter: var(--frost-blur);
@@ -112,10 +165,67 @@ body {
 
 .mw-frost--thick {
   background-color: var(--frost-bg-thick);
+  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur-thick);
   backdrop-filter: var(--frost-blur-thick);
   box-shadow: var(--frost-highlight), var(--shadow-overlay);
+}
+
+/* WebGL2 液态玻璃霜接管态：仅作用于显式注册且首帧已落地的宿主，绝不覆盖最大化实底等例外。 */
+:where([data-mw-frost-host]) {
+  position: relative;
+  isolation: isolate;
+}
+
+.mw-frost-canvas {
+  position: absolute;
+  z-index: -1;
+  max-width: none;
+  pointer-events: none;
+}
+
+[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 交由 WebGL2 着色器绘制连续无台阶的弧面高光与极细边线；浮层只留纯外投影，贴边顶栏保持无投影 */
+[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(.mw-site-header):not([data-mw-frost-flat]) {
+  box-shadow: var(--shadow-floating) !important;
+}
+
+.mw-frost--thick[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
+  box-shadow: var(--shadow-overlay) !important;
+}
+
+.mw-site-header[data-mw-frost-host][data-mw-frost-ready],
+[data-mw-frost-flat][data-mw-frost-host][data-mw-frost-ready] {
+  box-shadow: none !important;
+}
+
+/* JS 物理弹簧接管入场与保持态期间，屏蔽宿主 CSS 入场关键帧（避免落稳后重播第二遍）；关闭期自动恢复退场动画 */
+[data-mw-motion="entering"]:not([data-state="closed"]),
+[data-mw-motion="open"]:not([data-state="closed"]) {
+  animation-name: none !important;
+}
+
+html.mw-lowfx .mw-frost-canvas,
+[data-frost-tier="lightweight"] .mw-frost-canvas,
+[data-frost-tier="solid"] .mw-frost-canvas,
+html.mw-lowfx .mw-lens-canvas,
+[data-frost-tier="lightweight"] .mw-lens-canvas,
+[data-frost-tier="solid"] .mw-lens-canvas {
+  display: none !important;
+}
+
+.mw-lens-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .mw-inlay {
@@ -140,14 +250,88 @@ body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+
+  .mw-frost-canvas {
+    display: none !important;
+  }
 }
 
 html.mw-lowfx .mw-frost,
-html.mw-lowfx .mw-frost--thick {
+html.mw-lowfx .mw-frost--thick,
+[data-frost-tier="solid"] .mw-frost,
+[data-frost-tier="solid"] .mw-frost--thick {
   background-color: var(--frost-fallback);
   background-image: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* 内容微转场（MwSwap / MwReveal）：仅合成层 transform + opacity（CSS @keyframes 不动画 filter，避免掉帧与触发 ui:check），减少动态效果下退化为纯淡入。 */
+@keyframes mw-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.985);
+  }
+}
+
+@keyframes mw-swap-letter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@keyframes mw-swap-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-mw-swap-in] {
+  display: inline-flex;
+  animation: mw-swap-in var(--duration-swap) var(--ease-enter) both;
+}
+
+.mw-swap {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.mw-reveal-box {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.mw-reveal-box--height {
+  display: block;
+}
+
+.mw-reveal-box__inner {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.mw-reveal-box--height > .mw-reveal-box__inner {
+  display: block;
+  white-space: normal;
+}
+
+[data-mw-swap-letter] {
+  display: inline-block;
+  animation: mw-swap-letter var(--duration-letter) var(--ease-enter) both;
+  animation-delay: calc(var(--mw-swap-c, 0) * 10ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mw-swap-in],
+  [data-mw-swap-letter] {
+    animation-name: mw-swap-fade;
+    animation-duration: var(--duration-fast);
+    animation-delay: 0s;
+  }
 }
 
 /* 尺寸档 / 密度上下文 ──────────────────────────────────────────────────────
@@ -355,6 +539,7 @@ svg.lucide {
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
   background-color: var(--frost-bg-thick);
+  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur);
   backdrop-filter: var(--frost-blur);
@@ -378,7 +563,15 @@ svg.lucide {
   }
 }
 
-.mw-hovercard-enter-active {
+html.mw-lowfx .mw-hovercard__panel,
+[data-frost-tier="solid"] .mw-hovercard__panel {
+  background-color: var(--frost-fallback);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.mw-hovercard-enter-active:not([data-mw-motion]) {
   transition:
     opacity var(--duration-fast) var(--ease-enter),
     transform var(--duration-fast) var(--ease-enter);
@@ -388,7 +581,7 @@ svg.lucide {
   transition: opacity var(--duration-instant) var(--ease-exit);
 }
 
-.mw-hovercard-enter-from {
+.mw-hovercard-enter-from:not([data-mw-motion]) {
   opacity: 0;
   transform: translateY(var(--space-0-5));
 }
@@ -666,9 +859,10 @@ html.mw-lowfx .mw-source-card {
   }
 }
 
-/* Legacy 类名（存量 app 仍在用；新代码用 .mw-frost）。 */
+/* Legacy 类名（存量 app 仍在用；新代码用 .mw-frost），同步响应全局 --frost-opacity 与 solid 降级。 */
 .mw-glass {
   background-color: var(--frost-bg);
+  background-color: rgb(var(--frost-rgb) / clamp(0.54, calc(0.54 + var(--frost-opacity, 0.62) * 0.4), 0.95));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur);
   backdrop-filter: var(--frost-blur);
@@ -678,6 +872,7 @@ html.mw-lowfx .mw-source-card {
 
 .mw-glass--strong {
   background-color: var(--frost-bg-thick);
+  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur-thick);
   backdrop-filter: var(--frost-blur-thick);
@@ -702,7 +897,9 @@ html.mw-lowfx .mw-source-card {
 }
 
 html.mw-lowfx .mw-glass,
-html.mw-lowfx .mw-glass--strong {
+html.mw-lowfx .mw-glass--strong,
+[data-frost-tier="solid"] .mw-glass,
+[data-frost-tier="solid"] .mw-glass--strong {
   background-color: var(--frost-fallback);
   background-image: none;
   -webkit-backdrop-filter: none;

@@ -1,6 +1,20 @@
 import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import AppLogo from "../AppLogo";
 import { socialIcons } from "./social-icons";
+import { useFrostSurfaceRef } from "../../lib/frost";
+
+function FrostQrTooltip({ qr, label }: { qr: string; label: string }) {
+  const qrFrostRef = useFrostSurfaceRef<HTMLDivElement>({
+    variant: "regular",
+    choices: false,
+  });
+  return (
+    <div ref={qrFrostRef} className="mw-site-footer__qr mw-frost" role="tooltip">
+      <img src={qr} alt={label} loading="lazy" />
+      <span>{label}</span>
+    </div>
+  );
+}
 
 export interface SiteSocialItem {
   key: string;
@@ -106,10 +120,7 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(
                       <path d={item.icon} />
                     </svg>
                   </button>
-                  <div className="mw-site-footer__qr mw-frost" role="tooltip">
-                    <img src={item.qr} alt={item.label} loading="lazy" />
-                    <span>{item.label}</span>
-                  </div>
+                  <FrostQrTooltip qr={item.qr} label={item.label} />
                 </div>
               ))}
             </div>

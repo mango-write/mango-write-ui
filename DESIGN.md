@@ -141,27 +141,34 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
 ## 9. 霜（Frost）与工作台光影
 
-霜是浮层材质：高不透明度的半透明底色配合背景模糊、斜向微光（`--frost-specular`）与顶缘内高光（`--frost-highlight`），不做夸张折射或彩色炫光。
+霜是浮层材质：在具备 WebGL2 能力的高端桌面设备上默认呈现**液态玻璃霜**（边缘光学折射、黄金角磨砂模糊、极细亮暗内描边、环境边缘微反光与按压内发光）；低性能设备、无 WebGL2 环境或小程序端自动无缝降级为**轻量级 CSS 霜**（高不透明度半透明底色 + `backdrop-filter` + `--frost-specular` + `--frost-highlight`）。
 
-- 配方唯一：`.mw-frost`（浮动层）与 `.mw-frost--thick`（覆盖层）。组件加类，不抄配方。
-- **可读性优先**：霜底色不透明度高（浅色 ≥ 0.8、深色 ≥ 0.78），模糊只负责暗示「底下有内容」。
-  `.mw-frost` 自带 `color: var(--text-primary)`——霜面文字永远不继承底层内容的颜色。
-  霜面上：正文用 primary / secondary；tertiary 只给 ≥ 12px 的元信息与快捷键提示；不在霜面上放大段 disabled 级文字。
-- **整体性**：霜面内部禁止不透明底色（`--bg-surface / raised / sunken / canvas`），只用 `--fill-*`、`--*-subtle`、`--control-bg`
-  这类半透明叠层；分隔线用 `--border-subtle`。由门禁 `opaque-in-frost` 检查浮层组件。
+- **全库统一调节（类 iOS 26 材质控制，禁止单组件暴露透明度 prop）**：
+  - 全局不透明度控制输入 `--frost-opacity`（`0 ~ 1` 连续调节），并提供三档语义预设 `data-frost-preset="clear | balanced | tinted"`（`0.35 / 0.62 / 0.85`，默认 `balanced`）。
+  - `--frost-opacity` 不是裸背景 alpha，而是统一材质输入：偏 `clear` 时降低覆盖率并增强边缘折射与环境反光，偏 `tinted` 时抬升覆盖率与磨砂权重并收敛折射；`balanced` 对齐既有霜面可读性基线（浅色普通霜 ≥ 0.78、深色 ≥ 0.76，厚霜更高一档）。
+- **三级自动降级阶梯（`data-frost-tier`）**：
+  1. `liquid`（默认高端桌面端）：单实例共享 WebGL2 引擎按面显式注册渲染（绝不盲扫 `.mw-frost` 覆盖最大化实底等例外），首帧落地后挂 `data-mw-frost-ready` 隐藏底层 CSS 背景/模糊，静止零 rAF、滚动同速零快照、大面板双 Pass 低分磨砂（`FROST_PASS`）与预降采样（`BACK_SKIP`）；
+  2. `lightweight`（低性能设备自动降级 / 无 WebGL2 / `webglcontextlost` / `packages/mp`）：退回原有轻量级 CSS 霜，同样响应全局 `--frost-opacity` 与三档预设；
+  3. `solid`（`prefers-reduced-transparency: reduce`、`html.mw-lowfx`、不支持 `backdrop-filter`）：退为不透明 `--frost-fallback` 并移除微光与 WebGL 画布，读感不变。
+- 配方唯一：`.mw-frost`（浮动层）与 `.mw-frost--thick`（覆盖层）。组件加类并按需注册液态表面，不抄配方。
+- **可读性优先**：`.mw-frost` 自带 `color: var(--text-primary)`——霜面文字永远不继承底层内容的颜色；液态霜同时根据底色亮度维护 `data-mw-frost-tone="light|dark"`。霜面上正文用 primary / secondary；tertiary 只给 ≥ 12px 的元信息与快捷键提示；不在霜面上放大段 disabled 级文字。
+- **整体性**：霜面内部禁止不透明底色（`--bg-surface / raised / sunken / canvas`），只用 `--fill-*`、`--*-subtle`、`--control-bg` 这类半透明叠层；分隔线用 `--border-subtle`。由门禁 `opaque-in-frost` 检查浮层组件。
 - 遮罩（`--scrim`）只压暗，不模糊——模糊遮罩会让面板底下变成一片灰，霜就失去了意义。
-- 降级：不支持 backdrop-filter、`prefers-reduced-transparency`、`html.mw-lowfx` 时退为不透明 `--frost-fallback` 并移除微光渐变，读感不变。
 - 工作台：桌面 + 纸（Desk + Paper）：导航轨直接铺在暖底桌面（`--bg-canvas` + `--gradient-canvas`）之上，无描边无阴影；小芒与文档作为两张纸面（`--bg-surface` 基底 + 环境柔光渐变 `--gradient-surface` + 镜片边缘内高光 `--effect-lens-edge` + 纸面阴影 `--shadow-sheet`）并排放在桌面上。深色下桌面、纸、霜保持同一暖色相且亮度严格单调递增。
 
 ## 10. 动效
 
-动效体系建立在**黄金分割律**（$\varphi \approx 0.618$，$1 - \varphi \approx 0.382$，$\varphi^3 \approx 0.236$，$\varphi^4 \approx 0.146$）之上：时长阶梯按 $\times 1.618$ 等比演进并收敛为**快、中、慢三档语义速度**，贝塞尔曲线控制点严格取黄金分割谐波坐标。
+动效体系由**物理弹簧内核（解析解阻尼谐振 + 单一 rAF 锁步）**与**黄金分割律节奏阶梯**（$\varphi \approx 0.618$，时长按 $\times 1.618$ 递进）共同支撑：连续空间形变与交互反馈优先由可随时打断、保留瞬时速度的物理弹簧驱动；声明式静态过渡遵循快/中/慢三档语义速度与黄金谐波曲线。
 
-### 10.1 快 · 中 · 慢三档速度与黄金时长阶梯（$\times 1.618$）
+### 10.1 快 · 中 · 慢三档速度、全局节拍与键鼠分流
 
-全阶按黄金比 $\Phi \approx 1.618$ 等比递进（`70ms → 110ms → 180ms → 290ms → 470ms → 760ms`）：
+全阶按黄金比 $\Phi \approx 1.618$ 等比递进（`70ms → 110ms → 180ms → 290ms → 470ms → 760ms`），并支持全局两档节拍 `data-motion-tempo="default | quick"`：
 
-| 速度档位 | 语义 token | 底层时长 token | 数值 | 用途 |
+- **`default`（默认节拍）**：完整呈现液态弹簧手感、分轴错峰与温和阻尼落位；
+- **`quick`（高效节拍）**：面向高频工作台，**展开 ≤ 250ms、关闭 ≤ 200ms（离场恒快于入场）**，仅加速时间尺度与单调截止，不破坏物理曲线形状；
+- **键鼠分流原则（Input-Source Split）**：指针/触控交互触发完整物理动效；明确由键盘快捷键（Enter / Space / Escape / 方向键）触发的浮层开关直接跳过弹性拖尾、极速落位，避免高频键盘流显得黏滞。
+
+| 速度档位 | 语义 token | 底层时长 token | 数值（`default`） | 用途 |
 |---|---|---|---|---|
 | —（瞬态） | — | `--duration-instant` | `70ms` | 浮层快速退出、tooltip 收起 |
 | —（微交互） | — | `--duration-fast` | `110ms` | hover / 按下 / 颜色切换 |
@@ -170,9 +177,15 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 | —（空间） | — | `--duration-slower` | `470ms` | 页面级空间转场、降级色彩过渡 |
 | **慢（Slow）** | `--speed-slow` | — | `760ms` | 全屏主题径向揭幕、仪式级大型过渡 |
 
-### 10.2 黄金分割与 Apple `cubic-bezier` 曲线族
+### 10.2 物理弹簧族、黄金分割与 Apple 曲线族
 
-在 `[0, 1] × [0, 1]` 归一化时空中，提供**黄金分割谐波曲线族**（`0.146` / `0.236` / `0.382` / `0.618` / `0.764`）与 **Apple 经典物理阻尼曲线族**：
+1. **物理弹簧原语（`@mango-write/ui-core/headless/motion-core`）**：
+   - 统一采用闭式解析解 `stepSpring(s, target, { omega, zeta }, dt)`，帧率无关且中途转向无缝承接速度 `v`；
+   - **分轴解耦铁律**：几何主轴快速到位（高 $\omega$、近临界阻尼），副轴按场景允许轻微过冲（$\zeta < 1$），而**圆角、霜层磨砂度与内容显影恒走独立临界阻尼通道（`calm`，$\zeta = 1$）**，确保文字与霜感绝不回弹闪烁；
+   - **单一时钟同帧锁步**：改写布局尺寸的 JS 弹簧必须经 `drive(step)` 汇入共享 `rAF` 帧首，禁止组件另开平行 `rAF` 导致霜层慢一帧；
+   - **光动一体规则**：按钮/触发器按压注入保色相亮度提亮（$L^{1/(1+g)}$，黑仍为黑、白仍为白）；霜层浮面仅响应按压轻光（`LIGHT`）与列表选项回响光（`GLOW.select`），纯悬停不乱发光；凝胶拖拽（`PULL`）与跨按钮粘连（`COHESION`）桌面工作台默认关闭，按需显式开启。
+
+2. **CSS 曲线族（声明式过渡与降级路径）**：
 
 | 曲线 token | 坐标 | 节奏结构与用途 |
 |---|---|---|
@@ -181,26 +194,28 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 | `--ease-exit` | `cubic-bezier(0.382, 0, 0.764, 0.236)` | **黄金蓄力加速离场**：浮层关闭、元素退场（与 `--ease-enter` 镜像对称） |
 | `--ease-emphasized` | `cubic-bezier(0.236, 0.618, 0.382, 1)` | **饱满中段 + 长尾减速**：对话框、抽屉与中大尺度空间位移 |
 | `--ease-golden` | `cubic-bezier(0.382, 0, 0.618, 1)` | **对称黄金 S 曲线（38.2% : 61.8%）**：全屏深浅色径向揭幕、跨视口仪式级过渡 |
+| `--ease-quick` | `cubic-bezier(0.23, 1, 0.32, 1)` | **高效节拍曲线**：`quick` 节拍下浮层入场与文本切换 |
+| `--ease-reveal` | `cubic-bezier(0.4, 0, 0.6, 1)` | **对称舒缓曲线**：图标↔文案展开推开（`MwReveal`） |
 | `--ease-apple-default` | `cubic-bezier(0.25, 0.1, 0.25, 1)` | **Apple Core Animation 默认**：温和起势、长尾收束，适合细腻色彩与透明度过渡 |
 | `--ease-apple-sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | **iOS Sheet / Modal 气垫阻尼**：前 1/3 快速到位，后 2/3 极长阻尼贴合，适合抽屉与浮岛聚合 |
 | `--ease-apple-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | **Apple Keynote 丝滑揭幕**：零迟滞启动、绵长舒展落位，适合大画幅展开与营销舞台 |
 | `--ease-spring-snap / -pop` | `linear(...)` | 只给小物体归位（位移 < 24px 或缩放），时长 ≤ `--speed-medium` |
 
-- 浮层进入：透明度 + 自锚点方向位移 `--motion-enter-offset` + 缩放 `--motion-enter-scale`；退出只淡出，时长约为进入的 $1/\Phi \approx 61.8\%$（`290ms` 进入 → `180ms` / `110ms` 退出）。
+- 浮层进入：遵循空间因果（`grow` 定向流淌、`morph` 原位化形、`rise` 厚霜升起），并配合非继承 `@property` 变量驱动内部内容 `clip-path` 与短时柔焦显影（`blur` 低于 `2` 设备像素立即摘除以规避 WebKit 洋红边缺陷）；退出时长恒短于进入，并由浮层宿主保留有限时长退场动画确保 `reka-ui` / `Radix` 焦点与卸载时序稳定。
+- `backdrop-filter` 与 `filter` 永不进 CSS `transition` / `@keyframes`；浮层入场内容短时柔焦显影仅由 JS 物理弹簧经非继承 `--mw-ride-soft` 驱动（并在低于 `2` 设备像素时立即摘除、在 `prefers-reduced-motion` 下自动跳过）。
 - 主题切换：基于 View Transitions API，以触发点为圆心，按 `--speed-slow`（`760ms`）+ `--ease-apple-out`（`cubic-bezier(0.16, 1, 0.3, 1)`）向外径向揭幕。
-- `filter` / `backdrop-filter` 永不进 transition 与 keyframes。
-- `prefers-reduced-motion` 下只保留透明度变化。
+- `prefers-reduced-motion` 下所有弹簧直达终态，只保留透明度变化。
 
 ### 10.3 动效触发与编排矩阵（M1–M5 · When & How）
 
 动效只解释空间因果（从哪来、到哪去、谁把空间让给了谁），绝不表演。所有交互状态变化统一按物理尺度归入 M1–M5 五级判据：
 
-| 等级 | 触发时机（何时必须上动画） | 时长 × 曲线配方 | 允许动的属性与编排铁律 | 双端典型落点（Desktop ↔ Mobile） |
+| 等级 | 触发时机（何时必须上动画） | 时长 × 物理/曲线配方 | 允许动的属性与编排铁律 | 双端典型落点（Desktop ↔ Mobile） |
 |---|---|---|---|---|
-| **M1 · 触觉微反馈** | 手指按压/抬起、指针悬停、输入框获焦 | `--duration-fast` (`110ms`) × `--ease-standard` | 桌面端只动色彩/边框/阴影；移动端触控物叠加 `scale(0.97 / 0.985)` 按压缩放 | `Button` / `MpButton`、`MpCell`、`MpFilterChip`、`MpBackButton` |
-| **M2 · 轨内归属游走** | 同一轨道内激活胶囊或滑块从 A 移向 B | `--speed-fast / medium` (`180–290ms`) × `--ease-emphasized` 或 `--ease-spring-snap` | **指示物常驻 DOM**，只动 `transform: translateX(...)`；严禁旧项淡出、新项淡入的闪烁切法 | `ToggleSwitch` / `MpSwitch`、`SelectButton`、`MpTabBar` 选中胶囊滑移 |
-| **M3 · 同轨容器形变** | 同一常驻栏内两个控件互换空间主导权（收折 ↔ 展开） | 外壳几何 `--speed-medium` (`290ms`) × `--ease-emphasized`；内部内容 `110ms` 先隐 → `180ms` 错峰后显 | **严禁 `v-if` 拆建外骨骼与双约束互搏**：双端舱体常驻同轨由单一 `flex-grow` 驱动守恒交接（禁用 `x2=0` 的 `--ease-apple-sheet` 跑布局宽度，防尾段 1px 阶梯卡顿），内部子层固定锚点并保持合成层；`backdrop-filter` 恒定不进动画 | `MpTabBar` 同轨折叠/展开（左导航舱 + 右动作圆钮 ↔ 左展开圆钮 + 右 `MpComposer`） |
-| **M4 · 浮层进出场** | 模态抽屉、对话框、菜单、确认框、Toast 唤起与关闭 | **入场** `180–290ms` × `--ease-apple-sheet` / `--ease-enter`；**离场** $\approx 0.618$ 倍（`110–180ms`）× `--ease-exit` | **有进必有出**：关闭时先播收拢/下滑淡出动画并挂 `pointer-events: none`，播完再卸载 DOM，严禁 `v-if` 秒切；遮罩只动 `opacity` | `Popover` / `Dialog` / `MpSheet` / `MpActionSheet` / `MpConfirmHost` / `MpToastHost` |
+| **M1 · 触觉微反馈** | 手指按压/抬起、指针悬停、输入框获焦、文案/图标切换 | 弹簧 `press` / `--duration-fast` (`110ms`) × `--ease-standard`；文本/图标切换 `MwSwap` / `MwReveal` | 桌面端走色彩/边框/阴影 + 轻量按压光；移动端触控物叠加 `scale(0.97 / 0.985)`；内容切换走柔焦显影或测宽平滑推开 | `Button` / `MpButton`、`MwSwap` / `MwReveal`、`MpCell`、`MpFilterChip` |
+| **M2 · 轨内归属游走（`travel`）** | 同一轨道内激活胶囊或滑块从 A 移向 B | 解析解弹簧 `slide` / `drag` 或 `--speed-fast / medium` (`180–290ms`) × `--ease-spring-snap` | **指示物常驻 DOM**，只动 `transform: translateX(...)` 与轻落位光；严禁旧项淡出、新项淡入的闪烁切法 | `ToggleSwitch` / `MpSwitch`、`SelectButton`、`Tabs`、`Slider`、`MpTabBar` |
+| **M3 · 同轨与块级形变（`part`）** | 同轨控件互换空间主导权，或手风琴瓦片展开收拢 | 块级高度/间距/圆角共弹簧（`drive` 同帧锁步）；同轨舱体 `290ms` × `--ease-emphasized` | 严禁另开独立 `rAF` 或 `v-if` 拆建外骨骼；正文内容从微柔焦清晰显影；`backdrop-filter` 恒定不进动画 | `Accordion`、`MpTabBar` 同轨折叠/展开 |
+| **M4 · 霜层浮层进出场（`grow`/`morph`/`rise`/`arrive`）** | 菜单、选择面板、Popover、模态对话框、确认框、Toast 唤起与关闭 | **`grow`**：主轴 $1-(1-p)^{1.6}$ / 副轴 $p^{1.4}$；**`morph`**：双轴+`calm` 弹簧；**`rise`**：厚霜升起；**离场**恒快于入场（`quick` ≤ 200ms） | **有进必有出**，关闭期挂 `pointer-events: none` 并保留宿主有限退场以协调卸载与焦点恢复；遮罩只动 `opacity`；键盘触发走极速直达 | `Popover` / `HoverCard`（`morph`）、`Menu` / `ActionMenu` / `Select` 系 / `DatePicker`（`grow`）、`Dialog` / `ConfirmHost`（`rise`）、`ToastHost`（`arrive`）、`MpSheet` / `MpActionSheet` |
 | **M5 · 区域与视口换装** | 页签内容切换、异步四态切换、跨页转场、全屏主题切换 | 区域交叉淡入 `--speed-fast` (`180ms`) × `--ease-standard`；主题径向揭幕 `--speed-slow` (`760ms`) × `--ease-apple-out` | 区域切换走交叉淡入（禁用 `out-in` 防连点空白）；小程序一级页走宿主原生导航栈 | `AsyncSlot`、`Tabs`、主题切换 |
 
 **三条「禁止加动画」的红线**：

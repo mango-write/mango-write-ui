@@ -23,6 +23,25 @@
     box-shadow var(--duration-fast) var(--ease-standard);
 }
 
+.mw-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background-image: radial-gradient(
+    circle at var(--mw-press-x, 50%) var(--mw-press-y, 50%),
+    rgb(var(--sheen-rgb) / 0.22) 0%,
+    rgb(var(--sheen-rgb) / 0) 68%
+  );
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.mw-btn[data-mw-pressed="1"]:not([data-disabled])::after {
+  opacity: 1;
+}
+
 .mw-btn:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);

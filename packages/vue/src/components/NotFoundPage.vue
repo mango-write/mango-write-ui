@@ -4,6 +4,7 @@
 // rewrite 走 locale 裸根），包内不感知路由与 store。卡片用霜（.mw-frost），不自调 blur。
 import AppLogo from "./AppLogo.vue";
 import Button from "./Button.vue";
+import { vFrostSurface } from "../lib/frost.js";
 
 withDefaults(
   defineProps<{
@@ -33,7 +34,7 @@ const emit = defineEmits<{ (e: "primary"): void; (e: "secondary"): void }>();
     <div class="mw-nf__blob mw-nf__blob--a" aria-hidden="true" />
     <div class="mw-nf__blob mw-nf__blob--b" aria-hidden="true" />
 
-    <div class="mw-nf__card mw-frost mw-frost--thick">
+    <div v-frost-surface="{ variant: 'thick', choices: false }" class="mw-nf__card mw-frost mw-frost--thick">
       <header class="mw-nf__brand">
         <AppLogo class="mw-nf__logo" />
         <p v-if="tagline" class="mw-nf__tagline">{{ tagline }}</p>

@@ -2,6 +2,7 @@
 import { computed, useAttrs, type StyleValue } from "vue";
 import { TabsList } from "reka-ui";
 import { vScrollFade } from "../lib/scroll-fade";
+import { vRailIndicator } from "../lib/motion.js";
 import type { TabListProps } from "./tabs-defs.js";
 
 defineOptions({
@@ -23,6 +24,11 @@ const rootClass = computed(() => [
   attrs.class,
 ]);
 const rootStyle = computed<StyleValue>(() => attrs.style as StyleValue);
+const TAB_RAIL_OPTS = {
+  mode: "underline" as const,
+  activeSelector: '.mw-tab[data-state="active"]',
+};
+
 const rootAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs;
   return rest;
@@ -32,6 +38,7 @@ const rootAttrs = computed(() => {
 <template>
   <TabsList
     v-scroll-fade.sm
+    v-rail-indicator="TAB_RAIL_OPTS"
     v-bind="rootAttrs"
     :class="rootClass"
     :style="rootStyle"

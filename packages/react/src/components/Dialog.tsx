@@ -14,6 +14,7 @@ import {
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { ArrowLeft, Maximize2, Minimize2, X } from "lucide-react";
 import { useOverlayZIndex } from "../lib/overlay-layer";
+import { useFrostSurface } from "../lib/frost";
 import { useScrollFade } from "../lib/scroll-fade";
 import { Tooltip } from "../lib/tooltip";
 import { useUiLocale } from "../locale";
@@ -125,6 +126,25 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function MwDialog(
 
   const [maximized, setMaximized] = useState(false);
   const [contentPresent, setContentPresent] = useState(isOpen);
+  const [dialogEl, setDialogEl] = useState<HTMLDivElement | null>(null);
+  useFrostSurface(dialogEl, {
+    variant: "thick",
+    disabled: maximized,
+    motion: "rise",
+    open: isOpen,
+  });
+
+  const setMergedDialogRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setDialogEl(node);
+      if (typeof forwardedRef === "function") {
+        forwardedRef(node);
+      } else if (forwardedRef) {
+        forwardedRef.current = node;
+      }
+    },
+    [forwardedRef],
+  );
 
   const { layerZ, scrimZ } = useOverlayZIndex(isOpen || contentPresent);
   const bodyScrollRef = useScrollFade<HTMLDivElement>();
@@ -309,7 +329,7 @@ export const Dialog = forwardRef<HTMLDivElement, DialogProps>(function MwDialog(
       ) : null}
       <RadixDialog.Content
         {...rest}
-        ref={forwardedRef}
+        ref={setMergedDialogRef}
         className={dialogClasses}
         style={dialogInlineStyle}
         aria-label={ariaLabel || (rest["aria-label"] as string | undefined)}

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from "vue";
 import {
   provideMpTheme,
+  type MpFrostPreset,
   type ResolvedTheme,
   type ThemePreference,
 } from "../lib/mp-theme.js";
@@ -18,6 +19,7 @@ const attrs = useAttrs();
 
 export interface MpThemeProviderProps {
   theme?: ThemePreference;
+  frostPreset?: MpFrostPreset;
   systemDark?: boolean;
   debugHitArea?: boolean;
   safeTop?: string;
@@ -29,6 +31,7 @@ export interface MpThemeProviderProps {
 
 const props = withDefaults(defineProps<MpThemeProviderProps>(), {
   theme: "light",
+  frostPreset: "balanced",
   systemDark: false,
   debugHitArea: false,
   safeTop: undefined,
@@ -40,10 +43,11 @@ const props = withDefaults(defineProps<MpThemeProviderProps>(), {
 
 const emit = defineEmits<{
   "update:theme": [value: ThemePreference];
+  "update:frostPreset": [value: MpFrostPreset];
   "resolved-change": [value: ResolvedTheme];
 }>();
 
-const ctx = provideMpTheme(props.theme);
+const ctx = provideMpTheme(props.theme, props.frostPreset);
 
 const runtimeWidth = ref<number | undefined>(undefined);
 const runtimeHeight = ref<number | undefined>(undefined);
@@ -123,6 +127,16 @@ watch(
 );
 
 watch(
+  () => props.frostPreset,
+  (val) => {
+    if (val && val !== ctx.frostPreset.value) {
+      ctx.setFrostPreset(val);
+    }
+  },
+  { immediate: true },
+);
+
+watch(
   () => ctx.resolved.value,
   (val) => {
     emit("resolved-change", val);
@@ -134,6 +148,9 @@ const rootClasses = computed(() => [
   "mw-mp-root",
   `mw-theme-${ctx.resolved.value}`,
   {
+    "mw-frost-clear": ctx.frostPreset.value === "clear",
+    "mw-frost-tinted": ctx.frostPreset.value === "tinted",
+    "mw-frost-solid": ctx.frostPreset.value === "solid",
     "mw-mp-debug-hit": ctx.debugHitArea.value,
     "mw-mp-root--expanded": isExpanded.value,
     "mw-mp-root--wide-short": isShort.value,
@@ -163,6 +180,7 @@ const rootStyle = computed(() => {
     :data-testid="attrs['data-testid']"
     :class="rootClasses"
     :data-theme="ctx.resolved.value"
+    :data-frost-preset="ctx.frostPreset.value"
     :data-viewport-mode="viewportMode"
     :data-orientation="orientation"
     :style="[rootStyle, $attrs.style]"

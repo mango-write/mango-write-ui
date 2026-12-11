@@ -23,6 +23,7 @@ import {
 } from "vue";
 import { uiMessages } from "../locale/index.js";
 import { resolveAnchorOverlayZ, useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 import { vScrollFade } from "../lib/scroll-fade";
 import { measureMaxTextWidth } from "../lib/text-fit.js";
 import { vTooltip as vMwTooltip } from "../lib/tooltip";
@@ -1604,6 +1605,7 @@ defineExpose({
         :data-parent-select-panels="parentPanelIds.length ? parentPanelIds.join(',') : undefined"
         :data-layer-slot="String(layer.slot.value)"
         :data-layer-z="panelZIndex ?? '1300'"
+        v-frost-surface="{ variant: 'regular', motion: 'grow', open: isOpen }"
         :class="['mw-select__panel', 'mw-frost', 'mw-scroll-scope', panelClass]"
         :style="panelMergedStyle"
         :side-offset="4"

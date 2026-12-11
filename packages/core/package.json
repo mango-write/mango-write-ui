@@ -112,6 +112,36 @@
       "types": "./dist/headless/theme-core.d.ts",
       "default": "./dist/headless/theme-core.js"
     },
+    "./headless/motion-core": {
+      "mango-source": "./src/headless/motion-core.ts",
+      "types": "./dist/headless/motion-core.d.ts",
+      "default": "./dist/headless/motion-core.js"
+    },
+    "./headless/frost-core": {
+      "mango-source": "./src/headless/frost-core.ts",
+      "types": "./dist/headless/frost-core.d.ts",
+      "default": "./dist/headless/frost-core.js"
+    },
+    "./headless/lens-core": {
+      "mango-source": "./src/headless/lens-core.ts",
+      "types": "./dist/headless/lens-core.d.ts",
+      "default": "./dist/headless/lens-core.js"
+    },
+    "./runtime/frost": {
+      "mango-source": "./src/runtime/index.ts",
+      "types": "./dist/runtime/index.d.ts",
+      "default": "./dist/runtime/index.js"
+    },
+    "./runtime/motion": {
+      "mango-source": "./src/runtime/motion-runtime.ts",
+      "types": "./dist/runtime/motion-runtime.d.ts",
+      "default": "./dist/runtime/motion-runtime.js"
+    },
+    "./runtime/lens": {
+      "mango-source": "./src/runtime/lens-controls.ts",
+      "types": "./dist/runtime/lens-controls.d.ts",
+      "default": "./dist/runtime/lens-controls.js"
+    },
     "./defs": {
       "mango-source": "./src/defs/index.ts",
       "types": "./dist/defs/index.d.ts",
@@ -170,6 +200,30 @@
       "./headless/theme-core": {
         "types": "./dist/headless/theme-core.d.ts",
         "default": "./dist/headless/theme-core.js"
+      },
+      "./headless/motion-core": {
+        "types": "./dist/headless/motion-core.d.ts",
+        "default": "./dist/headless/motion-core.js"
+      },
+      "./headless/frost-core": {
+        "types": "./dist/headless/frost-core.d.ts",
+        "default": "./dist/headless/frost-core.js"
+      },
+      "./headless/lens-core": {
+        "types": "./dist/headless/lens-core.d.ts",
+        "default": "./dist/headless/lens-core.js"
+      },
+      "./runtime/frost": {
+        "types": "./dist/runtime/index.d.ts",
+        "default": "./dist/runtime/index.js"
+      },
+      "./runtime/motion": {
+        "types": "./dist/runtime/motion-runtime.d.ts",
+        "default": "./dist/runtime/motion-runtime.js"
+      },
+      "./runtime/lens": {
+        "types": "./dist/runtime/lens-controls.d.ts",
+        "default": "./dist/runtime/lens-controls.js"
       },
       "./defs": {
         "types": "./dist/defs/index.d.ts",

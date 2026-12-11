@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { Check, Minus } from "lucide-vue-next";
+import { vCapLens } from "../lib/motion.js";
 
 defineOptions({
   name: "MwCheckbox",
@@ -143,6 +144,7 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <button
     v-bind="controlAttrs"
+    v-cap-lens="{ kind: 'checkbox', state: dataState, disabled: disabled || readonly }"
     type="button"
     role="checkbox"
     :id="inputId ?? id"

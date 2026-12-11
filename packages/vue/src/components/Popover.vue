@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "reka-ui";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 
 defineOptions({
   name: "MwPopover",
@@ -274,6 +275,7 @@ defineExpose({
 
     <PopoverPortal :to="portalTo" :disabled="portalDisabled">
       <PopoverContent
+        v-frost-surface="{ variant: 'regular', motion: 'morph', open: isOpen, side }"
         v-bind="contentAttrs"
         :class="contentClass"
         :style="contentStyle"

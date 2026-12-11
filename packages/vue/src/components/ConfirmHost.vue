@@ -25,6 +25,7 @@ import {
   type ConfirmStore,
 } from "../lib/confirm.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 import { uiMessages } from "../locale/index.js";
 
 defineOptions({
@@ -252,6 +253,7 @@ onBeforeUnmount(() => {
         @click.self="onOverlayClick"
       />
       <DialogContent
+        v-frost-surface="{ variant: 'thick', motion: 'rise', open: isOpen }"
         class="mw-confirm mw-frost mw-frost--thick"
         :class="{ 'mw-confirm--danger': renderRequest.danger }"
         :style="layerZ ? { zIndex: layerZ } : undefined"

@@ -75,12 +75,16 @@ describe("@mango-write/ui-core 纯净度门禁", () => {
     expect(violations).toEqual([]);
   });
 
-  it("不直接访问浏览器 DOM / Storage / Observer 全局对象", () => {
-    const files = collectTsFiles(srcDir);
+  it("纯净子路径（headless / defs / locale / 根入口）不直接访问浏览器 DOM 全局对象且不引入 runtime", () => {
+    const runtimeDir = join(srcDir, "runtime");
+    const files = collectTsFiles(srcDir).filter((file) => !file.startsWith(runtimeDir));
     const violations: string[] = [];
 
     for (const file of files) {
       const clean = stripComments(readFileSync(file, "utf8"));
+      if (/from\s+["'][^"']*runtime\//.test(clean)) {
+        violations.push(`${file}: pure core module must not import runtime/*`);
+      }
       for (const pattern of FORBIDDEN_DOM_GLOBALS) {
         const m = pattern.exec(clean);
         if (m) {
@@ -89,6 +93,19 @@ describe("@mango-write/ui-core 纯净度门禁", () => {
       }
     }
 
+    expect(violations).toEqual([]);
+  });
+
+  it("小程序包 packages/mp 绝不引入浏览器 runtime 子路径", () => {
+    const mpSrcDir = join(srcDir, "..", "..", "mp", "src");
+    const mpFiles = collectTsFiles(mpSrcDir);
+    const violations: string[] = [];
+    for (const file of mpFiles) {
+      const clean = stripComments(readFileSync(file, "utf8"));
+      if (/@mango-write\/ui-core\/runtime\//.test(clean)) {
+        violations.push(`${file}: mp must not import browser runtime`);
+      }
+    }
     expect(violations).toEqual([]);
   });
 });

@@ -202,4 +202,40 @@ describe("ToastHost & useNotify", () => {
     expect(container.querySelector("[data-app-a]")?.textContent).not.toContain("仅在 App B 显示");
     expect(container.querySelector("[data-app-b]")?.textContent).toContain("仅在 App B 显示");
   });
+
+  it("resumes remaining toast timer when an expanded stack shrinks to one and gates occluded cards with inert", () => {
+    const { container } = render(<ToastHost />);
+
+    act(() => {
+      defaultNotifyStore.add({ id: "old", severity: "info", summary: "旧通知", life: 1000 });
+      defaultNotifyStore.add({ id: "new", severity: "info", summary: "新通知", life: 0 });
+    });
+
+    const host = container.querySelector(".mw-toast-host")!;
+    const cards = container.querySelectorAll<HTMLElement>(".mw-toast");
+    expect(cards[0]!.hasAttribute("inert")).toBe(true);
+    expect(cards[1]!.hasAttribute("inert")).toBe(false);
+
+    // 键盘展开入口可展开并解除 inert
+    const expandBtn = container.querySelector<HTMLButtonElement>(".mw-toast-host__expand-btn")!;
+    expect(expandBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(expandBtn);
+    expect(host.hasAttribute("data-expanded")).toBe(true);
+    expect(cards[0]!.hasAttribute("inert")).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(container.querySelectorAll(".mw-toast")).toHaveLength(2);
+
+    // 减至 1 条后自动恢复旧通知倒计时
+    act(() => {
+      defaultNotifyStore.remove("new");
+    });
+    expect(container.querySelectorAll(".mw-toast")).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(1050);
+    });
+    expect(container.querySelectorAll(".mw-toast")).toHaveLength(0);
+  });
 });

@@ -3,6 +3,7 @@ export {
   createMpThemeState,
   provideMpTheme,
   useMpTheme,
+  type MpFrostPreset,
   type MpThemeContext,
   type ResolvedTheme,
   type ThemePreference,

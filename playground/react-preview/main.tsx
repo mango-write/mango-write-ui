@@ -7,10 +7,12 @@ import "./react-preview.css";
 import {
   ConfirmHost,
   ConfirmProvider,
+  initFrost,
   NotifyProvider,
   ToastHost,
   UiLocaleProvider,
   useConfirm,
+  useFrostSurface,
   useNotify,
 } from "@mango-write/ui-react";
 import { renderReactUsageEntry } from "./entries";
@@ -168,10 +170,17 @@ function PreviewStage({
     locale,
   });
 
+  const [frostBox, setFrostBox] = useState<HTMLDivElement | null>(null);
+  useFrostSurface(frostBox, {
+    variant: "regular",
+    disabled: surface !== "frost",
+    choices: false,
+  });
+
   return (
     <div ref={rootRef} className={`rp-root rp-root--${surface}`}>
       {surface === "frost" ? (
-        <div className="rp-frost mw-frost">
+        <div ref={setFrostBox} className="rp-frost mw-frost">
           <div className="rp-stage">{content}</div>
         </div>
       ) : (
@@ -255,6 +264,12 @@ function ReactPreviewApp() {
 
 const initial = parseInitialParams();
 applyDocumentThemeAndLocale(initial.theme, initial.locale);
+initFrost({ storageKey: "mango-write-ui:dev-frost" });
+window.addEventListener("storage", (e) => {
+  if (e.key === "mango-write-ui:dev-frost") {
+    initFrost({ storageKey: "mango-write-ui:dev-frost" });
+  }
+});
 
 const mountEl = document.getElementById("react-app");
 if (mountEl) {

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ChevronDown, Globe, Menu, Moon, Sun, X } from "lucide-react";
 import { useThemePreference } from "../../lib/theme";
+import { useFrostSurfaceRef } from "../../lib/frost";
 import AppLogo from "../AppLogo";
 
 export interface SiteNavChild {
@@ -351,12 +352,17 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
     const hasMobileBarActions = mobileBarActions !== undefined && mobileBarActions !== null;
     const hasMobileActions = mobileActions !== undefined && mobileActions !== null;
 
+    const headerFrostRef = useFrostSurfaceRef<HTMLElement>(
+      { variant: "regular", choices: false },
+      setHeaderNode,
+    );
+
     return (
       <>
         {menuOpen ? (
           <div className="mw-site-header__scrim" onClick={closeDrawer} />
         ) : null}
-        <header ref={setHeaderNode} {...rest} className={classes}>
+        <header ref={headerFrostRef} {...rest} className={classes}>
         <div className="mw-site-header__inner">
           <a
             href={homeHref}

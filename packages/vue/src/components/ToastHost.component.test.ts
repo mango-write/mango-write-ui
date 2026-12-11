@@ -215,4 +215,59 @@ describe("ToastHost & useNotify", () => {
     wrapperA.unmount();
     wrapperB.unmount();
   });
+
+  it("展开态删减到 1 条后剩余通知恢复自动计时，不会永久停表", async () => {
+    const wrapper = mountUiComponent(ToastHost);
+    const notify = useNotify();
+
+    notify.add({ id: "old", severity: "info", summary: "旧通知", life: 1000 });
+    notify.add({ id: "new", severity: "info", summary: "新通知", life: 0 });
+    await nextTick();
+
+    await wrapper.get(".mw-toast-host").trigger("mouseenter");
+    expect(wrapper.get(".mw-toast-host").attributes("data-expanded")).toBe("");
+
+    vi.advanceTimersByTime(1500);
+    await nextTick();
+    expect(wrapper.findAll(".mw-toast")).toHaveLength(2);
+
+    // 展开态移除其中一条后自动收起并恢复剩余通知倒计时
+    notify.remove("new");
+    await nextTick();
+    expect(wrapper.findAll(".mw-toast")).toHaveLength(1);
+    expect(wrapper.get(".mw-toast-host").attributes("data-expanded")).toBeUndefined();
+
+    vi.advanceTimersByTime(1050);
+    await nextTick();
+    expect(wrapper.findAll(".mw-toast")).toHaveLength(0);
+
+    wrapper.unmount();
+  });
+
+  it("折叠态被遮挡卡片设 inert 阻断误聚焦，并提供键盘展开入口", async () => {
+    const wrapper = mountUiComponent(ToastHost, { attachTo: document.body });
+    const notify = useNotify();
+
+    for (let i = 0; i < 4; i++) {
+      notify.add({ id: `t-${i}`, severity: "info", summary: `通知 ${i}`, life: 0 });
+    }
+    await nextTick();
+
+    const toasts = wrapper.findAll(".mw-toast");
+    expect(toasts).toHaveLength(4);
+    expect((toasts[0]!.element as HTMLElement).inert).toBe(true);
+    expect((toasts[2]!.element as HTMLElement).inert).toBe(true);
+    expect((toasts[3]!.element as HTMLElement).inert).toBe(false);
+
+    const expandBtn = wrapper.get(".mw-toast-host__expand-btn");
+    expect(expandBtn.attributes("aria-expanded")).toBe("false");
+    await expandBtn.trigger("click");
+
+    expect(wrapper.get(".mw-toast-host").attributes("data-expanded")).toBe("");
+    for (const card of wrapper.findAll(".mw-toast")) {
+      expect((card.element as HTMLElement).inert).toBe(false);
+    }
+
+    wrapper.unmount();
+  });
 });

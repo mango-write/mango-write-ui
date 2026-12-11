@@ -2,6 +2,7 @@
 import { computed, useAttrs, useSlots } from "vue";
 import { LoaderCircle } from "lucide-vue-next";
 import type { ButtonProps } from "./button-defs.js";
+import { vButtonMotion } from "../lib/motion.js";
 
 defineOptions({
   name: "MwButton",
@@ -113,6 +114,7 @@ function onClick(event: MouseEvent) {
 <template>
   <component
     :is="tag"
+    v-button-motion
     v-bind="restAttrs"
     :type="isNativeButton ? type : undefined"
     :href="href"

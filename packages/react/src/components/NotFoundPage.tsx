@@ -1,6 +1,7 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import AppLogo from "./AppLogo";
 import Button from "./Button";
+import { useFrostSurfaceRef } from "../lib/frost";
 
 export interface NotFoundPageProps
   extends Omit<HTMLAttributes<HTMLElement>, "title"> {
@@ -33,13 +34,17 @@ export const NotFoundPage = forwardRef<HTMLElement, NotFoundPageProps>(
     ref,
   ) {
     const classes = ["mw-nf", className].filter(Boolean).join(" ");
+    const cardFrostRef = useFrostSurfaceRef<HTMLDivElement>({
+      variant: "thick",
+      choices: false,
+    });
 
     return (
       <section ref={ref} {...rest} className={classes}>
         <div className="mw-nf__blob mw-nf__blob--a" aria-hidden="true" />
         <div className="mw-nf__blob mw-nf__blob--b" aria-hidden="true" />
 
-        <div className="mw-nf__card mw-frost mw-frost--thick">
+        <div ref={cardFrostRef} className="mw-nf__card mw-frost mw-frost--thick">
           <header className="mw-nf__brand">
             <AppLogo className="mw-nf__logo" />
             {tagline ? <p className="mw-nf__tagline">{tagline}</p> : null}

@@ -13,6 +13,7 @@ import {
   useNotify,
   useThemePreference,
 } from "@mango-write/ui-vue";
+import { vFrostSurface } from "@mango-write/ui-vue/lib/frost";
 import { FRAMEWORK_OPTIONS, desktopFramework, setDesktopFramework } from "../framework";
 import { locale, t } from "../i18n";
 import {
@@ -275,7 +276,7 @@ function displayAttr(c: UsageControl): string {
         </div>
         <div v-if="!entry.flatPreview" class="usage__cell">
           <span class="usage__label">{{ t(s.frost) }}</span>
-          <div class="usage__frost mw-frost">
+          <div v-frost-surface="{ variant: 'regular', choices: false }" class="usage__frost mw-frost">
             <Preview :render="renderPreview" />
           </div>
         </div>
@@ -307,17 +308,17 @@ function displayAttr(c: UsageControl): string {
 
     <div class="usage__bar">
       <div class="usage__bar-group">
-        <div class="usage__fw" role="group" :aria-label="t(s.frameworkSwitch)">
-          <button
-            v-for="opt in FRAMEWORK_OPTIONS"
-            :key="opt.value"
-            type="button"
-            class="usage__fw-btn"
-            :class="{ 'is-active': desktopFramework === opt.value }"
-            :aria-pressed="desktopFramework === opt.value"
-            @click="setDesktopFramework(opt.value)"
-          >{{ opt.label }}</button>
-        </div>
+        <SelectButton
+          class="usage__fw"
+          size="xs"
+          :model-value="desktopFramework"
+          :options="FRAMEWORK_OPTIONS"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          :aria-label="t(s.frameworkSwitch)"
+          @update:model-value="(val) => val && setDesktopFramework(val)"
+        />
         <Button
           v-if="entry.controls.length"
           variant="text"
@@ -510,46 +511,8 @@ function displayAttr(c: UsageControl): string {
 }
 
 .usage__fw {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-0-5);
-  height: var(--size-xs-h, 24px);
-  padding: var(--space-0-5);
   margin-right: var(--space-1);
-  border: var(--border-width) solid var(--border-subtle);
-  border-radius: var(--radius-full);
-  background: var(--fill-default);
-}
-
-.usage__fw-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 var(--space-2);
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--type-micro-size);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition:
-    color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.usage__fw-btn:hover {
-  color: var(--text-primary);
-}
-
-.usage__fw-btn.is-active {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-xs);
+  flex-shrink: 0;
 }
 
 .usage__config {

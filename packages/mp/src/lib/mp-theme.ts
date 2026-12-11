@@ -9,14 +9,18 @@ import {
 
 export type { ResolvedTheme, ThemePreference };
 
+export type MpFrostPreset = "clear" | "balanced" | "tinted" | "solid";
+
 export interface MpThemeContext {
   preference: Ref<ThemePreference>;
   systemDark: Ref<boolean>;
   resolved: Ref<ResolvedTheme>;
   debugHitArea: Ref<boolean>;
+  frostPreset: Ref<MpFrostPreset>;
   setTheme: (next: ThemePreference) => void;
   toggleTheme: () => void;
   setDebugHitArea: (enabled: boolean) => void;
+  setFrostPreset: (next: MpFrostPreset) => void;
 }
 
 const MP_THEME_KEY: InjectionKey<MpThemeContext> = Symbol("MwMpTheme");
@@ -55,10 +59,14 @@ function writeStoredPreference(value: ThemePreference): void {
   }
 }
 
-export function createMpThemeState(initial: ThemePreference = "light"): MpThemeContext {
+export function createMpThemeState(
+  initial: ThemePreference = "light",
+  initialFrostPreset: MpFrostPreset = "balanced",
+): MpThemeContext {
   const preference = ref<ThemePreference>(readStoredPreference(initial));
   const systemDark = ref<boolean>(false);
   const debugHitArea = ref<boolean>(false);
+  const frostPreset = ref<MpFrostPreset>(initialFrostPreset);
 
   const resolved = computed<ResolvedTheme>(() =>
     resolveTheme(preference.value, systemDark.value),
@@ -77,19 +85,28 @@ export function createMpThemeState(initial: ThemePreference = "light"): MpThemeC
     debugHitArea.value = enabled;
   }
 
+  function setFrostPreset(next: MpFrostPreset): void {
+    frostPreset.value = next;
+  }
+
   return {
     preference,
     systemDark,
     resolved,
     debugHitArea,
+    frostPreset,
     setTheme,
     toggleTheme,
     setDebugHitArea,
+    setFrostPreset,
   };
 }
 
-export function provideMpTheme(initial: ThemePreference = "light"): MpThemeContext {
-  const ctx = createMpThemeState(initial);
+export function provideMpTheme(
+  initial: ThemePreference = "light",
+  initialFrostPreset: MpFrostPreset = "balanced",
+): MpThemeContext {
+  const ctx = createMpThemeState(initial, initialFrostPreset);
   provide(MP_THEME_KEY, ctx);
   return ctx;
 }

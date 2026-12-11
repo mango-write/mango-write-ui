@@ -7,6 +7,7 @@ import type {
   SliderSlideEndEvent,
   SliderValue,
 } from "./slider-defs.js";
+import { vSliderMotion } from "../lib/motion.js";
 
 export type {
   SliderEmits,
@@ -309,6 +310,11 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
 <template>
   <div
     ref="rootRef"
+    v-slider-motion="{
+      fraction: endPercent / 100,
+      enabled: !range && orientation === 'horizontal',
+      ticks: tickPositions,
+    }"
     :class="rootClass"
     :style="($attrs.style as CSSProperties)"
     :data-orientation="orientation"

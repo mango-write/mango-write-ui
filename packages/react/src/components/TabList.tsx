@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { useScrollFade } from "../lib/scroll-fade";
+import { useMergedElementRef, useRailIndicator } from "../lib/motion";
 import type { TabListProps } from "./tabs-defs";
 
 export const TabList = forwardRef<HTMLDivElement, TabListProps>(function MwTabList(
@@ -8,6 +9,11 @@ export const TabList = forwardRef<HTMLDivElement, TabListProps>(function MwTabLi
   ref,
 ) {
   const scrollRef = useScrollFade<HTMLDivElement>({ size: "sm" }, ref);
+  const { node, setRef } = useMergedElementRef<HTMLDivElement>(scrollRef);
+  useRailIndicator(node, {
+    mode: "underline",
+    activeSelector: '.mw-tab[data-state="active"]',
+  });
 
   const classes = [
     "mw-tab-list",
@@ -20,7 +26,7 @@ export const TabList = forwardRef<HTMLDivElement, TabListProps>(function MwTabLi
     .join(" ");
 
   return (
-    <TabsPrimitive.List {...rest} ref={scrollRef} className={classes} loop={loop}>
+    <TabsPrimitive.List {...rest} ref={setRef} className={classes} loop={loop}>
       {children}
     </TabsPrimitive.List>
   );

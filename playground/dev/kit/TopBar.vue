@@ -4,8 +4,24 @@
 // 版本号与搜索入口,首页留空。
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { Moon, PenLine, Sun, WandSparkles } from "lucide-vue-next";
-import { AppLogo, Button, useThemePreference } from "@mango-write/ui-vue";
+import { Moon, PenLine, Settings, Sun, WandSparkles } from "lucide-vue-next";
+import {
+  AppLogo,
+  Button,
+  Popover,
+  SelectButton,
+  setFrostExperimental,
+  setFrostOpacity,
+  setFrostPreset,
+  setFrostTier,
+  setMotionTempo,
+  useFrostConfig,
+  useThemePreference,
+  type FrostPreset,
+  type FrostTierPreference,
+  type MotionTempo,
+} from "@mango-write/ui-vue";
+import { vFrostSurface } from "@mango-write/ui-vue/lib/frost";
 import { FRAMEWORK_OPTIONS, desktopFramework, setDesktopFramework } from "../framework";
 import { locale, setLocale, t } from "../i18n";
 
@@ -41,7 +57,46 @@ const s = {
   gh: { zh: "GitHub 仓库", en: "GitHub repository" },
   lang: { zh: "切换中英文", en: "Switch language" },
   frameworkSwitch: { zh: "切换桌面组件框架", en: "Switch desktop framework" },
+  frostBtn: { zh: "霜材质与动效设置", en: "Frost material & motion" },
+  frostTitle: { zh: "全局霜材质", en: "Global Frost Material" },
+  frostOpacity: { zh: "不透明度", en: "Opacity" },
+  presetClear: { zh: "通透", en: "Clear" },
+  presetBalanced: { zh: "均衡", en: "Balanced" },
+  presetTinted: { zh: "实感", en: "Tinted" },
+  tierLabel: { zh: "渲染档位", en: "Render tier" },
+  tierAuto: { zh: "自动", en: "Auto" },
+  tierLiquid: { zh: "液态", en: "Liquid" },
+  tierLightweight: { zh: "轻霜", en: "Light" },
+  tierSolid: { zh: "实底", en: "Solid" },
+  tempoLabel: { zh: "动效节拍", en: "Motion tempo" },
+  tempoDefault: { zh: "标准", en: "Default" },
+  tempoQuick: { zh: "高效", en: "Quick" },
+  pullLabel: { zh: "按钮果冻拉伸 (实验)", en: "Button pull (exp)" },
+  pullOff: { zh: "关闭", en: "Off" },
+  pullOn: { zh: "开启", en: "On" },
 } as const;
+
+const frostCfg = useFrostConfig();
+const frostPresets: Array<{ value: FrostPreset; label: { zh: string; en: string } }> = [
+  { value: "clear", label: s.presetClear },
+  { value: "balanced", label: s.presetBalanced },
+  { value: "tinted", label: s.presetTinted },
+];
+const frostTiers: Array<{ value: FrostTierPreference; label: { zh: string; en: string } }> = [
+  { value: "auto", label: s.tierAuto },
+  { value: "liquid", label: s.tierLiquid },
+  { value: "lightweight", label: s.tierLightweight },
+  { value: "solid", label: s.tierSolid },
+];
+const motionTempos: Array<{ value: MotionTempo; label: { zh: string; en: string } }> = [
+  { value: "default", label: s.tempoDefault },
+  { value: "quick", label: s.tempoQuick },
+];
+
+function onOpacityInput(event: Event) {
+  const raw = Number((event.target as HTMLInputElement).value);
+  setFrostOpacity(raw / 100);
+}
 
 const { resolved: themeResolved, setTheme } = useThemePreference();
 
@@ -57,7 +112,11 @@ function toggleLocale() {
 </script>
 
 <template>
-  <header class="dev-topbar mw-frost">
+  <header
+    v-frost-surface="{ variant: 'regular', choices: false }"
+    data-mw-frost-flat=""
+    class="dev-topbar mw-frost"
+  >
     <RouterLink to="/" class="dev-topbar__brand" :aria-label="t(s.brandHome)">
       <AppLogo mark-only />
       <span class="dev-topbar__name">MangoWrite UI</span>
@@ -89,22 +148,18 @@ function toggleLocale() {
       </RouterLink>
     </nav>
     <span class="dev-topbar__spacer" />
-    <div
+    <SelectButton
       v-if="activeSection === 'desktop'"
       class="dev-topbar__fw"
-      role="group"
+      size="sm"
+      :model-value="desktopFramework"
+      :options="FRAMEWORK_OPTIONS"
+      option-label="label"
+      option-value="value"
+      :allow-empty="false"
       :aria-label="t(s.frameworkSwitch)"
-    >
-      <button
-        v-for="opt in FRAMEWORK_OPTIONS"
-        :key="opt.value"
-        type="button"
-        class="dev-topbar__fw-btn"
-        :class="{ 'is-active': desktopFramework === opt.value }"
-        :aria-pressed="desktopFramework === opt.value"
-        @click="setDesktopFramework(opt.value)"
-      >{{ opt.label }}</button>
-    </div>
+      @update:model-value="(val) => val && setDesktopFramework(val)"
+    />
     <slot name="append" />
     <Button
       class="dev-topbar__llms"
@@ -117,6 +172,87 @@ function toggleLocale() {
       severity="secondary"
       :label="t(s.llms)"
     />
+    <Popover align="end" :side-offset="8" :aria-label="t(s.frostBtn)">
+      <template #trigger>
+        <button
+          type="button"
+          class="dev-topbar__icon-btn"
+          :aria-label="t(s.frostBtn)"
+          :title="t(s.frostBtn)"
+        >
+          <Settings class="dev-topbar__frost-icon" aria-hidden="true" />
+        </button>
+      </template>
+      <div class="dev-frost-panel">
+        <div class="dev-frost-panel__head">
+          <span class="dev-frost-panel__title">{{ t(s.frostTitle) }}</span>
+          <span class="dev-frost-panel__badge">{{ frostCfg.resolvedTier }}</span>
+        </div>
+        <div class="dev-frost-panel__section">
+          <div class="dev-frost-panel__row">
+            <span class="dev-frost-panel__label">{{ t(s.frostOpacity) }}</span>
+            <span class="dev-frost-panel__val mw-tabular">{{ Math.round(frostCfg.opacity * 100) }}%</span>
+          </div>
+          <input
+            type="range"
+            class="dev-frost-panel__slider"
+            min="0"
+            max="100"
+            step="1"
+            :value="Math.round(frostCfg.opacity * 100)"
+            :aria-label="t(s.frostOpacity)"
+            @input="onOpacityInput"
+          />
+          <div class="dev-frost-panel__pills">
+            <button
+              v-for="p in frostPresets"
+              :key="p.value"
+              type="button"
+              class="dev-frost-panel__pill"
+              :class="{ 'is-active': frostCfg.preset === p.value }"
+              @click="setFrostPreset(p.value)"
+            >{{ t(p.label) }}</button>
+          </div>
+        </div>
+        <div class="dev-frost-panel__section">
+          <span class="dev-frost-panel__label">{{ t(s.tierLabel) }}</span>
+          <div class="dev-frost-panel__pills">
+            <button
+              v-for="tr in frostTiers"
+              :key="tr.value"
+              type="button"
+              class="dev-frost-panel__pill"
+              :class="{ 'is-active': frostCfg.tierPreference === tr.value }"
+              @click="setFrostTier(tr.value)"
+            >{{ t(tr.label) }}</button>
+          </div>
+        </div>
+        <div class="dev-frost-panel__section">
+          <span class="dev-frost-panel__label">{{ t(s.tempoLabel) }}</span>
+          <div class="dev-frost-panel__pills">
+            <button
+              v-for="tp in motionTempos"
+              :key="tp.value"
+              type="button"
+              class="dev-frost-panel__pill"
+              :class="{ 'is-active': frostCfg.tempo === tp.value }"
+              @click="setMotionTempo(tp.value)"
+            >{{ t(tp.label) }}</button>
+          </div>
+        </div>
+        <div class="dev-frost-panel__section">
+          <div class="dev-frost-panel__row">
+            <span class="dev-frost-panel__label">{{ t(s.pullLabel) }}</span>
+            <button
+              type="button"
+              class="dev-frost-panel__pill"
+              :class="{ 'is-active': frostCfg.experimental.pull }"
+              @click="setFrostExperimental({ pull: !frostCfg.experimental.pull })"
+            >{{ frostCfg.experimental.pull ? t(s.pullOn) : t(s.pullOff) }}</button>
+          </div>
+        </div>
+      </div>
+    </Popover>
     <button
       type="button"
       class="dev-topbar__icon-btn dev-topbar__lang"
@@ -240,47 +376,7 @@ function toggleLocale() {
 }
 
 .dev-topbar__fw {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-0-5);
-  height: var(--size-sm-h);
-  padding: var(--space-0-5);
-  border: var(--border-width) solid var(--border-subtle);
-  border-radius: var(--radius-full);
-  background: var(--fill-default);
   flex-shrink: 0;
-}
-
-.dev-topbar__fw-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 var(--space-2-5);
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--type-caption-size);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.dev-topbar__fw-btn:hover {
-  color: var(--text-primary);
-}
-
-.dev-topbar__fw-btn.is-active {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-xs);
 }
 
 .dev-topbar__icon-btn {
@@ -305,6 +401,106 @@ function toggleLocale() {
 .dev-topbar__icon-btn:hover {
   background: var(--fill-default);
   color: var(--text-primary);
+}
+
+.dev-topbar__frost-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.dev-frost-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 15.5rem;
+}
+
+.dev-frost-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dev-frost-panel__title {
+  font-size: var(--type-body-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.dev-frost-panel__badge {
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+  background: var(--accent-subtle);
+  color: var(--text-accent);
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  line-height: var(--type-caption-line);
+}
+
+.dev-frost-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.dev-frost-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dev-frost-panel__label {
+  font-size: var(--type-caption-size);
+  color: var(--text-secondary);
+}
+
+.dev-frost-panel__val {
+  font-size: var(--type-caption-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.dev-frost-panel__slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.dev-frost-panel__pills {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-1);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-md);
+  background: var(--fill-subtle);
+  border: var(--border-width) solid var(--border-subtle);
+}
+
+.dev-frost-panel__pill {
+  height: var(--size-xs-h);
+  padding: 0 var(--space-1-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--type-caption-size);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.dev-frost-panel__pill:hover {
+  color: var(--text-primary);
+}
+
+.dev-frost-panel__pill.is-active {
+  background: var(--fill-selected);
+  color: var(--text-accent);
 }
 
 .dev-topbar__lang {

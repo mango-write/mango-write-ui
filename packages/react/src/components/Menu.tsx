@@ -20,6 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useOverlayZIndex } from "../lib/overlay-layer";
+import { useFrostSurfaceRef } from "../lib/frost";
 import type {
   MenuEventLike,
   MenuHandle,
@@ -656,11 +657,21 @@ export const Menu = forwardRef<MenuHandle, MenuProps>(function MwMenu(
     );
   }, [popup, resolvedTrigger, isOpen, toggle]);
 
+  const menuFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+    {
+      variant: "regular",
+      disabled: !popup,
+      motion: popup ? "grow" : undefined,
+      open: isOpen,
+    },
+    menuRef,
+  );
+
   const menuElement =
     !popup || isOpen ? (
       <div
         {...rest}
-        ref={menuRef}
+        ref={menuFrostRef}
         className={rootClasses}
         style={rootStyle}
         data-state={isOpen ? "open" : "closed"}

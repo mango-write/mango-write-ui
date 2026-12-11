@@ -11,6 +11,7 @@ import {
 } from "react";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type { SliderProps, SliderValue } from "./slider-defs";
+import { useSliderMotion } from "../lib/motion";
 
 export type {
   SliderOrientation,
@@ -96,9 +97,11 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
     fieldContext.describedBy,
   );
 
+  const [rootNode, setRootNode] = useState<HTMLDivElement | null>(null);
   const setRefs = useCallback(
     (node: HTMLDivElement | null) => {
       rootRef.current = node;
+      setRootNode(node);
       assignRef(forwardedRef, node);
     },
     [forwardedRef],
@@ -158,6 +161,12 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
     }
     return positions;
   })();
+
+  useSliderMotion(rootNode, {
+    fraction: endPercent / 100,
+    enabled: !range && orientation === "horizontal",
+    ticks: tickPositions,
+  });
 
   function posStyle(percent: number): CSSProperties {
     return orientation === "vertical" ? { bottom: `${percent}%` } : { left: `${percent}%` };

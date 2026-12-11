@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SwitchRoot, SwitchThumb } from "reka-ui";
 import { computed, useAttrs } from "vue";
+import { vSwitchMotion } from "../lib/motion.js";
 
 defineOptions({
   name: "MwToggleSwitch",
@@ -93,6 +94,13 @@ function onKeydownCapture(event: KeyboardEvent) {
     @keydown.capture="onKeydownCapture"
     @update:model-value="onUpdateModelValue"
   >
-    <SwitchThumb class="mw-toggle-switch__thumb" />
+    <SwitchThumb
+      v-switch-motion="{
+        checked: modelValue,
+        disabled: disabled || readonly,
+        onToggle: onUpdateModelValue,
+      }"
+      class="mw-toggle-switch__thumb"
+    />
   </SwitchRoot>
 </template>

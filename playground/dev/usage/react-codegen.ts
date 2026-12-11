@@ -568,9 +568,7 @@ export function customReactEntryCode(slug: string, v: UsageValues): string | nul
         ui: ["Button", "Popover"],
         jsx: `<Popover${attrs.length ? ` ${attrs.join(" ")}` : ""}
   ariaLabel="引用工具面板"
-  trigger={({ toggle }) => (
-    <Button size="sm" severity="secondary" label="引用工具" onClick={toggle} />
-  )}
+  trigger={<Button size="sm" severity="secondary" label="引用工具" />}
 >
   <div style={{ display: "grid", gap: "var(--space-2)", padding: "var(--space-2)", width: 220 }}>
     <strong style={{ fontSize: "var(--type-caption-size)" }}>插入引用</strong>

@@ -23,6 +23,7 @@ import {
   resolveOptionValue,
 } from "@mango-write/ui-core/headless/option-accessor";
 import { useScrollFade } from "../lib/scroll-fade";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { Tooltip } from "../lib/tooltip";
 import { useComboPanel } from "../lib/useComboPanel";
 import { useUiLocale } from "../locale";
@@ -176,6 +177,10 @@ const MultiSelectBase = forwardRef<HTMLDivElement, MultiSelectProps<any>>(
           onHideRef.current?.();
         },
       });
+    const overlayFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+      { variant: "regular", motion: "grow", open },
+      panelRef,
+    );
 
     const generatedId = useId();
     const baseId = resolvedInputId ?? id ?? `mw-multiselect-${generatedId}`;
@@ -768,8 +773,8 @@ const MultiSelectBase = forwardRef<HTMLDivElement, MultiSelectProps<any>>(
         typeof document !== "undefined" &&
         createPortal(
             <div
-              ref={panelRef}
-              className="mw-multiselect__overlay mw-frost mw-glass"
+              ref={overlayFrostRef}
+              className="mw-multiselect__overlay mw-frost"
               style={panelStyle}
             >
               {(header !== undefined || showToggleAll || filter) && (

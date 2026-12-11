@@ -358,6 +358,14 @@
       "types": "./dist/components/RadioButton.d.ts",
       "default": "./dist/components/RadioButton.js"
     },
+    "./components/Reveal": {
+      "mango-source": {
+        "types": "./src/components/Reveal.vue",
+        "default": "./src/components/Reveal.vue"
+      },
+      "types": "./dist/components/Reveal.d.ts",
+      "default": "./dist/components/Reveal.js"
+    },
     "./components/SearchableMultiSelect": {
       "mango-source": {
         "types": "./src/components/SearchableMultiSelect.vue",
@@ -405,6 +413,14 @@
       },
       "types": "./dist/components/Slider.d.ts",
       "default": "./dist/components/Slider.js"
+    },
+    "./components/Swap": {
+      "mango-source": {
+        "types": "./src/components/Swap.vue",
+        "default": "./src/components/Swap.vue"
+      },
+      "types": "./dist/components/Swap.d.ts",
+      "default": "./dist/components/Swap.js"
     },
     "./components/Tab": {
       "mango-source": {
@@ -854,6 +870,14 @@
       "types": "./dist/lib/scroll-fade.d.ts",
       "default": "./dist/lib/scroll-fade.js"
     },
+    "./lib/frost": {
+      "mango-source": {
+        "types": "./src/lib/frost.ts",
+        "default": "./src/lib/frost.ts"
+      },
+      "types": "./dist/lib/frost.d.ts",
+      "default": "./dist/lib/frost.js"
+    },
     "./lib/theme": {
       "mango-source": {
         "types": "./src/lib/theme.ts",
@@ -1109,6 +1133,11 @@
         "import": "./dist/components/RadioButton.js",
         "default": "./dist/components/RadioButton.js"
       },
+      "./components/Reveal": {
+        "types": "./dist/components/Reveal.d.ts",
+        "import": "./dist/components/Reveal.js",
+        "default": "./dist/components/Reveal.js"
+      },
       "./components/SearchableMultiSelect": {
         "types": "./dist/components/SearchableMultiSelect.d.ts",
         "import": "./dist/components/SearchableMultiSelect.js",
@@ -1138,6 +1167,11 @@
         "types": "./dist/components/Slider.d.ts",
         "import": "./dist/components/Slider.js",
         "default": "./dist/components/Slider.js"
+      },
+      "./components/Swap": {
+        "types": "./dist/components/Swap.d.ts",
+        "import": "./dist/components/Swap.js",
+        "default": "./dist/components/Swap.js"
       },
       "./components/Tab": {
         "types": "./dist/components/Tab.d.ts",
@@ -1418,6 +1452,11 @@
         "types": "./dist/lib/scroll-fade.d.ts",
         "import": "./dist/lib/scroll-fade.js",
         "default": "./dist/lib/scroll-fade.js"
+      },
+      "./lib/frost": {
+        "types": "./dist/lib/frost.d.ts",
+        "import": "./dist/lib/frost.js",
+        "default": "./dist/lib/frost.js"
       },
       "./lib/theme": {
         "types": "./dist/lib/theme.d.ts",

@@ -9,6 +9,146 @@
   pointer-events: none;
 }
 
+.mw-toast-host--bottom-right,
+.mw-toast-host--bottom-left,
+.mw-toast-host--bottom-center {
+  flex-direction: column-reverse;
+}
+
+/* 仅多条叠放/展开时让列表区域承接悬停，杜绝卡片间隙触发 mouseleave 闪动，同时避免单条或工具栏左侧空白挡住页面点击 */
+.mw-toast-host[data-stacked] .mw-toast-host__list,
+.mw-toast-host[data-expanded] .mw-toast-host__list {
+  pointer-events: auto;
+}
+
+.mw-toast-host__bar {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  width: fit-content;
+  gap: var(--space-1-5);
+  padding-top: var(--space-2);
+  margin-top: calc(var(--space-2) * -1);
+  pointer-events: auto;
+}
+
+.mw-toast-host--bottom-right .mw-toast-host__bar,
+.mw-toast-host--bottom-left .mw-toast-host__bar,
+.mw-toast-host--bottom-center .mw-toast-host__bar {
+  padding-top: 0;
+  margin-top: 0;
+  padding-bottom: var(--space-2);
+  margin-bottom: calc(var(--space-2) * -1);
+}
+
+.mw-toast-host__bar-btn {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-xs-h);
+  padding-inline: var(--space-2-5);
+  border: var(--border-width) solid var(--frost-border);
+  border-radius: var(--radius-full);
+  background-color: var(--frost-bg);
+  -webkit-backdrop-filter: var(--frost-blur);
+  backdrop-filter: var(--frost-blur);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-caption-size);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  box-shadow: var(--shadow-raised);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-toast-host__bar-btn:hover {
+  background-color: var(--fill-default);
+  color: var(--text-primary);
+}
+
+.mw-toast-host__bar-btn:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* 折叠态下的键盘展开入口：静止零视觉侵入，键盘 Tab 聚焦时清晰浮现 */
+.mw-toast-host__expand-btn {
+  align-self: flex-end;
+  pointer-events: auto;
+}
+
+.mw-toast-host__expand-btn:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 顶部锚定用 column-reverse 让最新一条始终居顶（与堆叠态同序），展开时鼠标下首卡 0px 位移 */
+.mw-toast-host__list {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+
+.mw-toast-host--bottom-right .mw-toast-host__list,
+.mw-toast-host--bottom-left .mw-toast-host__list,
+.mw-toast-host--bottom-center .mw-toast-host__list {
+  flex-direction: column;
+}
+
+.mw-toast-host[data-stacked] .mw-toast-host__list {
+  gap: 0;
+  /* 给底层探出的叠片留出命中的安全垫，避免移到下缘时脱离 hover 区域 */
+  padding-bottom: var(--space-5);
+}
+
+.mw-toast-host--bottom-right[data-stacked] .mw-toast-host__list,
+.mw-toast-host--bottom-left[data-stacked] .mw-toast-host__list,
+.mw-toast-host--bottom-center[data-stacked] .mw-toast-host__list {
+  padding-bottom: 0;
+  padding-top: var(--space-5);
+}
+
+.mw-toast-host[data-stacked] .mw-toast {
+  --_depth: var(--mw-toast-depth, 0);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: calc(10 - var(--_depth));
+  transform-origin: top center;
+  transform: translateY(calc(var(--_depth) * var(--space-2-5))) scale(calc(1 - var(--_depth) * 0.05));
+  opacity: calc(1 - var(--_depth) * 0.14);
+  cursor: pointer;
+}
+
+.mw-toast-host[data-stacked] .mw-toast[data-stack-front] {
+  position: relative;
+  z-index: 10;
+}
+
+.mw-toast-host[data-stacked] .mw-toast[data-stack-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mw-toast-host--bottom-right[data-stacked] .mw-toast,
+.mw-toast-host--bottom-left[data-stacked] .mw-toast,
+.mw-toast-host--bottom-center[data-stacked] .mw-toast {
+  top: auto;
+  bottom: 0;
+  transform-origin: bottom center;
+  transform: translateY(calc(var(--_depth) * var(--space-2-5) * -1)) scale(calc(1 - var(--_depth) * 0.05));
+}
+
 .mw-toast-host--top-right {
   top: var(--space-4);
   right: var(--space-4);
@@ -53,7 +193,16 @@
   font-family: var(--font-sans);
   font-size: var(--type-body-sm-size);
   line-height: var(--type-body-sm-line);
+  touch-action: pan-y;
   animation: mw-toast-enter var(--duration-base) var(--ease-enter);
+  transition:
+    transform var(--duration-base) var(--ease-emphasized),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.mw-toast[data-mw-swiping="1"] {
+  user-select: none;
+  cursor: grabbing;
 }
 
 .mw-toast-host--bottom-right .mw-toast,

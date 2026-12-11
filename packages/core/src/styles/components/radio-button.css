@@ -95,6 +95,16 @@
   transform: scale(1);
 }
 
+/* WebGL2 玻璃帽就绪后由画布接管视觉，保留原生 input 键盘与聚焦环 */
+.mw-radio[data-mw-lens-ready] .mw-radio__box {
+  opacity: 0;
+}
+
+.mw-radio[data-mw-lens-ready]:has(.mw-radio__input:focus-visible) {
+  border-radius: var(--radius-full);
+  box-shadow: var(--focus-shadow);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-radio__box,
   .mw-radio__icon {

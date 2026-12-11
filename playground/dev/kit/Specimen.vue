@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { vFrostSurface } from "@mango-write/ui-vue/lib/frost";
 import { t, type Bi } from "../i18n";
 
 type Surface = "paper" | "canvas" | "raised" | "frost";
@@ -70,7 +71,11 @@ function themeLabel(theme: "light" | "dark" | undefined): string {
           <p class="specimen__mark">{{ t(s.frostMark) }}</p>
           <p>{{ t(s.frostCite) }}</p>
         </div>
-        <div class="specimen__stage" :class="[`specimen__stage--${layout}`, { 'mw-frost': surface === 'frost' }]">
+        <div
+          v-frost-surface="{ variant: 'regular', disabled: surface !== 'frost', choices: false }"
+          class="specimen__stage"
+          :class="[`specimen__stage--${layout}`, { 'mw-frost': surface === 'frost' }]"
+        >
           <slot />
         </div>
       </div>

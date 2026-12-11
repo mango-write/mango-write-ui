@@ -8,6 +8,7 @@
 import { computed } from "vue";
 import AppLogo from "../AppLogo.vue";
 import { socialIcons } from "./social-icons";
+import { vFrostSurface } from "../../lib/frost.js";
 
 const props = withDefaults(
   defineProps<{
@@ -86,7 +87,7 @@ const copyright = computed(() =>
                 <path :d="item.icon" />
               </svg>
             </button>
-            <div class="mw-site-footer__qr mw-frost" role="tooltip">
+            <div v-frost-surface="{ variant: 'regular', choices: false }" class="mw-site-footer__qr mw-frost" role="tooltip">
               <img :src="item.qr" :alt="item.label" loading="lazy" />
               <span>{{ item.label }}</span>
             </div>

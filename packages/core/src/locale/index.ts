@@ -15,7 +15,7 @@ export interface UiMessages {
     select: { noMatch: string; empty: string; clear: string; remove: string; searching: string };
     userSelect: { placeholder: string; empty: string };
     async: { loading: string; errorTitle: string; retry: string };
-    action: { close: string };
+    action: { close: string; clear: string; collapse: string; expand: string };
     dialog: { maximize: string; restore: string };
     confirm: { title: string; accept: string; reject: string };
     lightbox: {
@@ -64,7 +64,7 @@ export const uiMessages: Record<UiLocaleSource, UiMessages> = {
       },
       userSelect: { placeholder: "搜索并选择用户", empty: "没有可选用户" },
       async: { loading: "正在加载", errorTitle: "加载失败", retry: "重试" },
-      action: { close: "关闭" },
+      action: { close: "关闭", clear: "清空", collapse: "收起", expand: "展开" },
       dialog: { maximize: "最大化", restore: "还原" },
       confirm: { title: "确认操作", accept: "确定", reject: "取消" },
       lightbox: {
@@ -109,7 +109,7 @@ export const uiMessages: Record<UiLocaleSource, UiMessages> = {
       },
       userSelect: { placeholder: "Search and select users", empty: "No users available" },
       async: { loading: "正在加载", errorTitle: "Failed to load", retry: "Retry" },
-      action: { close: "Close" },
+      action: { close: "Close", clear: "Clear", collapse: "Show less", expand: "Show all" },
       dialog: { maximize: "Maximize", restore: "Restore" },
       confirm: { title: "Confirm", accept: "Confirm", reject: "Cancel" },
       lightbox: {
