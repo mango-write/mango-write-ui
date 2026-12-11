@@ -19,7 +19,7 @@ MangoWrite UI 的零框架依赖核心包，为 `@mango-write/ui-vue`、`@mango-
 使用 Node.js 24+ 和 pnpm 10.20.0：
 
 ```bash
-pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/core"
+pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/core"
 ```
 
 ## 导出入口

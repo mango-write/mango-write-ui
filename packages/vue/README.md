@@ -15,8 +15,8 @@ MangoWrite UI 的 Vue 3 桌面工作台组件库与领域套件，以「纸与�
 使用 Node.js 24+ 和 pnpm 10.20.0：
 
 ```bash
-pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/core"
-pnpm add "@mango-write/ui-vue@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/vue"
+pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/core"
+pnpm add "@mango-write/ui-vue@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/vue"
 pnpm add vue vue-i18n lucide-vue-next
 ```
 

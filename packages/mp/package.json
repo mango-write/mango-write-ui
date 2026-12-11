@@ -1,6 +1,6 @@
 {
   "name": "@mango-write/ui-mp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MangoWrite UI Mini Program — Paper & Frost components and WXSS token pipeline for WeChat Mini Program (uni-app Vue 3).",
   "license": "Apache-2.0",
   "author": "MangoWrite Contributors",
