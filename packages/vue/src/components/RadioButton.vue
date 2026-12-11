@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, type CSSProperties } from "vue";
+import { vCapLens } from "../lib/motion.js";
 import type {
   RadioButtonChangeEvent,
   RadioButtonEmits,
@@ -149,6 +150,7 @@ defineExpose({
 
 <template>
   <div
+    v-cap-lens="{ kind: 'radio', state: isChecked ? 'checked' : 'unchecked', disabled: disabled || readonly }"
     :class="rootClass"
     :style="($attrs.style as CSSProperties)"
     :data-state="isChecked ? 'checked' : 'unchecked'"

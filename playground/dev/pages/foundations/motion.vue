@@ -1,7 +1,28 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Moon, Sun } from "lucide-vue-next";
-import { Button, useThemePreference } from "@mango-write/ui-vue";
+import { Check, Moon, Search, Sparkles, Sun } from "lucide-vue-next";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionPanel,
+  Button,
+  Checkbox,
+  InputText,
+  RadioButton,
+  Reveal,
+  SelectButton,
+  Slider,
+  Swap,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
+  ToggleSwitch,
+  useNotify,
+  useThemePreference,
+} from "@mango-write/ui-vue";
 import DocPage from "../../kit/DocPage.vue";
 import DocSection from "../../kit/DocSection.vue";
 import { t, type Bi } from "../../i18n";
@@ -32,6 +53,68 @@ const easings = [
 const playDur = ref(false);
 const playEase = ref(false);
 const open = ref(false);
+const segValue = ref("balanced");
+const segOptions = [
+  { value: "clear", label: "Clear" },
+  { value: "balanced", label: "Balanced" },
+  { value: "tinted", label: "Tinted" },
+];
+const tabValue = ref("spring");
+const switchOn = ref(true);
+const sliderVal = ref(62);
+const checkOn = ref(true);
+const radioChoice = ref("liquid");
+const inputSample = ref("Smith et al. 2026");
+const inputInvalid = ref(false);
+const notify = useNotify();
+let toastSeq = 0;
+
+function fireDemoToast() {
+  toastSeq += 1;
+  const n = toastSeq;
+  const modes = [
+    () =>
+      notify.success(
+        t({ zh: "文献已入库", en: "Paper imported" }),
+        t({
+          zh: `第 ${n} 条 · 悬停展开或左右侧滑关闭`,
+          en: `#${n} · Hover to expand or swipe to dismiss`,
+        }),
+      ),
+    () =>
+      notify.info(
+        t({ zh: "全文解析完成", en: "Full text parsed" }),
+        t({
+          zh: `第 ${n} 条 · 点击卡堆展开全部通知`,
+          en: `#${n} · Click stack to expand all toasts`,
+        }),
+      ),
+    () =>
+      notify.warn(
+        t({ zh: "引用格式提醒", en: "Citation check" }),
+        t({
+          zh: `第 ${n} 条 · 检测到 1 处缺省年份`,
+          en: `#${n} · 1 missing publication year`,
+        }),
+      ),
+  ];
+  modes[(n - 1) % modes.length]!();
+}
+
+function triggerDemoShake() {
+  inputInvalid.value = false;
+  requestAnimationFrame(() => {
+    inputInvalid.value = true;
+  });
+}
+const accValue = ref<string | number | null>("p1");
+const swapStates = ["idle", "syncing", "saved"] as const;
+const swapIndex = ref(0);
+const revealOpen = ref(true);
+
+function cycleSwap() {
+  swapIndex.value = (swapIndex.value + 1) % swapStates.length;
+}
 
 const choreography: { tier: string; trigger: Bi; recipe: string; rule: Bi }[] = [
   {
@@ -97,6 +180,42 @@ const s = {
     en: "Every state change maps to five physical tiers: keep rail capsules and indicators mounted for continuous motion, pair every overlay enter with an asymmetric exit, and never flash-cut via bare v-if.",
   },
   rulesTitle: { zh: "规则", en: "Rules" },
+  physicsTitle: { zh: "物理弹簧实操（M1–M3 控件与原语）", en: "Live Physics Showcase (M1–M3 Controls & Primitives)" },
+  physicsDesc: {
+    zh: "全部由 @mango-write/ui-core 单一 rAF 解析解弹簧驱动，切换顶栏「高效 / Quick」节拍或快速连续点击，可感受中途无缝转向与速度承接。",
+    en: "Driven by the shared @mango-write/ui-core single-rAF analytical springs. Switch the topbar tempo to Quick or click rapidly mid-flight to feel seamless velocity inheritance.",
+  },
+  swapLabel: { zh: "Swap 内容显影", en: "Swap content reveal" },
+  revealLabel: { zh: "Reveal 测宽推开", en: "Reveal width push" },
+  railLabel: {
+    zh: "M2 · 微透镜交互控件与轨内游走（Switch / Slider / Checkbox / Radio / Tabs）",
+    en: "M2 · Micro-lens tactile controls & rail travel (Switch / Slider / Checkbox / Radio / Tabs)",
+  },
+  accLabel: { zh: "M3 · 手风琴块级弹簧（Accordion part）", en: "M3 · Accordion spring part" },
+  swapIdle: { zh: "待同步", en: "Ready" },
+  swapSyncing: { zh: "正在同步…", en: "Syncing…" },
+  swapSaved: { zh: "已保存", en: "Saved" },
+  revealText: { zh: "全文检索", en: "Full-text search" },
+  tabSpring: { zh: "解析弹簧", en: "Analytical Spring" },
+  tabRail: { zh: "轨内游走", en: "Rail Travel" },
+  tabOptics: { zh: "液态霜面", en: "Liquid Frost" },
+  accH1: { zh: "解析解弹簧如何做到帧率无关？", en: "How are analytical springs frame-rate independent?" },
+  accB1: {
+    zh: "用阻尼谐振微分方程的闭式解直接求下一时刻位置与速度，60Hz 与 120Hz 轨迹一致，中途点击反向无缝承接瞬时速度。",
+    en: "Closed-form damped harmonic equations compute exact position and velocity per frame, keeping 60Hz/120Hz identical and preserving momentum on interruption.",
+  },
+  accH2: { zh: "低性能设备与小程序如何降级？", en: "How does degradation work on low-end devices & Mini-Programs?" },
+  accB2: {
+    zh: "WebGL2 不可用或低配硬件自动切回轻量级 CSS 霜，开启减少透明或 mw-lowfx 自动退回实底；物理弹簧独立于 WebGL，全档位保持丝滑。",
+    en: "Devices without WebGL2 fall back to lightweight CSS frost, and reduced-transparency / mw-lowfx drop to solid surfaces; springs stay active independently of WebGL.",
+  },
+  batchBLabel: {
+    zh: "Batch B · Toast 叠堆/侧滑 & InputText 清除显影/校验轻抖",
+    en: "Batch B · Toast stack/swipe & InputText clearable reveal / invalid shake",
+  },
+  fireToastBtn: { zh: "派发一条堆叠通知", en: "Push stacked toast" },
+  shakeInputBtn: { zh: "触发校验微抖", en: "Trigger invalid shake" },
+  inputPlaceholder: { zh: "输入文献关键词（带平滑清除）", en: "Type keyword (smooth clear)" },
   ruleHover: {
     zh: "hover / 按下只过渡颜色与背景（fast · standard）；不做位移、不做缩放。",
     en: "Hover / press transitions only color and background (fast · standard); no movement, no scaling.",
@@ -122,6 +241,92 @@ const s = {
 
 <template>
   <DocPage>
+    <DocSection :title="s.physicsTitle" :desc="s.physicsDesc">
+      <div class="physics-grid">
+        <div class="physics-card">
+          <span class="physics-card__label">{{ t(s.swapLabel) }} &amp; {{ t(s.revealLabel) }}</span>
+          <div class="doc-row">
+            <Button severity="secondary" size="sm" @click="cycleSwap">
+              <Swap :active-key="swapStates[swapIndex]!">
+                <span class="swap-pill">
+                  <Check v-if="swapStates[swapIndex] === 'saved'" :size="14" />
+                  <Sparkles v-else :size="14" />
+                  {{
+                    swapStates[swapIndex] === "idle"
+                      ? t(s.swapIdle)
+                      : swapStates[swapIndex] === "syncing"
+                        ? t(s.swapSyncing)
+                        : t(s.swapSaved)
+                  }}
+                </span>
+              </Swap>
+            </Button>
+            <Button severity="secondary" size="sm" @click="revealOpen = !revealOpen">
+              <Search :size="14" />
+              <Reveal :open="revealOpen">
+                <span class="reveal-text">{{ t(s.revealText) }}</span>
+              </Reveal>
+            </Button>
+          </div>
+        </div>
+
+        <div class="physics-card">
+          <span class="physics-card__label">{{ t(s.railLabel) }}</span>
+          <div class="physics-stack">
+            <div class="doc-row">
+              <SelectButton v-model="segValue" :options="segOptions" option-label="label" option-value="value" :allow-empty="false" />
+              <ToggleSwitch v-model="switchOn" />
+              <Checkbox v-model="checkOn" binary size="lg" aria-label="Liquid cap checkbox" />
+              <RadioButton v-model="radioChoice" value="liquid" size="lg" name="motion-lens-radio" aria-label="Liquid" />
+              <RadioButton v-model="radioChoice" value="paper" size="lg" name="motion-lens-radio" aria-label="Paper" />
+            </div>
+            <Tabs v-model:value="tabValue">
+              <TabList>
+                <Tab value="spring">{{ t(s.tabSpring) }}</Tab>
+                <Tab value="rail">{{ t(s.tabRail) }}</Tab>
+                <Tab value="optics">{{ t(s.tabOptics) }}</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel value="spring" />
+                <TabPanel value="rail" />
+                <TabPanel value="optics" />
+              </TabPanels>
+            </Tabs>
+            <Slider v-model="sliderVal" :min="0" :max="100" />
+          </div>
+        </div>
+
+        <div class="physics-card">
+          <span class="physics-card__label">{{ t(s.batchBLabel) }}</span>
+          <div class="doc-row">
+            <InputText
+              v-model="inputSample"
+              clearable
+              :invalid="inputInvalid"
+              :placeholder="t(s.inputPlaceholder)"
+              @update:model-value="inputInvalid = false"
+            />
+            <Button size="sm" severity="secondary" :label="t(s.shakeInputBtn)" @click="triggerDemoShake" />
+            <Button size="sm" :label="t(s.fireToastBtn)" @click="fireDemoToast" />
+          </div>
+        </div>
+
+        <div class="physics-card">
+          <span class="physics-card__label">{{ t(s.accLabel) }}</span>
+          <Accordion v-model:value="accValue">
+            <AccordionPanel value="p1">
+              <AccordionHeader>{{ t(s.accH1) }}</AccordionHeader>
+              <AccordionContent>{{ t(s.accB1) }}</AccordionContent>
+            </AccordionPanel>
+            <AccordionPanel value="p2">
+              <AccordionHeader>{{ t(s.accH2) }}</AccordionHeader>
+              <AccordionContent>{{ t(s.accB2) }}</AccordionContent>
+            </AccordionPanel>
+          </Accordion>
+        </div>
+      </div>
+    </DocSection>
+
     <DocSection :title="s.durationsTitle">
       <div class="doc-row" style="margin-bottom: var(--space-3)">
         <Button size="sm" severity="secondary" :label="playDur ? t(s.reset) : t(s.play)" @click="playDur = !playDur" />
@@ -218,6 +423,43 @@ const s = {
 </template>
 
 <style scoped>
+.physics-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.physics-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  border: var(--border-width) solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.physics-card__label {
+  font-size: var(--type-caption-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-tertiary);
+}
+
+.physics-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.swap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.reveal-text {
+  padding-inline-start: var(--space-1-5);
+}
+
 .tracks {
   display: grid;
   gap: var(--space-2);

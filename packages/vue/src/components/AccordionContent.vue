@@ -4,6 +4,7 @@ import {
   ACCORDION_PANEL_INJECTION_KEY,
   type AccordionContentProps,
 } from "./accordion-defs.js";
+import { vAccordionMotion } from "../lib/motion.js";
 
 defineOptions({
   name: "MwAccordionContent",
@@ -30,7 +31,7 @@ const rootAttrs = computed(() => {
 
 <template>
   <div
-    v-show="isOpen"
+    v-accordion-motion="isOpen"
     v-bind="rootAttrs"
     :id="panel?.contentId"
     :class="rootClass"

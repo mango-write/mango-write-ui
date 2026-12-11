@@ -1,7 +1,7 @@
 /* 深色下 --control-bg-hover 近乎透明，选中段改用 --fill-strong；按主题作用域取值，支持深浅并排。 */
 :root,
 [data-theme="light"] {
-  --mw-select-button-thumb: var(--control-bg-hover);
+  --mw-select-button-thumb: var(--control-knob);
 }
 
 [data-theme="dark"] {
@@ -17,6 +17,7 @@
 .mw-select-button {
   --mw-select-button-inset: var(--space-0-5);
 
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -25,9 +26,31 @@
   max-width: 100%;
   padding: calc(var(--mw-select-button-inset) - var(--border-width));
   border: var(--border-width) solid transparent;
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-full);
   background-color: var(--fill-default);
+  touch-action: pan-y;
   vertical-align: middle;
+}
+
+.mw-select-button[data-mw-rail-wrapped="1"] {
+  border-radius: var(--radius-xl);
+}
+
+.mw-select-button__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--mw-select-button-thumb);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* 移动放大透镜已出帧接管期间隐藏静止实心底托，避免双层重影；降档/失联时自动恢复 DOM 选中态 */
+.mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__indicator {
+  opacity: 0 !important;
 }
 
 .mw-select-button--invalid,
@@ -43,6 +66,7 @@
 
 .mw-select-button__item {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   /* 等分充满轨道，放不下时按段换行；段标签 nowrap，min-width:auto 保证标签不被压缩 */
   flex: 1 1 0%;
@@ -52,9 +76,9 @@
   /* 由 token 直算而非 height:100%——根高度改 min-height 后父高内容驱动，百分比会塌；换行时每段保持额定高度 */
   height: calc(var(--control-h) - 2 * var(--mw-select-button-inset));
   padding-block: 0;
-  padding-inline: calc(var(--control-px) - var(--mw-select-button-inset));
+  padding-inline: var(--control-px);
   border: 0;
-  border-radius: calc(var(--control-radius) - var(--mw-select-button-inset));
+  border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
@@ -79,6 +103,14 @@
   background-color: var(--mw-select-button-thumb);
   box-shadow: var(--shadow-raised);
   color: var(--text-primary);
+}
+
+.mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item--active,
+.mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item[data-state="checked"],
+.mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item--active,
+.mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item[data-state="checked"] {
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .mw-select-button__item:focus-visible {

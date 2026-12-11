@@ -12,6 +12,7 @@ import {
 } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { ButtonIconProp, ButtonProps } from "./button-defs";
+import { useButtonMotion, useMergedElementRef } from "../lib/motion";
 
 export type {
   ButtonIconComponent,
@@ -144,10 +145,13 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function MwButton(pro
     onClick?.(event);
   }
 
+  const { node: btnNode, setRef: setBtnRef } = useMergedElementRef<HTMLElement>(ref);
+  useButtonMotion(btnNode);
+
   return (
     <Tag
       {...restAttrs}
-      ref={ref}
+      ref={setBtnRef}
       type={isNativeButton ? type : undefined}
       href={href}
       target={target}

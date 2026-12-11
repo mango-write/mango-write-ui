@@ -1,4 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { Check, ChevronDown, LoaderCircle, Plus, X } from "lucide-react";
 import {
   createContext,
@@ -1367,9 +1368,16 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps<any>>(function MwSelec
     return parents.includes(selfPanelId);
   };
 
+  const selectFrostRef = useFrostSurfaceRef<HTMLDivElement>({
+    variant: "regular",
+    motion: "grow",
+    open: isOpen,
+  });
+
   const panelContent = (
     <SelectPanelAncestorsContext.Provider value={descendantPanelIds}>
       <PopoverPrimitive.Content
+        ref={selectFrostRef}
         data-mw-select-panel=""
         data-select-panel-id={selfPanelId}
         data-parent-select-panels={

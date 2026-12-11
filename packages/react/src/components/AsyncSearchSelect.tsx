@@ -14,6 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useScrollFade } from "../lib/scroll-fade";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { useComboPanel } from "../lib/useComboPanel";
 import { useUiLocale } from "../locale";
 import type {
@@ -176,6 +177,10 @@ export const AsyncSearchSelect = forwardRef<
         handleDismiss();
       },
     },
+  );
+  const overlayFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+    { variant: "regular", motion: "grow", open },
+    panelRef,
   );
 
   useEffect(() => {
@@ -491,8 +496,8 @@ export const AsyncSearchSelect = forwardRef<
       typeof document !== "undefined" &&
       createPortal(
           <div
-            ref={panelRef}
-            className="mw-ass-overlay mw-frost mw-glass"
+            ref={overlayFrostRef}
+            className="mw-ass-overlay mw-frost"
             style={panelStyle}
             onMouseDown={(event) => event.preventDefault()}
           >

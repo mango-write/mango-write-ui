@@ -14,6 +14,7 @@ import {
 import { ChevronRight } from "lucide-vue-next";
 import { vTooltip as vMwTooltip } from "../lib/tooltip";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 import type { ActionMenuItem } from "./action-menu";
 
 defineOptions({
@@ -593,6 +594,7 @@ defineExpose({
     <div
       v-if="isOpen"
       ref="menuRef"
+      v-frost-surface="{ variant: 'regular', motion: 'grow', open: isOpen }"
       v-bind="rootAttrs"
       :class="rootClass"
       :style="floatingStyle"
@@ -663,6 +665,7 @@ defineExpose({
           <div
             v-if="activeSubmenuIndex === index && hasSubmenu(item)"
             role="menu"
+            v-frost-surface="{ variant: 'regular', motion: 'grow', open: true }"
             class="mw-action-menu mw-action-menu__submenu mw-frost"
             tabindex="-1"
           >

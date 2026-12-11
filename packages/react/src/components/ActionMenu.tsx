@@ -20,6 +20,25 @@ import {
 import { createPortal } from "react-dom";
 import { ChevronRight } from "lucide-react";
 import { useOverlayZIndex } from "../lib/overlay-layer";
+import { useFrostSurfaceRef } from "../lib/frost";
+
+function FrostActionSubmenu({ children }: { children: ReactNode }) {
+  const submenuFrostRef = useFrostSurfaceRef<HTMLDivElement>({
+    variant: "regular",
+    motion: "grow",
+    open: true,
+  });
+  return (
+    <div
+      ref={submenuFrostRef}
+      role="menu"
+      className="mw-action-menu mw-action-menu__submenu mw-frost"
+      tabIndex={-1}
+    >
+      {children}
+    </div>
+  );
+}
 import { Tooltip } from "../lib/tooltip";
 import type {
   ActionMenuCommandEvent,
@@ -880,13 +899,7 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
             )}
 
             {isExpanded ? (
-              <div
-                role="menu"
-                className="mw-action-menu mw-action-menu__submenu mw-frost"
-                tabIndex={-1}
-              >
-                {renderMenuRows(subItems, currentPath)}
-              </div>
+              <FrostActionSubmenu>{renderMenuRows(subItems, currentPath)}</FrostActionSubmenu>
             ) : null}
           </div>
         );
@@ -976,10 +989,15 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
       return style ? { ...base, ...style } : base;
     }, [coords.x, coords.y, layerZ, style]);
 
+    const menuFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+      { variant: "regular", motion: "grow", open: isOpen },
+      menuRef,
+    );
+
     const menuNode = isOpen ? (
       <div
         {...rest}
-        ref={menuRef}
+        ref={menuFrostRef}
         className={rootClasses}
         style={floatingStyle}
         role="menu"

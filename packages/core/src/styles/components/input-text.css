@@ -7,3 +7,57 @@
 .mw-input-text--fluid {
   width: 100%;
 }
+
+.mw-input-text__wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.mw-input-text__wrap--fluid {
+  display: flex;
+  width: 100%;
+}
+
+.mw-input-text__wrap > .mw-input-text {
+  width: 100%;
+}
+
+.mw-input-text--clearable {
+  padding-inline-end: calc(var(--control-px) + var(--size-xs-h));
+}
+
+.mw-input-text__clear-slot {
+  position: absolute;
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+}
+
+.mw-input-text__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-xs-h);
+  height: var(--size-xs-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-input-text__clear:hover {
+  background-color: var(--fill-default);
+  color: var(--text-primary);
+}
+
+.mw-input-text__clear:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}

@@ -2,6 +2,14 @@
 
 参照 Keep a Changelog 组织;版本号以 `package.json` 为准。组件库当前处于 0.x,接口在 1.0 前可能有小幅调整。
 
+## 0.3.0
+
+### 新增
+
+- **WebGL2 液态玻璃霜与三级降级运行时**：在 `@mango-write/ui-core` 新增无头状态机（`frost-core`、`lens-core`、`motion-core`）与共享 WebGL2 运行时（`runtime/*`），高端桌面端默认呈现边缘光学折射与磨砂模糊，低性能设备 / 无 WebGL2 / 小程序端自动无缝降级为轻量 CSS 霜或实底，并支持全局 `--frost-opacity` 与 `clear | balanced | tinted` 三档预设。
+- **统一动效原语（`Reveal` / `Swap`）与组件接入**：`@mango-write/ui-vue` 与 `@mango-write/ui-react` 同步新增 `Reveal` / `Swap` 弹簧过渡组件与 `frost` / `motion` 运行时绑定，全量浮层、选择器、表单与站点组件统一接入新霜面与弹簧动效。
+- **小程序端主题与霜面同步**：`@mango-write/ui-mp` 的 `MpThemeProvider` 与 WXSS Token 管线同步支持全局霜面预设与主题色阶。
+
 ## 0.2.0
 
 ### 新增

@@ -21,6 +21,7 @@ import {
   type ConfirmStore,
 } from "../lib/confirm";
 import { useOverlayZIndex } from "../lib/overlay-layer";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { useUiLocale } from "../locale";
 
 const useIsomorphicLayoutEffect =
@@ -267,6 +268,11 @@ export function ConfirmHost({
   };
 
   const customMessageRenderer = renderMessage ?? messageSlot;
+  const confirmFrostRef = useFrostSurfaceRef<HTMLDivElement>({
+    variant: "thick",
+    motion: "rise",
+    open: isOpen,
+  });
 
   return (
     <RadixDialog.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -278,6 +284,7 @@ export function ConfirmHost({
           onClick={handleOverlayClick}
         />
         <RadixDialog.Content
+          ref={confirmFrostRef}
           className={[
             "mw-confirm",
             "mw-frost",

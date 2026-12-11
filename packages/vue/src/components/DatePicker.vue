@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-vue-next";
 import { useComboPanel } from "../lib/useComboPanel";
+import { vFrostSurface } from "../lib/frost.js";
 import { uiMessages, type UiLocaleSource } from "../locale/index.js";
 import Calendar from "./Calendar.vue";
 import type {
@@ -659,7 +660,8 @@ const rootClasses = computed(() => [
         v-if="open"
         :id="panelId"
         ref="panelEl"
-        class="mw-date-picker__panel mw-frost mw-glass"
+        v-frost-surface="{ variant: 'regular', motion: 'grow', open }"
+        class="mw-date-picker__panel mw-frost"
         :style="panelStyle"
         role="dialog"
         :aria-label="ariaLabel || copy.calendar.chooseDate"

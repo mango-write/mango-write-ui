@@ -1,7 +1,9 @@
 .mw-slider {
   --_sl-hit: var(--size-md-h);
-  --_sl-track: var(--space-6);
-  --_sl-thumb: calc(var(--space-6) + var(--space-0-5));
+  --_sl-track: var(--space-2);
+  --_sl-thumb-w: calc(var(--space-8) - var(--space-0-5));
+  --_sl-thumb-h: var(--icon-lg);
+  --_sl-thumb: var(--icon-lg);
   --_sl-tick: var(--space-1);
   --_sl-v-len: calc(var(--size-lg-h) * 3.5);
   position: relative;
@@ -111,13 +113,14 @@
 .mw-slider__handle {
   position: absolute;
   top: 50%;
-  width: var(--_sl-thumb);
-  height: var(--_sl-thumb);
+  width: var(--_sl-thumb-w);
+  height: var(--_sl-thumb-h);
   border-radius: var(--radius-full);
   background-color: var(--control-knob); /* opaque-ok: physical slider thumb */
   border: var(--border-width) solid var(--border-subtle);
   box-shadow: var(--shadow-raised);
   transform: translate(-50%, -50%);
+  scale: var(--mw-slider-thumb-sx, 1) var(--mw-slider-thumb-sy, 1);
   pointer-events: none;
   z-index: 1;
   transition:
@@ -132,6 +135,8 @@
 .mw-slider--vertical .mw-slider__handle {
   top: auto;
   left: 50%;
+  width: var(--_sl-thumb);
+  height: var(--_sl-thumb);
   transform: translate(-50%, 50%);
 }
 
@@ -140,6 +145,18 @@
 }
 
 .mw-slider__input:focus-visible ~ .mw-slider__handle {
+  box-shadow: var(--focus-shadow);
+}
+
+/* WebGL2 微透镜就绪后由画布接管轨道、刻度与液态透镜滑块；键盘焦点环保留在根容器 */
+.mw-slider[data-mw-lens-ready] .mw-slider__track,
+.mw-slider[data-mw-lens-ready] .mw-slider__ticks,
+.mw-slider[data-mw-lens-ready] .mw-slider__handle {
+  opacity: 0;
+}
+
+.mw-slider[data-mw-lens-ready]:has(.mw-slider__input:focus-visible) {
+  border-radius: var(--radius-full);
   box-shadow: var(--focus-shadow);
 }
 

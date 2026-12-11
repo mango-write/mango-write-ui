@@ -199,4 +199,20 @@ describe("@mango-write/ui-mp primitives", () => {
     expect(style).toContain("--mw-mp-safe-bottom: 0px");
     expect(style).toContain("--mw-mp-keyboard-offset: 0px");
   });
+
+  it("applies global frostPreset classes onto .mw-mp-root in MpThemeProvider", async () => {
+    const provider = mount(MpThemeProvider, {
+      props: { frostPreset: "clear" },
+      slots: { default: "<div>content</div>" },
+    });
+    expect(provider.classes()).toContain("mw-frost-clear");
+    expect(provider.attributes("data-frost-preset")).toBe("clear");
+
+    await provider.setProps({ frostPreset: "tinted" });
+    expect(provider.classes()).toContain("mw-frost-tinted");
+    expect(provider.classes()).not.toContain("mw-frost-clear");
+
+    await provider.setProps({ frostPreset: "solid" });
+    expect(provider.classes()).toContain("mw-frost-solid");
+  });
 });

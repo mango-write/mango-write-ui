@@ -192,6 +192,16 @@ export {
   type AdminStatTone,
   type AdminStatTone as StatTone,
 } from "./components/admin/admin-defs";
+export {
+  default as Reveal,
+  type RevealAxis,
+  type RevealProps,
+} from "./components/Reveal";
+export {
+  default as Swap,
+  type SwapMode,
+  type SwapProps,
+} from "./components/Swap";
 export { default as Tabs } from "./components/Tabs";
 export { default as TabList } from "./components/TabList";
 export { default as Tab } from "./components/Tab";
@@ -271,6 +281,31 @@ export {
   type ScrollFadeX,
   type ScrollFadeY,
 } from "./lib/scroll-fade";
+export {
+  FROST_PRESET_OPACITY,
+  getFrostConfig,
+  initFrost,
+  resetFrostController,
+  setFrostExperimental,
+  setFrostOpacity,
+  setFrostPreset,
+  setFrostTier,
+  setMotionTempo,
+  subscribeFrostConfig,
+  useFrostConfig,
+  useFrostSurface,
+  type FrostConfigSnapshot,
+  type FrostExperimentalFlags,
+  type FrostInitOptions,
+  type FrostPreset,
+  type FrostSurfaceOptions,
+  type FrostTierPreference,
+  type FrostVariant,
+  type MotionTempo,
+  type PopupMotionKind,
+  type ResolvedFrostTier,
+  type UseFrostSurfaceOptions,
+} from "./lib/frost";
 export {
   initTheme,
   resolveTheme,

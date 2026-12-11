@@ -11,6 +11,7 @@ import {
 } from "vue";
 import type { MenuItem, MenuItemSlotProps, MenuProps } from "./menu-defs.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 
 defineOptions({
   name: "MwMenu",
@@ -561,6 +562,7 @@ defineExpose({
     <div
       v-if="!popup || isOpen"
       ref="menuRef"
+      v-frost-surface="{ variant: 'regular', disabled: !popup, motion: popup ? 'grow' : undefined, open: isOpen }"
       v-bind="rootAttrs"
       :class="rootClass"
       :style="rootStyle"

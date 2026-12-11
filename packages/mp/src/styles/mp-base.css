@@ -109,6 +109,31 @@ page,
   color: var(--text-primary);
 }
 
+/* 静态烘焙的三档霜不透明度预设与实底降级（全 WXSS / Skyline 兼容，无动态 calc） */
+.mw-mp-root.mw-frost-clear .mw-frost {
+  background-color: var(--frost-bg-clear);
+}
+
+.mw-mp-root.mw-frost-clear .mw-frost--thick {
+  background-color: var(--frost-bg-thick-clear);
+}
+
+.mw-mp-root.mw-frost-tinted .mw-frost {
+  background-color: var(--frost-bg-tinted);
+}
+
+.mw-mp-root.mw-frost-tinted .mw-frost--thick {
+  background-color: var(--frost-bg-thick-tinted);
+}
+
+.mw-mp-root.mw-frost-solid .mw-frost,
+.mw-mp-root.mw-frost-solid .mw-frost--thick {
+  background-color: var(--frost-fallback);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .mw-mp-field {
   border: var(--border-width) solid var(--border-subtle);
   border-radius: var(--control-radius);
@@ -141,7 +166,11 @@ page,
 
 @media (prefers-reduced-transparency: reduce) {
   .mw-mp-root .mw-frost,
-  .mw-mp-root .mw-frost--thick {
+  .mw-mp-root .mw-frost--thick,
+  .mw-mp-root.mw-frost-clear .mw-frost,
+  .mw-mp-root.mw-frost-clear .mw-frost--thick,
+  .mw-mp-root.mw-frost-tinted .mw-frost,
+  .mw-mp-root.mw-frost-tinted .mw-frost--thick {
     background-color: var(--frost-fallback);
     background-image: none;
     backdrop-filter: none;

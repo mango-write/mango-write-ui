@@ -19,6 +19,7 @@ import {
   isRectOutsideViewport,
   type HoverCardPlacement,
 } from "../lib/hover-card";
+import { useFrostSurfaceRef } from "../lib/frost";
 
 export type { HoverCardPlacement };
 
@@ -386,6 +387,11 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
     .filter(Boolean)
     .join(" ");
 
+  const hoverFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+    { variant: "regular", motion: "morph", open: isOpen, side },
+    panelRef,
+  );
+
   return (
     <>
       <span
@@ -412,7 +418,7 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
         ? createPortal(
             <div
               id={panelId}
-              ref={panelRef}
+              ref={hoverFrostRef}
               role={interactive ? "dialog" : "tooltip"}
               aria-label={interactive ? label : undefined}
               data-state="open"

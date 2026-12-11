@@ -125,6 +125,31 @@ export {
   type ScrollFadeY,
 } from "./lib/scroll-fade";
 export {
+  FROST_PRESET_OPACITY,
+  getFrostConfig,
+  initFrost,
+  resetFrostController,
+  setFrostExperimental,
+  setFrostOpacity,
+  setFrostPreset,
+  setFrostTier,
+  setMotionTempo,
+  subscribeFrostConfig,
+  useFrostConfig,
+  useFrostSurface,
+  type FrostConfigSnapshot,
+  type FrostExperimentalFlags,
+  type FrostInitOptions,
+  type FrostPreset,
+  type FrostSurfaceOptions,
+  type FrostTierPreference,
+  type FrostVariant,
+  type MotionTempo,
+  type PopupMotionKind,
+  type ResolvedFrostTier,
+  type UseFrostSurfaceOptions,
+} from "./lib/frost";
+export {
   initTheme,
   resolveTheme,
   toggleTheme,
@@ -207,6 +232,16 @@ export { default as MultiSelect } from "./components/MultiSelect.vue";
 export { default as Paginator } from "./components/Paginator.vue";
 export { default as ProgressSpinner } from "./components/ProgressSpinner.vue";
 export { default as RadioButton } from "./components/RadioButton.vue";
+export {
+  default as Reveal,
+  type RevealAxis,
+  type RevealProps,
+} from "./components/Reveal.vue";
 export { default as SelectButton } from "./components/SelectButton.vue";
 export { default as Skeleton } from "./components/Skeleton.vue";
 export { default as Slider } from "./components/Slider.vue";
+export {
+  default as Swap,
+  type SwapMode,
+  type SwapProps,
+} from "./components/Swap.vue";

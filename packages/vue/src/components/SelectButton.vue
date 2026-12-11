@@ -7,6 +7,7 @@ import type {
   SelectButtonProps,
   SelectButtonSize,
 } from "./select-button.js";
+import { vRailIndicator } from "../lib/motion.js";
 
 export type {
   SelectButtonChangeEvent,
@@ -143,6 +144,13 @@ const rootClass = computed(() => [
   attrs.class,
 ]);
 
+const railIndicatorOpts = computed(() => ({
+  mode: "pill" as const,
+  activeSelector:
+    '.mw-select-button__item--active, .mw-select-button__item[data-state="checked"]',
+  disabled: props.multiple,
+}));
+
 const rootAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs;
   return rest;
@@ -229,6 +237,7 @@ function onOptionKeydown(index: number, event: KeyboardEvent) {
 <template>
   <div
     ref="groupEl"
+    v-rail-indicator="railIndicatorOpts"
     v-bind="rootAttrs"
     role="group"
     :class="rootClass"

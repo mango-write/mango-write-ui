@@ -27,6 +27,7 @@ import { ChevronDown, Globe, Menu, Moon, Sun, X } from "lucide-vue-next";
 
 import AppLogo from "../AppLogo.vue";
 import { useThemePreference } from "../../lib/theme";
+import { vFrostSurface } from "../../lib/frost.js";
 
 defineOptions({ name: "MwSiteHeader", inheritAttrs: false });
 
@@ -262,6 +263,7 @@ onUnmounted(() => {
   <div v-if="menuOpen" class="mw-site-header__scrim" @click="closeDrawer()" />
   <header
     ref="headerEl"
+    v-frost-surface="{ variant: 'regular', choices: false }"
     v-bind="$attrs"
     class="mw-site-header mw-frost"
     :class="{ scrolled, 'is-drawer-open': menuOpen }"

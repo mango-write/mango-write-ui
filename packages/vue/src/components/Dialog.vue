@@ -24,6 +24,7 @@ import {
 import { ArrowLeft, Maximize2, Minimize2, X } from "lucide-vue-next";
 import { uiMessages } from "../locale/index.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
+import { vFrostSurface } from "../lib/frost.js";
 import { vScrollFade } from "../lib/scroll-fade";
 import { vTooltip } from "../lib/tooltip";
 import type { DialogEmits, DialogProps, DialogSize } from "./dialog-defs.js";
@@ -263,6 +264,7 @@ onBeforeUnmount(() => {
         @click="onOverlayClick"
       />
       <DialogContent
+        v-frost-surface="{ variant: 'thick', disabled: maximized, motion: 'rise', open: isOpen }"
         v-bind="dialogAttrs"
         :class="dialogClass"
         :style="dialogStyle"

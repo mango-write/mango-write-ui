@@ -1,6 +1,7 @@
 .mw-checkbox {
   --_cb-size: var(--icon-md);
   --_cb-icon: var(--icon-xs);
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -49,4 +50,15 @@
 .mw-checkbox__icon {
   width: var(--_cb-icon);
   height: var(--_cb-icon);
+}
+
+/* WebGL2 玻璃帽就绪后由画布绘制凹槽、弹簧填色与描边对勾；DOM 保留焦点环与点击区域 */
+.mw-checkbox[data-mw-lens-ready],
+.mw-checkbox[data-mw-lens-ready]:hover {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.mw-checkbox[data-mw-lens-ready] .mw-checkbox__indicator {
+  opacity: 0;
 }

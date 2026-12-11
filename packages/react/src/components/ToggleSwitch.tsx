@@ -7,6 +7,7 @@ import {
 } from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
+import { useMergedElementRef, useSwitchMotion } from "../lib/motion";
 
 export interface ToggleSwitchProps
   extends Omit<
@@ -64,6 +65,7 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
     const isControlled = controlledBool !== undefined;
     const [uncontrolledChecked, setUncontrolledChecked] = useState<boolean>(defaultChecked);
     const currentChecked = isControlled ? controlledBool : uncontrolledChecked;
+    const { node: switchNode, setRef: setSwitchRef } = useMergedElementRef<HTMLButtonElement>(ref);
 
     const rootClass = [
       "mw-toggle-switch",
@@ -83,6 +85,11 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
       onValueChange?.(nextChecked);
       onChange?.(nextChecked);
     }
+
+    useSwitchMotion(switchNode, currentChecked, {
+      disabled: resolvedDisabled || resolvedReadOnly,
+      onToggle: handleCheckedChange,
+    });
 
     function handleClickCapture(event: MouseEvent<HTMLButtonElement>) {
       onClickCapture?.(event);
@@ -106,7 +113,7 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
     return (
       <SwitchPrimitive.Root
         {...restAttrs}
-        ref={ref}
+        ref={setSwitchRef}
         id={resolvedId}
         name={name}
         value={typeof value === "string" ? value : undefined}

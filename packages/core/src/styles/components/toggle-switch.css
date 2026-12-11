@@ -1,8 +1,9 @@
 .mw-toggle-switch {
-  --_ts-w: calc(var(--size-md-h) + var(--space-1-5));
-  --_ts-h: calc(var(--icon-md) + var(--space-1));
-  --_ts-thumb: var(--icon-sm);
-  --_ts-shift: calc(var(--_ts-w) - 2 * var(--border-width) - 2 * var(--space-0-5) - var(--_ts-thumb));
+  --_ts-w: calc(var(--space-12) + var(--space-1));
+  --_ts-h: var(--space-6);
+  --_ts-thumb-w: calc(var(--space-8) - var(--space-0-5));
+  --_ts-thumb-h: var(--icon-xl);
+  --_ts-shift: calc(var(--_ts-w) - 2 * var(--border-width) - 2 * var(--space-0-5) - var(--_ts-thumb-w));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -14,6 +15,7 @@
   background-image: none;
   border: var(--border-width) solid var(--border-strong);
   cursor: pointer;
+  touch-action: pan-y;
   flex-shrink: 0;
   transition:
     background-color var(--duration-fast) var(--ease-standard),
@@ -39,8 +41,8 @@
 
 .mw-toggle-switch__thumb {
   display: block;
-  width: var(--_ts-thumb);
-  height: var(--_ts-thumb);
+  width: var(--_ts-thumb-w);
+  height: var(--_ts-thumb-h);
   border-radius: var(--radius-full);
   /* 旋钮恒为「纸」粒，开合语义由轨道色表达。 */
   background-color: var(--control-knob); /* opaque-ok: physical switch thumb */
@@ -51,6 +53,21 @@
 
 .mw-toggle-switch[data-state="checked"] .mw-toggle-switch__thumb {
   transform: translateX(var(--_ts-shift));
+}
+
+.mw-toggle-switch[data-mw-switch-motion="1"] .mw-toggle-switch__thumb {
+  transition: none;
+}
+
+/* WebGL2 微透镜就绪后由画布接管轨道与液态折射胶囊，DOM 保留无障碍焦点框与点击区域 */
+.mw-toggle-switch[data-mw-lens-ready],
+.mw-toggle-switch[data-mw-lens-ready]:hover {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.mw-toggle-switch[data-mw-lens-ready] .mw-toggle-switch__thumb {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

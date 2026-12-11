@@ -10,6 +10,7 @@ import {
 } from "react";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type { RadioButtonProps } from "./radio-button";
+import { useCapLens } from "../lib/motion";
 
 export type {
   RadioButtonChangeEvent,
@@ -76,6 +77,7 @@ export const RadioButton = forwardRef<HTMLInputElement, RadioButtonProps>(functi
   } = props;
 
   const fieldContext = useFormFieldContext();
+  const [rootNode, setRootNode] = useState<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastHandledEventRef = useRef<Event | null>(null);
   const [uncontrolledChecked, setUncontrolledChecked] = useState<boolean>(defaultChecked);
@@ -104,6 +106,13 @@ export const RadioButton = forwardRef<HTMLInputElement, RadioButtonProps>(functi
           : isControlled
             ? false
             : uncontrolledChecked;
+
+  useCapLens(
+    rootNode,
+    "radio",
+    isChecked ? "checked" : "unchecked",
+    resolvedDisabled || resolvedReadOnly,
+  );
 
   const resolvedSize: "sm" | "md" | "lg" =
     size === "small" || size === "sm"
@@ -191,6 +200,7 @@ export const RadioButton = forwardRef<HTMLInputElement, RadioButtonProps>(functi
 
   return (
     <div
+      ref={setRootNode}
       className={rootClass}
       style={style}
       data-state={isChecked ? "checked" : "unchecked"}

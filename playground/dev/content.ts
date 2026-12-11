@@ -32,8 +32,8 @@ export const installSteps: ContentStep[] = [
       en: "The library ships from GitHub subdirectories; install @mango-write/ui-core and @mango-write/ui-vue alongside Vue 3, vue-i18n, and Lucide icons.",
     },
     lang: "sh",
-    code: `pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/core"
-pnpm add "@mango-write/ui-vue@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/vue"
+    code: `pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/core"
+pnpm add "@mango-write/ui-vue@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/vue"
 pnpm add vue vue-i18n lucide-vue-next
 pnpm add -D @vitejs/plugin-vue`,
   },
@@ -115,8 +115,8 @@ export const reactInstallSteps: ContentStep[] = [
       en: "The library ships from GitHub subdirectories; install @mango-write/ui-core and @mango-write/ui-react alongside React and Lucide icons.",
     },
     lang: "sh",
-    code: `pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/core"
-pnpm add "@mango-write/ui-react@git+https://github.com/mango-write/mango-write-ui.git#v0.2.0&path:packages/react"
+    code: `pnpm add "@mango-write/ui-core@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/core"
+pnpm add "@mango-write/ui-react@git+https://github.com/mango-write/mango-write-ui.git#v0.3.0&path:packages/react"
 pnpm add react react-dom lucide-react
 pnpm add -D @vitejs/plugin-react`,
   },

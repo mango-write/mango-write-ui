@@ -23,6 +23,7 @@ import {
   isRectOutsideViewport,
   type HoverCardPlacement,
 } from "../lib/hover-card";
+import { vFrostSurface } from "../lib/frost.js";
 
 const props = withDefaults(
   defineProps<{
@@ -290,6 +291,7 @@ function cancelHide() {
         v-if="open"
         :id="panelId"
         ref="panelRef"
+        v-frost-surface="{ variant: 'regular', motion: 'morph', open, side }"
         :role="interactive ? 'dialog' : 'tooltip'"
         :aria-label="interactive ? label : undefined"
         class="mw-hovercard__panel mw-hovercard__panel--card"

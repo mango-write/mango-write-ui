@@ -43,8 +43,8 @@ export const usage: UsageEntry = {
         ariaLabel: "引用工具面板",
       },
       {
-        trigger: ({ toggle }: { toggle: () => void }) =>
-          h(Button, { size: "sm", severity: "secondary", label: "引用工具", onClick: toggle }),
+        trigger: () =>
+          h(Button, { size: "sm", severity: "secondary", label: "引用工具" }),
         default: () =>
           h("div", { style: "display:grid;gap:var(--space-2);padding:var(--space-2);width:220px" }, [
             h("strong", { style: "font-size:var(--type-caption-size)" }, "插入引用"),
@@ -61,7 +61,7 @@ export const usage: UsageEntry = {
     return sfc({
       ui: ["Button", "Popover"],
       vue: [],
-      template: `<Popover${attrs.length ? ` ${attrs.join(" ")}` : ""} aria-label="引用工具面板">\n  <template #trigger="{ toggle }">\n    <Button size="sm" severity="secondary" label="引用工具" @click="toggle" />\n  </template>\n  <div style="display: grid; gap: var(--space-2); padding: var(--space-2); width: 220px">\n    <strong style="font-size: var(--type-caption-size)">插入引用</strong>\n    <p style="margin: 0; color: var(--text-secondary); font-size: var(--type-body-sm-size)">\n      从题录库选择条目，锚点随正文移动。\n    </p>\n  </div>\n</Popover>`,
+      template: `<Popover${attrs.length ? ` ${attrs.join(" ")}` : ""} aria-label="引用工具面板">\n  <template #trigger>\n    <Button size="sm" severity="secondary" label="引用工具" />\n  </template>\n  <div style="display: grid; gap: var(--space-2); padding: var(--space-2); width: 220px">\n    <strong style="font-size: var(--type-caption-size)">插入引用</strong>\n    <p style="margin: 0; color: var(--text-secondary); font-size: var(--type-body-sm-size)">\n      从题录库选择条目，锚点随正文移动。\n    </p>\n  </div>\n</Popover>`,
     });
   },
 };

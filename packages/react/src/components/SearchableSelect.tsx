@@ -19,6 +19,7 @@ import {
 import { createPortal } from "react-dom";
 import { isSameValue } from "@mango-write/ui-core/headless/option-accessor";
 import { useScrollFade } from "../lib/scroll-fade";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { useComboPanel } from "../lib/useComboPanel";
 import { useUiLocale } from "../locale";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
@@ -155,6 +156,10 @@ const SearchableSelectBase = forwardRef<
         setActiveIndex(-1);
       },
     },
+  );
+  const overlayFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+    { variant: "regular", motion: "grow", open },
+    panelRef,
   );
 
   const generatedId = useId();
@@ -450,7 +455,7 @@ const SearchableSelectBase = forwardRef<
       typeof document !== "undefined" &&
       createPortal(
           <div
-            ref={panelRef}
+            ref={overlayFrostRef}
             className="mw-ss-overlay mw-frost mw-scroll-scope"
             style={panelStyle}
           >

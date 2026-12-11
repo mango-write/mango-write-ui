@@ -21,6 +21,7 @@ import {
 import { createPortal } from "react-dom";
 import { pad2, startOfDayTime } from "@mango-write/ui-core/headless/calendar-grid";
 import { useComboPanel } from "../lib/useComboPanel";
+import { useFrostSurfaceRef } from "../lib/frost";
 import { uiMessages, useUiLocale, type UiLocaleSource } from "../locale";
 import Calendar, { type CalendarHandle } from "./Calendar";
 import type {
@@ -390,6 +391,10 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         onHideRef.current?.();
       },
     });
+    const dateFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+      { variant: "regular", motion: "grow", open },
+      panelEl,
+    );
 
     const closePanel = useCallback(() => {
       if (!open) return;
@@ -776,8 +781,8 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         createPortal(
             <div
               id={panelId}
-              ref={panelEl}
-              className="mw-date-picker__panel mw-frost mw-glass"
+              ref={dateFrostRef}
+              className="mw-date-picker__panel mw-frost"
               style={panelStyle}
               role="dialog"
               aria-label={effectiveAriaLabel || copy.calendar.chooseDate}

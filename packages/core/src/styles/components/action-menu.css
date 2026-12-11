@@ -131,7 +131,7 @@
   background: var(--danger-subtle);
 }
 
-.mw-action-menu-enter-active {
+.mw-action-menu-enter-active:not([data-mw-motion]) {
   transition:
     opacity var(--duration-base) var(--ease-enter),
     transform var(--duration-base) var(--ease-enter);
@@ -141,7 +141,7 @@
   transition: opacity var(--duration-instant) var(--ease-exit);
 }
 
-.mw-action-menu-enter-from {
+.mw-action-menu-enter-from:not([data-mw-motion]) {
   opacity: 0;
   transform: translateY(calc(var(--motion-enter-offset) * -1)) scale(var(--motion-enter-scale));
 }
