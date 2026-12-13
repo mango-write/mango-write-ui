@@ -2,6 +2,15 @@
 
 参照 Keep a Changelog 组织;版本号以 `package.json` 为准。组件库当前处于 0.x,接口在 1.0 前可能有小幅调整。
 
+## 0.3.1
+
+### 修复
+
+- **SelectButton 全程液态玻璃与切换稳定性**：静止态与切换态统一由 WebGL2 液态玻璃胶囊承接（支持 iOS 26 对角弧面高光、落位微光、按住/拖拽萌发透镜 `bud` 与深色主题 `--mw-select-button-thumb` 适配）；修复 `border-box` 偏移与负过冲导致的切换下沉弹跳，并保持透镜位于原生 DOM 文字下方彻底消除动画结尾文字粗细跳动。
+- **Slider 全模式液态玻璃与双端层级修复**：`attachSliderLens` 扩展支持单柄/双端（`range`）及水平/纵向（`vertical`）全四种模式，固定双端左柄画布层级在轨道之上避免被进度条遮挡；同步补齐 Vue `Slider` 指针拖动步长吸附（`snapToStep`）与 React 端行为一致。
+- **ToggleSwitch / Checkbox / RadioButton 精度与校验态修复**：扣减 `clientLeft`/`clientTop` 消除 `1px` 边框控件画布偏心；修复 `liquid` 档下未选中态 `data-invalid` 红框丢失；收束 `computePressedLens` 负过冲并优化静止态珠光质感与未选边框清晰度；`liquid` 档就绪时跳过隐藏 DOM 手柄的冗余 `rAF` 弹簧循环。
+- **HoverCard、SiteHeader 下拉与 TabList 纵向对齐**：对齐 Vue / React 两端 `HoverCard` 为厚霜配置（`mw-frost mw-frost--thick` + `variant: "thick"`）；`SiteHeader` 桌面下拉面板升级为厚霜材质；`TabList` 纵向指示条扣除 `inset-block` 与 CSS 降级态保持高度一致。
+
 ## 0.3.0
 
 ### 新增
