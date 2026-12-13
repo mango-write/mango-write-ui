@@ -164,7 +164,10 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
 
   useSliderMotion(rootNode, {
     fraction: endPercent / 100,
-    enabled: !range && orientation === "horizontal",
+    startFraction: startPercent / 100,
+    range,
+    orientation,
+    enabled: true,
     ticks: tickPositions,
   });
 

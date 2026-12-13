@@ -44,6 +44,7 @@ function drawPillTrack(
     y: number;
     length: number;
     height: number;
+    fillStart?: number;
     fillEnd: number;
     track: string;
     accent: string;
@@ -56,11 +57,48 @@ function drawPillTrack(
   ctx.fill();
 
   const alpha = o.fillOpacity ?? 1;
-  if (fillEnd <= x || alpha <= 0.004) return;
-  const end = Math.min(x + length, Math.max(x + height, fillEnd));
+  const start = clamp(o.fillStart ?? x, x, x + length);
+  if (fillEnd <= start || alpha <= 0.004) return;
+  const span = Math.max(fillEnd - start, height);
+  const clampedStart = Math.min(start, x + length - span);
+  const clampedEnd = Math.min(x + length, clampedStart + span);
   ctx.save();
   ctx.globalAlpha = clamp(alpha, 0, 1);
-  drawRoundRect(ctx, x, y - height / 2, end - x, height, height / 2);
+  drawRoundRect(ctx, clampedStart, y - height / 2, clampedEnd - clampedStart, height, height / 2);
+  ctx.fillStyle = o.accent;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawVerticalPillTrack(
+  ctx: CanvasRenderingContext2D,
+  o: {
+    x: number;
+    y: number;
+    width: number;
+    length: number;
+    fillTop: number;
+    fillBottom: number;
+    track: string;
+    accent: string;
+    fillOpacity?: number;
+  },
+) {
+  const { x, y, width, length, fillTop, fillBottom } = o;
+  drawRoundRect(ctx, x - width / 2, y, width, length, width / 2);
+  ctx.fillStyle = o.track;
+  ctx.fill();
+
+  const alpha = o.fillOpacity ?? 1;
+  const top = clamp(fillTop, y, y + length);
+  const bottom = clamp(fillBottom, y, y + length);
+  if (bottom <= top || alpha <= 0.004) return;
+  const span = Math.max(bottom - top, width);
+  const clampedTop = Math.min(top, y + length - span);
+  const clampedBottom = Math.min(y + length, clampedTop + span);
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  drawRoundRect(ctx, x - width / 2, clampedTop, width, clampedBottom - clampedTop, width / 2);
   ctx.fillStyle = o.accent;
   ctx.fill();
   ctx.restore();
@@ -122,14 +160,19 @@ export function attachSwitchLens(
     rootEl,
     () => {
       const { w, h, unit } = measure();
+      const padX = Math.ceil(SW_MARGIN.x * unit);
+      const padTop = Math.ceil(SW_MARGIN.top * unit);
+      const padBottom = Math.ceil(SW_MARGIN.bottom * unit);
+      const marginXU = padX / Math.max(unit, 0.01);
+      const marginTopU = padTop / Math.max(unit, 0.01);
       const trackLenU = w / Math.max(unit, 0.01);
       const travelU = Math.max(trackLenU - SW_KNOB.w - SW_PAD * 2, 1);
       return {
-        width: w + SW_MARGIN.x * 2 * unit,
-        height: h + (SW_MARGIN.top + SW_MARGIN.bottom) * unit,
+        width: w + padX * 2,
+        height: h + padTop + padBottom,
         unit,
-        offsetX: -SW_MARGIN.x * unit,
-        offsetY: -SW_MARGIN.top * unit,
+        offsetX: -padX - rootEl.clientLeft,
+        offsetY: -padTop - rootEl.clientTop,
         cursorLight: true,
         step(dt, reduced) {
           const target = dragPos ?? (checked ? 1 : 0);
@@ -145,37 +188,56 @@ export function attachSwitchLens(
             dragPos !== null
               ? stepSpring(pos, target, { omega: 40, zeta: 1 }, dt)
               : stepSpring(pos, target, { omega: 15, zeta: 1 - SW_KNOB_BOUNCE }, dt);
-          const b = stepSpring(press, pressed || travelling ? 1 : 0, MOTION_SPRINGS.press, dt);
+          const pressTarget = pressed || travelling ? 1 : 0;
+          const pressCfg = pressTarget > 0 ? MOTION_SPRINGS.press : { omega: 18, zeta: 0.86 };
+          const b = stepSpring(press, pressTarget, pressCfg, dt);
           return a || b;
         },
         draw(bg, _fg, tokens) {
+          const fillAlpha = clamp(pos.x, 0, 1);
           drawPillTrack(bg, {
-            x: SW_MARGIN.x * unit,
-            y: (SW_MARGIN.top + SW_TRACK.h / 2) * unit,
+            x: padX,
+            y: padTop + h / 2,
             length: w,
             height: h,
-            fillEnd: SW_MARGIN.x * unit + w,
+            fillEnd: padX + w,
             track: tokens.trackCss,
             accent: tokens.accentCss,
-            fillOpacity: clamp(pos.x, 0, 1),
+            fillOpacity: fillAlpha,
           });
+          if (tokens.invalid && fillAlpha < 0.99) {
+            bg.save();
+            bg.globalAlpha = 1 - fillAlpha;
+            drawRoundRect(bg, padX + 0.5, padTop + 0.5, w - 1, h - 1, Math.max(0, h / 2 - 0.5));
+            bg.lineWidth = 1.25;
+            bg.strokeStyle = tokens.accentCss;
+            bg.stroke();
+            bg.restore();
+          }
           const k = (SW_KNOB.h * SW_LENS_SCALE) / 120;
           const optics = {
             ...scaleLensOptics(SLIDER_LENS_OPTICS, k),
             refraction: SW_REFRACTION,
             cornerRadius: 999,
           };
+          const pc = clamp(press.x, 0, 1);
           const lens = computePressedLens(
             press.x,
             SW_KNOB,
             { w: SW_KNOB.w * SW_LENS_SCALE, h: SW_KNOB.h * SW_LENS_SCALE },
-            1,
+            0.9,
             optics,
           );
           return {
             ...lens,
-            x: SW_MARGIN.x + SW_PAD + SW_KNOB.w / 2 + pos.x * travelU,
-            y: SW_MARGIN.top + SW_TRACK.h / 2,
+            shadowOpacity: optics.shadowOpacity * lerp(0.72, 1, pc),
+            topBase: 0,
+            bezelShine: lerp(tokens.dark ? 0.34 : 0.44, 0.56, pc),
+            rimBorderAlpha: tokens.dark ? 0.28 : 0.36,
+            rimBorderRgb: [1, 1, 1],
+            rimBorderWidth: 0.75,
+            x: marginXU + SW_PAD + SW_KNOB.w / 2 + pos.x * travelU,
+            y: marginTopU + SW_TRACK.h / 2,
             stretchX: 1,
             stretchY: 1,
             shiftX: 0,
@@ -334,6 +396,7 @@ export function attachSwitchLens(
     setChecked: (next) => {
       if (next === checked) return;
       checked = next;
+      canvasHandle.pulseLight();
       canvasHandle.invalidate();
     },
     setDisabled: (next) => {
@@ -356,16 +419,22 @@ export function attachSwitchLens(
   };
 }
 
-/* ── 2. Slider 微透镜 + 速度挤压拉伸（水平单手柄） ─────────────────────────────── */
+/* ── 2. Slider 微透镜 + 速度挤压拉伸（水平/纵向 · 单/双手柄） ──────────────────── */
 
 const SL_TRACK = 32;
 const SL_REST = { w: 120, h: 64 };
 const SL_HELD = { w: 204, h: 104 };
+const SL_V_REST = { w: 72, h: 112 };
+const SL_V_HELD = { w: 108, h: 168 };
 const SL_PRESS_LEAD = 16;
 const SL_MARGIN = { x: 56, top: 56, bottom: 132 };
+const SL_MARGIN_V = { x: 88, top: 56, bottom: 96 };
+
+export type SliderLensOrientation = "horizontal" | "vertical";
 
 export interface SliderLensHandle {
-  setFraction: (fraction: number) => void;
+  setFraction: (fraction: number, startFraction?: number) => void;
+  setMode: (mode: { range?: boolean; orientation?: SliderLensOrientation }) => void;
   setEnabled: (enabled: boolean) => void;
   setTicks: (ticks: readonly number[]) => void;
   destroy: () => void;
@@ -373,6 +442,9 @@ export interface SliderLensHandle {
 
 export interface SliderLensOptions {
   initialFraction: number;
+  initialStartFraction?: number;
+  range?: boolean;
+  orientation?: SliderLensOrientation;
   enabled: boolean;
   ticks?: readonly number[];
 }
@@ -381,14 +453,24 @@ export function attachSliderLens(
   rootEl: HTMLElement,
   options: SliderLensOptions,
 ): SliderLensHandle {
-  let fraction = clamp(options.initialFraction, 0, 1);
+  let endFraction = clamp(options.initialFraction, 0, 1);
+  let startFraction = clamp(options.initialStartFraction ?? 0, 0, 1);
+  let isRange = Boolean(options.range);
+  let orientation: SliderLensOrientation = options.orientation ?? "horizontal";
   let enabled = options.enabled;
   let ticks: readonly number[] = options.ticks ?? [];
-  const valSpring: Spring = { x: fraction, v: 0 };
-  const pressSpring: Spring = { x: 0, v: 0 };
-  let stretch = 0;
-  let pressed = false;
-  let canvasHandle: LensViewHandle | null = null;
+
+  const endVal: Spring = { x: endFraction, v: 0 };
+  const endPress: Spring = { x: 0, v: 0 };
+  let endStretch = 0;
+
+  const startVal: Spring = { x: startFraction, v: 0 };
+  const startPress: Spring = { x: 0, v: 0 };
+  let startStretch = 0;
+
+  let pressedHandle: 0 | 1 | null = null;
+  let endCanvas: LensViewHandle | null = null;
+  let startCanvas: LensViewHandle | null = null;
 
   const isDomVisualHidden = () => {
     const view = rootEl.ownerDocument.defaultView;
@@ -403,113 +485,277 @@ export function attachSliderLens(
     return false;
   };
 
-  const trackHeightPx = () => {
+  const measureLayout = () => {
     const trackEl = rootEl.querySelector<HTMLElement>(".mw-slider__track");
-    return Math.max(trackEl?.offsetHeight || 8, 6);
+    const vertical = orientation === "vertical";
+    const areaW = Math.max(rootEl.offsetWidth || (vertical ? 32 : 160), 24);
+    const areaH = Math.max(rootEl.offsetHeight || (vertical ? 168 : 32), 24);
+    const thickness = Math.max((vertical ? trackEl?.offsetWidth : trackEl?.offsetHeight) || 8, 6);
+    const unit = thickness / SL_TRACK;
+    if (vertical) {
+      const padX = Math.ceil(SL_MARGIN_V.x * unit);
+      const padTop = Math.ceil(SL_MARGIN_V.top * unit);
+      const padBottom = Math.ceil(SL_MARGIN_V.bottom * unit);
+      return {
+        vertical: true as const,
+        areaW,
+        areaH,
+        thickness,
+        unit,
+        padX,
+        padTop,
+        padBottom,
+        width: padX * 2,
+        height: areaH + padTop + padBottom,
+        offsetX: Math.round(areaW / 2) - padX - rootEl.clientLeft,
+        offsetY: -padTop - rootEl.clientTop,
+        lengthU: Math.max(areaH / unit, 1),
+      };
+    }
+    const padX = Math.ceil(SL_MARGIN.x * unit);
+    const padTop = Math.ceil(SL_MARGIN.top * unit);
+    const padBottom = Math.ceil(SL_MARGIN.bottom * unit);
+    return {
+      vertical: false as const,
+      areaW,
+      areaH,
+      thickness,
+      unit,
+      padX,
+      padTop,
+      padBottom,
+      width: areaW + padX * 2,
+      height: padTop + padBottom,
+      offsetX: -padX - rootEl.clientLeft,
+      offsetY: Math.round(areaH / 2) - padTop - rootEl.clientTop,
+      lengthU: Math.max(areaW / unit, 1),
+    };
+  };
+
+  const drawTrackAndTicks = (
+    bg: CanvasRenderingContext2D,
+    layout: ReturnType<typeof measureLayout>,
+    tokens: ResolvedLensTokens,
+  ) => {
+    const dotR = Math.max(1.5, layout.thickness * 0.2);
+    if (layout.vertical) {
+      const tx = layout.padX;
+      const ty = layout.padTop;
+      drawVerticalPillTrack(bg, {
+        x: tx,
+        y: ty,
+        width: layout.thickness,
+        length: layout.areaH,
+        fillTop: ty + (1 - endVal.x) * layout.areaH,
+        fillBottom: ty + (1 - (isRange ? startVal.x : 0)) * layout.areaH,
+        track: tokens.sliderTrackCss,
+        accent: tokens.accentCss,
+      });
+      if (ticks.length > 0) {
+        bg.save();
+        bg.fillStyle = tokens.borderCss;
+        for (const pct of ticks) {
+          bg.beginPath();
+          bg.arc(tx, ty + (1 - pct / 100) * layout.areaH, dotR, 0, Math.PI * 2);
+          bg.fill();
+        }
+        bg.restore();
+      }
+      return;
+    }
+
+    const tx = layout.padX;
+    const ty = layout.padTop;
+    drawPillTrack(bg, {
+      x: tx,
+      y: ty,
+      length: layout.areaW,
+      height: layout.thickness,
+      fillStart: tx + (isRange ? startVal.x * layout.areaW : 0),
+      fillEnd: tx + endVal.x * layout.areaW,
+      track: tokens.sliderTrackCss,
+      accent: tokens.accentCss,
+    });
+    if (ticks.length > 0) {
+      bg.save();
+      bg.fillStyle = tokens.borderCss;
+      for (const pct of ticks) {
+        bg.beginPath();
+        bg.arc(tx + (pct / 100) * layout.areaW, ty, dotR, 0, Math.PI * 2);
+        bg.fill();
+      }
+      bg.restore();
+    }
+  };
+
+  const buildHandleLens = (
+    which: 0 | 1,
+    layout: ReturnType<typeof measureLayout>,
+    tokens: ResolvedLensTokens,
+  ) => {
+    const valSpring = which === 0 ? startVal : endVal;
+    const pressSpring = which === 0 ? startPress : endPress;
+    const stretch = which === 0 ? startStretch : endStretch;
+    const marginXU = layout.padX / Math.max(layout.unit, 0.01);
+    const marginTopU = layout.padTop / Math.max(layout.unit, 0.01);
+    const pc = clamp(pressSpring.x, 0, 1);
+
+    if (layout.vertical) {
+      const scale = SL_V_HELD.w / 120;
+      const optics = scaleLensOptics(SLIDER_LENS_OPTICS, scale);
+      const lens = computePressedLens(pressSpring.x, SL_V_REST, SL_V_HELD, 0.9, optics);
+      const inset = lens.hy * (1 - 0.44 * pc);
+      const cy = clamp(
+        (1 - valSpring.x) * layout.lengthU,
+        inset,
+        Math.max(inset, layout.lengthU - inset),
+      );
+      return {
+        ...lens,
+        shadowOpacity: optics.shadowOpacity * lerp(0.74, 1, pc),
+        topBase: 0,
+        bezelShine: lerp(tokens.dark ? 0.34 : 0.44, 0.56, pc),
+        rimBorderAlpha: tokens.dark ? 0.28 : 0.36,
+        rimBorderRgb: [1, 1, 1] as [number, number, number],
+        rimBorderWidth: 0.75,
+        fgAlpha: which === 0 ? 0 : undefined,
+        x: marginXU,
+        y: marginTopU + cy,
+        stretchX: 1 - Math.abs(stretch) * 0.45,
+        stretchY: 1 + Math.abs(stretch),
+        shiftX: 0,
+        shiftY: stretch * 60,
+      };
+    }
+
+    const scale = SL_HELD.h / 120;
+    const optics = scaleLensOptics(SLIDER_LENS_OPTICS, scale);
+    const lens = computePressedLens(pressSpring.x, SL_REST, SL_HELD, 0.9, optics);
+    const inset = lens.hx * (1 - 0.44 * pc);
+    const lead = isRange ? 0 : SL_PRESS_LEAD * scale * pc;
+    const cx = clamp(
+      valSpring.x * layout.lengthU - lead,
+      inset,
+      Math.max(inset, layout.lengthU - inset),
+    );
+    return {
+      ...lens,
+      shadowOpacity: optics.shadowOpacity * lerp(0.74, 1, pc),
+      topBase: 0,
+      bezelShine: lerp(tokens.dark ? 0.34 : 0.44, 0.56, pc),
+      rimBorderAlpha: tokens.dark ? 0.28 : 0.36,
+      rimBorderRgb: [1, 1, 1] as [number, number, number],
+      rimBorderWidth: 0.75,
+      fgAlpha: which === 0 ? 0 : undefined,
+      x: marginXU + cx,
+      y: marginTopU,
+      stretchX: 1 + Math.abs(stretch),
+      stretchY: 1 - Math.abs(stretch) * 0.45,
+      shiftX: stretch * -60,
+      shiftY: 0,
+    };
+  };
+
+  const unmountStartCanvas = () => {
+    startCanvas?.destroy();
+    startCanvas = null;
+  };
+
+  const mountStartCanvas = () => {
+    if (startCanvas || !enabled || !isRange || isDomVisualHidden()) return;
+    startCanvas = bindLensCanvas(
+      rootEl,
+      () => {
+        const layout = measureLayout();
+        return {
+          width: layout.width,
+          height: layout.height,
+          unit: layout.unit,
+          offsetX: layout.offsetX,
+          offsetY: layout.offsetY,
+          // 左端透镜只输出自身 SDF（lensOnly），必须始终位于承载轨道的 endCanvas 之上
+          zIndex: 3,
+          fgUnderLens: 2,
+          cursorLight: true,
+          step(dt, reduced) {
+            const pressTarget = pressedHandle === 0 ? 1 : 0;
+            if (reduced) {
+              startVal.x = startFraction;
+              startVal.v = 0;
+              startPress.x = pressTarget;
+              startPress.v = 0;
+              startStretch = 0;
+              return false;
+            }
+            const moving = stepSpring(startVal, startFraction, { omega: 30, zeta: 1 }, dt);
+            const speed = startVal.v * layout.lengthU;
+            startStretch = stepSliderStretch(startStretch, speed, dt, 3);
+            const pressCfg = pressTarget > 0 ? MOTION_SPRINGS.press : { omega: 18, zeta: 0.86 };
+            const pressing = stepSpring(startPress, pressTarget, pressCfg, dt);
+            if (moving) endCanvas?.invalidate();
+            return moving || pressing || Math.abs(startStretch) > 1e-4;
+          },
+          draw(bg, _fg, tokens) {
+            drawTrackAndTicks(bg, layout, tokens);
+            return buildHandleLens(0, layout, tokens);
+          },
+        };
+      },
+      { manageReady: false },
+    );
   };
 
   const mountCanvas = () => {
-    if (canvasHandle || !enabled || isDomVisualHidden()) return;
-    canvasHandle = bindLensCanvas(rootEl, () => {
-      const areaW = Math.max(rootEl.offsetWidth || 160, 24);
-      const areaH = Math.max(rootEl.offsetHeight || 32, 24);
-      const th = trackHeightPx();
-      const unit = th / SL_TRACK;
-      const lengthU = Math.max(areaW / unit, 1);
-      const scale = SL_HELD.h / 120;
-      const optics = scaleLensOptics(SLIDER_LENS_OPTICS, scale);
-
-      return {
-        width: areaW + SL_MARGIN.x * 2 * unit,
-        height: (SL_MARGIN.top + SL_MARGIN.bottom) * unit,
-        unit,
-        offsetX: -SL_MARGIN.x * unit,
-        offsetY: areaH / 2 - SL_MARGIN.top * unit,
-        cursorLight: true,
-        step(dt, reduced) {
-          const pressTarget = pressed ? 1 : 0;
-          if (reduced) {
-            valSpring.x = fraction;
-            valSpring.v = 0;
-            pressSpring.x = pressTarget;
-            pressSpring.v = 0;
-            stretch = 0;
-            return false;
-          }
-          const moving = stepSpring(valSpring, fraction, { omega: 30, zeta: 1 }, dt);
-          const speed = valSpring.v * lengthU;
-          stretch = stepSliderStretch(stretch, speed, dt, 3);
-          const pressing = stepSpring(pressSpring, pressTarget, MOTION_SPRINGS.press, dt);
-          return moving || pressing || Math.abs(stretch) > 1e-4;
-        },
-        draw(bg, _fg, tokens) {
-          const tx = SL_MARGIN.x * unit;
-          const ty = SL_MARGIN.top * unit;
-          drawPillTrack(bg, {
-            x: tx,
-            y: ty,
-            length: areaW,
-            height: th,
-            fillEnd: tx + valSpring.x * areaW,
-            track: tokens.sliderTrackCss,
-            accent: tokens.accentCss,
-          });
-          if (ticks.length > 0) {
-            bg.save();
-            bg.fillStyle = tokens.borderCss;
-            const dotR = Math.max(1.5, th * 0.2);
-            for (const pct of ticks) {
-              bg.beginPath();
-              bg.arc(tx + (pct / 100) * areaW, ty, dotR, 0, Math.PI * 2);
-              bg.fill();
+    if (!enabled || isDomVisualHidden()) return;
+    if (!endCanvas) {
+      endCanvas = bindLensCanvas(rootEl, () => {
+        const layout = measureLayout();
+        return {
+          width: layout.width,
+          height: layout.height,
+          unit: layout.unit,
+          offsetX: layout.offsetX,
+          offsetY: layout.offsetY,
+          zIndex: 2,
+          cursorLight: true,
+          step(dt, reduced) {
+            const pressTarget = pressedHandle === 1 ? 1 : 0;
+            if (reduced) {
+              endVal.x = endFraction;
+              endVal.v = 0;
+              endPress.x = pressTarget;
+              endPress.v = 0;
+              endStretch = 0;
+              return false;
             }
-            bg.restore();
-          }
-          const lens = computePressedLens(pressSpring.x, SL_REST, SL_HELD, 1, optics);
-          const pc = clamp(pressSpring.x, 0, 1);
-          const inset = lens.hx * (1 - 0.44 * pc);
-          const cx = clamp(
-            valSpring.x * lengthU - SL_PRESS_LEAD * scale * pc,
-            inset,
-            Math.max(inset, lengthU - inset),
-          );
-          // 静止白胶囊在纯白纸面上补一层柔和接触影与细描边，按压融化成透明透镜时渐隐让位给着色器阴影
-          const restAlpha = clamp(1 - pc * 2.2, 0, 1);
-          if (restAlpha > 0.01) {
-            const rw = lens.hx * 2 * unit;
-            const rh = lens.hy * 2 * unit;
-            const rx = (SL_MARGIN.x + cx) * unit - rw / 2;
-            const ry = SL_MARGIN.top * unit - rh / 2;
-            bg.save();
-            bg.globalAlpha = restAlpha;
-            bg.shadowColor = tokens.borderCss;
-            bg.shadowBlur = 5;
-            bg.shadowOffsetY = 1.5;
-            drawRoundRect(bg, rx, ry, rw, rh, rh / 2);
-            bg.fillStyle = tokens.knobCss;
-            bg.fill();
-            bg.shadowColor = "transparent";
-            bg.lineWidth = 0.75;
-            bg.strokeStyle = tokens.borderCss;
-            bg.stroke();
-            bg.restore();
-          }
-          return {
-            ...lens,
-            x: SL_MARGIN.x + cx,
-            y: SL_MARGIN.top,
-            stretchX: 1 + Math.abs(stretch),
-            stretchY: 1 - Math.abs(stretch) * 0.45,
-            shiftX: stretch * -60,
-          };
-        },
-      };
-    });
+            const moving = stepSpring(endVal, endFraction, { omega: 30, zeta: 1 }, dt);
+            const speed = endVal.v * layout.lengthU;
+            endStretch = stepSliderStretch(endStretch, speed, dt, 3);
+            const pressCfg = pressTarget > 0 ? MOTION_SPRINGS.press : { omega: 18, zeta: 0.86 };
+            const pressing = stepSpring(endPress, pressTarget, pressCfg, dt);
+            if (moving && isRange) startCanvas?.invalidate();
+            return moving || pressing || Math.abs(endStretch) > 1e-4;
+          },
+          draw(bg, _fg, tokens) {
+            drawTrackAndTicks(bg, layout, tokens);
+            return buildHandleLens(1, layout, tokens);
+          },
+        };
+      });
+    }
+    if (isRange) mountStartCanvas();
+    else unmountStartCanvas();
   };
 
   const unmountCanvas = () => {
-    canvasHandle?.destroy();
-    canvasHandle = null;
+    unmountStartCanvas();
+    endCanvas?.destroy();
+    endCanvas = null;
+  };
+
+  const invalidateAll = () => {
+    endCanvas?.invalidate();
+    startCanvas?.invalidate();
   };
 
   if (enabled) mountCanvas();
@@ -522,39 +768,68 @@ export function attachSliderLens(
       if (!enabled || e.button !== 0 || rootEl.hasAttribute("data-disabled") || rootEl.hasAttribute("data-readonly")) {
         return;
       }
-      pressed = true;
-      canvasHandle?.invalidate();
+      if (isRange) {
+        const rect = rootEl.getBoundingClientRect();
+        const span = orientation === "vertical" ? rect.bottom - rect.top : rect.right - rect.left;
+        const dist = orientation === "vertical" ? rect.bottom - e.clientY : e.clientX - rect.left;
+        const ratio = span > 0 ? clamp(dist / span, 0, 1) : 0;
+        pressedHandle =
+          Math.abs(ratio - startFraction) <= Math.abs(ratio - endFraction) ? 0 : 1;
+      } else {
+        pressedHandle = 1;
+      }
+      invalidateAll();
     },
     { passive: true, signal: ac.signal },
   );
   const onRelease = () => {
-    if (!pressed) return;
-    pressed = false;
-    canvasHandle?.invalidate();
+    if (pressedHandle === null) return;
+    pressedHandle = null;
+    invalidateAll();
   };
   win?.addEventListener("pointerup", onRelease, { passive: true, signal: ac.signal });
   win?.addEventListener("pointercancel", onRelease, { passive: true, signal: ac.signal });
   win?.addEventListener("blur", onRelease, { signal: ac.signal });
 
   return {
-    setFraction: (next) => {
-      const clamped = clamp(next, 0, 1);
-      if (Math.abs(clamped - fraction) < 1e-6) return;
-      fraction = clamped;
-      canvasHandle?.invalidate();
+    setFraction: (nextEnd, nextStart) => {
+      const clampedEnd = clamp(nextEnd, 0, 1);
+      const clampedStart =
+        nextStart === undefined ? startFraction : clamp(nextStart, 0, 1);
+      if (
+        Math.abs(clampedEnd - endFraction) < 1e-6 &&
+        Math.abs(clampedStart - startFraction) < 1e-6
+      ) {
+        return;
+      }
+      endFraction = clampedEnd;
+      startFraction = clampedStart;
+      invalidateAll();
+    },
+    setMode: (mode) => {
+      const nextRange = mode.range === undefined ? isRange : Boolean(mode.range);
+      const nextOrientation = mode.orientation ?? orientation;
+      if (nextRange === isRange && nextOrientation === orientation) return;
+      isRange = nextRange;
+      orientation = nextOrientation;
+      if (enabled) {
+        if (isRange) mountStartCanvas();
+        else unmountStartCanvas();
+      }
+      invalidateAll();
     },
     setEnabled: (next) => {
       if (next === enabled) return;
       enabled = next;
       if (enabled) mountCanvas();
       else {
-        pressed = false;
+        pressedHandle = null;
         unmountCanvas();
       }
     },
     setTicks: (next) => {
       ticks = next;
-      canvasHandle?.invalidate();
+      invalidateAll();
     },
     destroy: () => {
       ac.abort();
@@ -571,14 +846,14 @@ const CAP_SWELL = 1.14;
 const CAP_LENS_OPTICS = {
   ...SLIDER_LENS_OPTICS,
   refraction: 20,
-  restRefraction: 4,
+  restRefraction: 7,
   bevelWidth: 36,
   magnification: 0.06,
   dispersion: 0.06,
   blurCenter: 0,
   blurEdge: 0.6,
-  rimIntensity: 0.42,
-  topReflection: 0.12,
+  rimIntensity: 0.52,
+  topReflection: 0.14,
   // 小尺寸（14–18px）必须极克制内暗影，杜绝灰环/分层感
   innerShading: 0.015,
   causticStrength: 0.06,
@@ -668,12 +943,17 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
   const canvasHandle = bindLensCanvas(rootEl, () => {
     const box = Math.max(rootEl.offsetWidth || 16, 12);
     const unit = box / CAP_BOX;
+    const padX = Math.ceil(CAP_MARGIN.x * unit);
+    const padTop = Math.ceil(CAP_MARGIN.top * unit);
+    const padBottom = Math.ceil(CAP_MARGIN.bottom * unit);
+    const marginXU = padX / Math.max(unit, 0.01);
+    const marginTopU = padTop / Math.max(unit, 0.01);
     return {
-      width: (CAP_BOX + CAP_MARGIN.x * 2) * unit,
-      height: (CAP_BOX + CAP_MARGIN.top + CAP_MARGIN.bottom) * unit,
+      width: box + padX * 2,
+      height: box + padTop + padBottom,
       unit,
-      offsetX: -CAP_MARGIN.x * unit,
-      offsetY: -CAP_MARGIN.top * unit,
+      offsetX: -padX - rootEl.clientLeft,
+      offsetY: -padTop - rootEl.clientTop,
       cursorLight: true,
       step(dt, reduced) {
         const targetFill = state !== "unchecked" ? 1 : 0;
@@ -685,7 +965,8 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           return false;
         }
         const a = stepSpring(fill, targetFill, { omega: 18, zeta: 1 }, dt);
-        const b = stepSpring(press, pressed ? 1 : 0, MOTION_SPRINGS.press, dt);
+        const pressCfg = pressed ? MOTION_SPRINGS.press : { omega: 18, zeta: 0.86 };
+        const b = stepSpring(press, pressed ? 1 : 0, pressCfg, dt);
         return a || b;
       },
       draw(bg, _fg, tokens) {
@@ -703,20 +984,19 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           optics,
         );
         lens.radius = Math.min(radiusU * (lens.hy / (CAP_BOX / 2)), Math.min(lens.hx, lens.hy) - 0.5);
-        // 静止态无多余投影，按压抬升时才柔和浮起
         const pc = clamp(press.x, 0, 1);
-        lens.shadowOpacity = optics.shadowOpacity * pc;
-        lens.rim = optics.rimIntensity * (0.35 + 0.65 * pc);
+        const p = clamp(fill.x, 0, 1);
+        lens.shadowOpacity = optics.shadowOpacity * lerp(p * 0.25, 1, pc);
+        lens.rim = optics.rimIntensity * (0.45 + 0.55 * pc);
 
-        const cxPx = (CAP_MARGIN.x + CAP_BOX / 2) * unit;
-        const cyPx = (CAP_MARGIN.top + CAP_BOX / 2) * unit;
+        const cxPx = padX + box / 2;
+        const cyPx = padTop + box / 2;
         const curBox = lens.hx * 2 * unit;
         const x = cxPx - curBox / 2;
         const y = cyPx - curBox / 2;
         const r = lens.radius * unit;
-        const p = clamp(fill.x, 0, 1);
 
-        // 未选中时绘制干净浅凹底与单细框；选中后边框随 p 淡出，避免灰框残留在橙色玻璃内
+        // 未选中时绘制干净浅凹底与单细框（报错态自动切 --danger）；选中后边框随 p 淡出
         drawRoundRect(bg, x, y, curBox, curBox, r);
         bg.fillStyle = tokens.wellCss;
         bg.fill();
@@ -724,8 +1004,8 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           bg.save();
           bg.globalAlpha = 1 - p;
           drawRoundRect(bg, x + 0.5, y + 0.5, curBox - 1, curBox - 1, Math.max(0, r - 0.5));
-          bg.lineWidth = 1;
-          bg.strokeStyle = tokens.borderCss;
+          bg.lineWidth = tokens.invalid ? 1.25 : 1;
+          bg.strokeStyle = tokens.invalid ? tokens.accentCss : tokens.borderCss;
           bg.stroke();
           bg.restore();
         }
@@ -750,10 +1030,16 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           bg.restore();
         }
 
+        const lit = Math.max(p, pc);
         return {
           ...lens,
-          x: CAP_MARGIN.x + CAP_BOX / 2,
-          y: CAP_MARGIN.top + CAP_BOX / 2,
+          topBase: 0,
+          bezelShine: lerp(tokens.dark ? 0.14 : 0, 0.52, lit),
+          rimBorderAlpha: lerp(0, 0.36, lit),
+          rimBorderRgb: [1, 1, 1],
+          rimBorderWidth: 0.75,
+          x: marginXU + CAP_BOX / 2,
+          y: marginTopU + CAP_BOX / 2,
           stretchX: 1,
           stretchY: 1,
           shiftX: 0,
@@ -784,7 +1070,10 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
   return {
     setState: (next) => {
       if (next === state) return;
-      if (next !== "unchecked") lastActiveState = next;
+      if (next !== "unchecked") {
+        lastActiveState = next;
+        canvasHandle.pulseLight();
+      }
       state = next;
       canvasHandle.invalidate();
     },
@@ -800,28 +1089,16 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
   };
 }
 
-/* ── 5. SelectButton / 胶囊分段导轨 · 移动放大液态透镜（GlassLens 思路） ─────────── */
+/* ── 5. SelectButton / 胶囊分段导轨 · 全程液态玻璃透镜（吸收自 bilalgursen/liquid-glass） ── */
 
 const RAIL_OPTION_U = 80;
 const RAIL_TRAVEL_W = 0.12;
-const RAIL_TRAVEL_H = 0.28;
-const RAIL_MARGIN = { x: 40, top: 32, bottom: 72 };
-const RAIL_LENS_OPTICS = {
-  ...SLIDER_LENS_OPTICS,
-  refraction: 24,
-  restRefraction: 4,
-  magnification: 0.14,
-  dispersion: 0.12,
-  blurCenter: 0.15,
-  blurEdge: 1.4,
-  rimIntensity: 0.52,
-  topReflection: 0.22,
-  innerShading: 0.05,
-  causticStrength: 0.08,
-  shadowOpacity: 0.11,
-  shadowSoftness: 28,
-  shadowOffset: 16,
-};
+const RAIL_TRAVEL_H = 0.3;
+const RAIL_HOLD_MS = 100;
+const RAIL_GRACE_MS = 80;
+const RAIL_MARGIN = { x: 40, top: 36, bottom: 72 };
+const RAIL_PRESS_OPEN = { omega: 16, zeta: 0.64 };
+const RAIL_PRESS_CLOSE = { omega: 18, zeta: 0.88 };
 
 interface RailOptionBox {
   el: HTMLElement;
@@ -876,6 +1153,26 @@ function paintRailSvg(
   }
 }
 
+function relativeLuminance(rgb: readonly [number, number, number]): number {
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+}
+
+function contrastRatio(
+  css: string,
+  trackRgb: readonly [number, number, number],
+  parseColor: ResolvedLensTokens["parseColor"],
+): number {
+  const c = parseColor(css);
+  const a = relativeLuminance([
+    lerp(trackRgb[0], c[0], c[3]),
+    lerp(trackRgb[1], c[1], c[3]),
+    lerp(trackRgb[2], c[2], c[3]),
+  ]);
+  const b = relativeLuminance(trackRgb);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 function paintRailScene(
   bg: CanvasRenderingContext2D,
   fg: CanvasRenderingContext2D,
@@ -883,7 +1180,9 @@ function paintRailScene(
   ox: number,
   oy: number,
   trackCss: string,
-  activeTextCss: string,
+  includeLabels: boolean,
+  selectedColor: string,
+  throughColor: (own: string) => string,
   onReady: () => void,
 ) {
   const rootRect = containerEl.getBoundingClientRect();
@@ -894,6 +1193,15 @@ function paintRailScene(
   drawRoundRect(bg, ox, oy, rootRect.width, rootRect.height, trackR);
   bg.fillStyle = trackCss;
   bg.fill();
+
+  if (!includeLabels) return;
+
+  let lang: string | undefined;
+  try {
+    lang = Intl.getCanonicalLocales(containerEl.ownerDocument.documentElement.lang)[0];
+  } catch {
+    lang = undefined;
+  }
 
   const walk = (el: Element) => {
     if (
@@ -910,8 +1218,8 @@ function paintRailScene(
       if (r.width >= 1 && r.height >= 1) {
         const sx = ox + (r.left - rootRect.left);
         const sy = oy + (r.top - rootRect.top);
-        paintRailSvg(bg, el, activeTextCss, sx, sy, r.width, r.height, onReady);
-        paintRailSvg(fg, el, activeTextCss, sx, sy, r.width, r.height, onReady);
+        paintRailSvg(bg, el, throughColor(st.color), sx, sy, r.width, r.height, onReady);
+        paintRailSvg(fg, el, selectedColor, sx, sy, r.width, r.height, onReady);
       }
       return;
     }
@@ -923,27 +1231,36 @@ function paintRailScene(
         range.selectNodeContents(child);
         const m = range.getBoundingClientRect();
         if (m.width < 1) continue;
-        const text = child.textContent.trim();
+        const raw = child.textContent.trim();
+        const text =
+          st.textTransform === "uppercase"
+            ? raw.toLocaleUpperCase(lang)
+            : st.textTransform === "lowercase"
+              ? raw.toLocaleLowerCase(lang)
+              : raw;
         const font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
-        bg.font = font;
-        bg.textAlign = "left";
-        bg.textBaseline = "alphabetic";
-        const mt = bg.measureText(text);
-        const tx = ox + (m.left - rootRect.left);
-        const ty =
-          oy +
-          (m.top - rootRect.top) +
-          (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 +
-          mt.fontBoundingBoxAscent;
-        // bg 与 fg 均用高对比选中文字色，透镜外画布全透明（由原生 DOM 渲染清晰选项），彻底无重影
-        bg.fillStyle = activeTextCss;
-        bg.fillText(text, tx, ty);
-
-        fg.font = font;
-        fg.textAlign = "left";
-        fg.textBaseline = "alphabetic";
-        fg.fillStyle = activeTextCss;
-        fg.fillText(text, tx, ty);
+        const letterSpacing = st.letterSpacing === "normal" ? "0px" : st.letterSpacing;
+        for (const [ctx, color] of [
+          [bg, throughColor(st.color)],
+          [fg, selectedColor],
+        ] as const) {
+          ctx.font = font;
+          if ("letterSpacing" in ctx) {
+            (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+              letterSpacing;
+          }
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+          const mt = ctx.measureText(text);
+          const tx = ox + (m.left - rootRect.left);
+          const ty =
+            oy +
+            (m.top - rootRect.top) +
+            (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 +
+            mt.fontBoundingBoxAscent;
+          ctx.fillStyle = color;
+          ctx.fillText(text, tx, ty);
+        }
       }
     }
   };
@@ -951,25 +1268,31 @@ function paintRailScene(
 }
 
 /**
- * 为胶囊分段控制器（SelectButton）挂接移动放大液态透镜：
- * - 静止时画布透明休眠（0 FPS），原生 DOM 白色胶囊与文字保持锐利；
- * - 切换选中或按住拖拽滑选时膨胀为清澈放大透镜，真实折射放大沿途选项文字，落位后平滑收束。
+ * 为胶囊分段控制器（SelectButton）挂接全程液态玻璃透镜（吸收自 bilalgursen/liquid-glass GlassLens）：
+ * - 静止态常驻为位于文字下方的真实 WebGL2 液态玻璃胶囊（含折射边、iOS 26 对角弧面高光、光标追踪边光与柔和抬升影，静止 0 FPS）；
+ * - 点击切换或按住/拖拽时升至文字上方膨胀为清澈放大折光透镜，支持在未选项上长按/拖拽萌发透镜（bud），落位时触发轻柔落位光后无缝回归静止液态玻璃。
  */
 export function attachRailLens(
   containerEl: HTMLElement,
   options: RailLensOptions,
 ): RailLensHandle {
   let disabled = Boolean(options.disabled);
-  let active = false;
+  let moving = false;
   let pressed = false;
+  let apart = false;
+  let leaving = false;
+  let wasTraveling = false;
   let dragPoint: { x: number; y: number } | null = null;
   let dragPointerId: number | null = null;
   let dragStartX = 0;
   let dragStartY = 0;
   let dragMoved = false;
+  let holdTimer: ReturnType<typeof setTimeout> | null = null;
+  let graceTimer: ReturnType<typeof setTimeout> | null = null;
   let suppressNextClick = false;
   let programmaticClick = false;
   let suppressTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastVisible = false;
 
   let target: RailOptionBox | null = null;
   const mx: Spring = { x: 0, v: 0 };
@@ -977,6 +1300,18 @@ export function attachRailLens(
   const mw: Spring = { x: 0, v: 0 };
   const mh: Spring = { x: 0, v: 0 };
   const press: Spring = { x: 0, v: 0 };
+  const bud: Spring = { x: 1, v: 0 };
+
+  const clearTimers = () => {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    if (graceTimer) {
+      clearTimeout(graceTimer);
+      graceTimer = null;
+    }
+  };
 
   const measureItems = (): RailOptionBox[] => {
     const a = containerEl.getBoundingClientRect();
@@ -1020,15 +1355,32 @@ export function attachRailLens(
     mx.v = my.v = mw.v = mh.v = 0;
   };
 
+  const isElevated = () =>
+    moving || apart || leaving || press.x > 0.015 || bud.x < 0.995;
+
   let canvasHandle: LensViewHandle | null = null;
 
-  const stopLens = () => {
-    active = false;
+  const settleToRest = () => {
+    moving = false;
     pressed = false;
+    apart = false;
+    leaving = false;
+    wasTraveling = false;
     dragPoint = null;
     press.x = press.v = 0;
+    bud.x = 1;
+    bud.v = 0;
+    clearTimers();
+    if (target) snapTo(target);
     delete containerEl.dataset.mwLensMoving;
+    delete containerEl.dataset.mwLensTraveling;
     canvasHandle?.invalidate();
+  };
+
+  const clearAllDatasets = () => {
+    delete containerEl.dataset.mwLensActive;
+    delete containerEl.dataset.mwLensMoving;
+    delete containerEl.dataset.mwLensTraveling;
   };
 
   const nearestOption = (x: number, y: number): RailOptionBox | null => {
@@ -1038,7 +1390,7 @@ export function attachRailLens(
     let best: RailOptionBox | null = null;
     let bestDist = Infinity;
     for (const item of list) {
-      const d = Math.hypot(item.x - x, item.y - y);
+      const d = Math.abs(item.x - x) + Math.abs(item.y - y) * 4;
       if (d < bestDist) {
         bestDist = d;
         best = item;
@@ -1047,30 +1399,50 @@ export function attachRailLens(
     return best;
   };
 
+  const clampDragGoal = (pos: { x: number; y: number }): RailOptionBox | null => {
+    const all = measureItems();
+    const near = nearestOption(pos.x, pos.y);
+    if (!all.length || !near) return null;
+    const rowItems = all.filter((o) => Math.abs(o.y - near.y) <= Math.max(near.h * 0.6, 8));
+    const span = rowItems.length > 0 ? rowItems : all;
+    const minX = Math.min(...span.map((o) => o.x));
+    const maxX = Math.max(...span.map((o) => o.x));
+    return {
+      el: near.el,
+      x: clamp(pos.x, minX, maxX),
+      y: near.y,
+      w: near.w,
+      h: near.h,
+    };
+  };
+
   canvasHandle = bindLensCanvas(
     containerEl,
     () => {
       const rect = containerEl.getBoundingClientRect();
-      const w = Math.max(rect.width || containerEl.offsetWidth || 120, 24);
-      const h = Math.max(rect.height || containerEl.offsetHeight || 32, 20);
-      const optH = Math.max(target?.h ?? h - 4, 20);
+      const w = Math.max(Math.round(rect.width) || containerEl.offsetWidth || 120, 24);
+      const h = Math.max(Math.round(rect.height) || containerEl.offsetHeight || 32, 20);
+      const optH = Math.max(target?.h ?? h - 4, 16);
       const unit = optH / RAIL_OPTION_U;
-      const ox = RAIL_MARGIN.x * unit;
-      const oy = RAIL_MARGIN.top * unit;
-
+      // 整数 CSS 边距并扣减 clientLeft/clientTop，确保与 border-box 测量坐标 0.00px 严格对齐
+      const padX = Math.max(16, Math.round(RAIL_MARGIN.x * unit));
+      const padTop = Math.max(12, Math.round(RAIL_MARGIN.top * unit));
+      const padBottom = Math.max(24, Math.round(RAIL_MARGIN.bottom * unit));
       return {
-        width: w + ox * 2,
-        height: h + (RAIL_MARGIN.top + RAIL_MARGIN.bottom) * unit,
+        width: w + padX * 2,
+        height: h + padTop + padBottom,
         unit,
-        offsetX: -ox,
-        offsetY: -oy,
+        offsetX: -padX - containerEl.clientLeft,
+        offsetY: -padTop - containerEl.clientTop,
+        // 透镜始终位于原生 DOM 文字下方（z-index: 0），彻底杜绝 Canvas/DOM 交接时的文字粗细跳动
+        zIndex: 0,
         cursorLight: true,
         fgUnderLens: 2,
         step(dt, reduced) {
-          if (!active || !target || disabled) return false;
+          if (disabled || !target) return false;
+          if (!isElevated()) return false;
           if (reduced) {
-            snapTo(target);
-            stopLens();
+            settleToRest();
             return false;
           }
 
@@ -1079,24 +1451,24 @@ export function attachRailLens(
           let goalW = target.w;
           let goalH = target.h;
           if (dragPoint !== null) {
-            const all = measureItems();
-            const near = nearestOption(dragPoint.x, dragPoint.y);
-            if (all.length > 0 && near) {
-              const rowItems = all.filter((o) => Math.abs(o.y - near.y) <= Math.max(near.h * 0.6, 8));
-              const span = rowItems.length > 0 ? rowItems : all;
-              const minX = Math.min(...span.map((o) => o.x));
-              const maxX = Math.max(...span.map((o) => o.x));
-              goalX = clamp(dragPoint.x, minX, maxX);
-              goalY = near.y;
-              goalW = near.w;
-              goalH = near.h;
+            const clamped = clampDragGoal(dragPoint);
+            if (clamped) {
+              goalX = clamped.x;
+              goalY = clamped.y;
+              goalW = clamped.w;
+              goalH = clamped.h;
             }
+          } else if (apart) {
+            goalX = mx.x;
+            goalY = my.x;
+            goalW = mw.x;
+            goalH = mh.x;
           }
 
           const quick = getFrostConfig().tempo === "quick";
           const moveCfg =
             dragPoint !== null
-              ? { omega: 38, zeta: 1 }
+              ? MOTION_SPRINGS.drag
               : quick
                 ? MOTION_RAIL.moveQuick
                 : MOTION_RAIL.move;
@@ -1104,69 +1476,196 @@ export function attachRailLens(
           const m2 = stepSpring(my, goalY, moveCfg, dt);
           const m3 = stepSpring(mw, goalW, moveCfg, dt);
           const m4 = stepSpring(mh, goalH, moveCfg, dt);
-          const dist = Math.hypot(mx.x - goalX, my.x - goalY);
-          const travelling = dist > 2.5;
-          const pMoving = stepSpring(press, pressed || travelling ? 1 : 0, MOTION_SPRINGS.press, dt);
 
-          if (!m1 && !m2 && !m3 && !m4 && !pMoving && !pressed && dragPoint === null) {
-            snapTo(target);
-            stopLens();
+          const dist = Math.hypot(mx.x - goalX, my.x - goalY);
+          const traveling = dragPoint === null && dist > Math.max(target.w * 0.06, 2.5);
+          if (wasTraveling && !traveling && !pressed && !apart && !leaving) {
+            canvasHandle?.pulseLight();
+          }
+          wasTraveling = traveling;
+
+          const open = pressed || traveling || apart;
+          delete containerEl.dataset.mwLensTraveling;
+
+          const pMoving = stepSpring(
+            press,
+            open ? 1 : 0,
+            open ? RAIL_PRESS_OPEN : RAIL_PRESS_CLOSE,
+            dt,
+          );
+          const bMoving = stepSpring(bud, leaving ? 0 : 1, RAIL_PRESS_OPEN, dt);
+
+          if (leaving && bud.x < 0.02) {
+            settleToRest();
+            return false;
+          }
+
+          if (!m1 && !m2 && !m3 && !m4 && !pMoving && !bMoving && !pressed && !apart && dragPoint === null) {
+            settleToRest();
             return false;
           }
           return true;
         },
         draw(bg, fg, tokens) {
-          if (!active || !target || disabled) {
+          const canShow = !disabled && target !== null && (!leaving || bud.x >= 0.02);
+          lastVisible = canShow;
+          if (!canShow || !target) {
             return {
-              ...computePressedLens(0, { w: 40, h: 40 }, { w: 40, h: 40 }, 1, RAIL_LENS_OPTICS),
+              ...computePressedLens(0, { w: 40, h: 40 }, { w: 40, h: 40 }, 1, SLIDER_LENS_OPTICS),
               x: 0,
               y: 0,
               stretchX: 1,
               stretchY: 1,
               shiftX: 0,
+              fgAlpha: 0,
               visible: false,
             };
           }
 
-          const textCss =
-            getComputedStyle(containerEl).getPropertyValue("--text-primary").trim() ||
-            getComputedStyle(target.el).color;
-          paintRailScene(bg, fg, containerEl, ox, oy, tokens.sliderTrackCss, textCss, () =>
-            canvasHandle?.invalidate(),
+          const cs = getComputedStyle(containerEl);
+          const trackCss = cs.backgroundColor || tokens.sliderTrackCss;
+          const trackRgba = tokens.parseColor(trackCss);
+          const trackRgb: [number, number, number] = [
+            lerp(tokens.surfaceRgb[0], trackRgba[0], trackRgba[3]),
+            lerp(tokens.surfaceRgb[1], trackRgba[1], trackRgba[3]),
+            lerp(tokens.surfaceRgb[2], trackRgba[2], trackRgba[3]),
+          ];
+
+          // 读取实际主题胶囊色（--mw-select-button-thumb），深色下绝不误退回纯白 --control-knob
+          const rawThumb = cs.getPropertyValue("--mw-select-button-thumb").trim();
+          const thumbRgba = rawThumb
+            ? tokens.parseColor(rawThumb)
+            : tokens.dark
+              ? tokens.parseColor(tokens.trackCss)
+              : [tokens.knobRgb[0], tokens.knobRgb[1], tokens.knobRgb[2], 1];
+          const baseThumbRgb: [number, number, number] = [
+            lerp(trackRgb[0], thumbRgba[0], thumbRgba[3]),
+            lerp(trackRgb[1], thumbRgba[1], thumbRgba[3]),
+            lerp(trackRgb[2], thumbRgba[2], thumbRgba[3]),
+          ];
+          const frostCenter: [number, number, number] = tokens.dark
+            ? [
+                clamp(baseThumbRgb[0] * 1.18 + 0.04, 0, 0.34),
+                clamp(baseThumbRgb[1] * 1.18 + 0.04, 0, 0.33),
+                clamp(baseThumbRgb[2] * 1.18 + 0.04, 0, 0.32),
+              ]
+            : baseThumbRgb;
+          const frostEdge: [number, number, number] = tokens.dark
+            ? [
+                clamp(frostCenter[0] * 0.86, 0, 1),
+                clamp(frostCenter[1] * 0.86, 0, 1),
+                clamp(frostCenter[2] * 0.88, 0, 1),
+              ]
+            : [
+                clamp(frostCenter[0] * 0.96, 0, 1),
+                clamp(frostCenter[1] * 0.96, 0, 1),
+                clamp(frostCenter[2] * 0.97, 0, 1),
+              ];
+
+          const selectedColor =
+            cs.getPropertyValue("--text-primary").trim() || getComputedStyle(target.el).color;
+          const selContrast = contrastRatio(selectedColor, trackRgb, tokens.parseColor);
+          const throughColor = (own: string) =>
+            selContrast >= contrastRatio(own, trackRgb, tokens.parseColor) ? selectedColor : own;
+
+          const drawElevated = isElevated();
+          paintRailScene(
+            bg,
+            fg,
+            containerEl,
+            padX,
+            padTop,
+            trackCss,
+            false,
+            selectedColor,
+            throughColor,
+            () => canvasHandle?.invalidate(),
           );
+
+          // 绝不允许 press 负过冲把胶囊压小或视觉下沉
+          const p = drawElevated ? clamp(press.x, 0, 1.12) : 0;
+          const pc = clamp(p, 0, 1);
+          const s = drawElevated ? clamp(bud.x, 0, 1.12) : 1;
 
           const curW = Math.max(mw.x, 12) / unit;
           const curH = Math.max(mh.x, 12) / unit;
           const opticsScale = (RAIL_OPTION_U * (1 + RAIL_TRAVEL_H)) / 120;
-          const optics = {
-            ...scaleLensOptics(RAIL_LENS_OPTICS, opticsScale),
-            cornerRadius: 999,
-          };
-          const lens = computePressedLens(
-            press.x,
-            { w: curW, h: curH },
-            { w: curW * (1 + RAIL_TRAVEL_W), h: curH * (1 + RAIL_TRAVEL_H) },
-            1,
-            optics,
-          );
-          const speedStretch = clamp(Math.abs(mx.v) * 0.00018, 0, 0.045);
+          const restFrost = tokens.dark ? 0.56 : 0.78;
+          const frost = restFrost * (1 - pc);
+          const hx = (curW / 2) * (1 + RAIL_TRAVEL_W * p) * s;
+          const hy = (curH / 2) * (1 + RAIL_TRAVEL_H * p) * s;
+          const radius = Math.max(0, Math.min(hx, hy) - 0.5);
+          const bevel = Math.max(lerp(curH * 0.42, 62 * opticsScale, pc), 2);
+          const restRefract = (tokens.dark ? 10 : 7) * opticsScale;
+          const speedStretch = drawElevated ? clamp(Math.abs(mx.v) * 0.00016, 0, 0.04) : 0;
+
+          const fgAlpha = 0;
+
           return {
-            ...lens,
-            x: RAIL_MARGIN.x + mx.x / unit,
-            y: RAIL_MARGIN.top + my.x / unit,
+            x: (padX + mx.x) / unit,
+            y: (padTop + my.x) / unit,
+            hx,
+            hy,
+            radius,
+            bevel,
+            refract: lerp(restRefract, 37 * opticsScale, pc),
+            mag: 0.12 * pc,
+            disp: 0.12 * pc,
+            blurCenter: lerp(0.25, 3.2, frost),
+            blurEdge: lerp(1.8, 3.4, frost),
+            frost,
+            frostCenter,
+            frostEdge,
+            rim: lerp(tokens.dark ? 0.58 : 0.46, 0.68, pc),
+            caustic: lerp(tokens.dark ? 0.05 : 0.04, 0.09, pc),
+            inner: lerp(tokens.dark ? 0.05 : 0.03, 0.08, pc),
+            topRefl: lerp(tokens.dark ? 0.08 : 0.06, 0.22, pc),
+            topBase: 0,
+            bezelShine: lerp(tokens.dark ? 0.56 : 0.72, 0.78, pc),
+            rimBorderRgb: tokens.dark ? [1, 0.99, 0.97] : [0.12, 0.1, 0.09],
+            rimBorderAlpha: lerp(tokens.dark ? 0.1 : 0.08, tokens.dark ? 0.18 : 0.12, pc),
+            rimBorderWidth: 0.75,
+            shadowOpacity: lerp(tokens.dark ? 0.14 : 0.065, 0.12, pc),
+            shadowSoftness: lerp(16, 30, pc) * opticsScale,
+            shadowOffset: lerp(4, 14, pc) * opticsScale,
             stretchX: 1 + speedStretch,
             stretchY: 1 - speedStretch * 0.45,
-            shiftX: clamp(-mx.v * 0.006, -4, 4),
+            shiftX: drawElevated ? clamp(-mx.v * 0.005, -3.5, 3.5) : 0,
+            fgAlpha,
             visible: true,
           };
+        },
+        onDrawn() {
+          if (lastVisible && getFrostConfig().resolvedTier === "liquid") {
+            containerEl.dataset.mwLensActive = "1";
+            if (isElevated()) containerEl.dataset.mwLensMoving = "1";
+            else {
+              delete containerEl.dataset.mwLensMoving;
+              delete containerEl.dataset.mwLensTraveling;
+            }
+          } else {
+            clearAllDatasets();
+          }
         },
       };
     },
     {
+      onResize: () => {
+        if (disabled || isElevated()) return;
+        const cur = measureActive();
+        target = cur;
+        if (cur) snapTo(cur);
+      },
       onDetach: () => {
+        clearTimers();
         dragPointerId = null;
         dragMoved = false;
-        stopLens();
+        moving = false;
+        pressed = false;
+        apart = false;
+        leaving = false;
+        dragPoint = null;
+        clearAllDatasets();
       },
     },
   );
@@ -1175,28 +1674,49 @@ export function attachRailLens(
     const next = measureActive();
     if (!next || disabled) {
       target = next;
-      if (active) stopLens();
+      if (isElevated()) settleToRest();
+      else canvasHandle?.invalidate();
       return;
     }
     const prev = target;
     target = next;
     const isLiquid = getFrostConfig().resolvedTier === "liquid";
     const byKey = detectRecentInputSource(containerEl.ownerDocument) === "keyboard";
+
+    // 若已在未选项上萌发透镜（apart），点击落地后顺滑收束为新选中项的液态玻璃
+    if (apart) {
+      apart = false;
+      leaving = false;
+      clearTimers();
+    }
+
     if (instant || !prev || !isLiquid || byKey) {
       snapTo(next);
-      if (!pressed) stopLens();
+      if (!pressed) {
+        moving = false;
+        press.x = press.v = 0;
+        bud.x = 1;
+        bud.v = 0;
+        delete containerEl.dataset.mwLensMoving;
+        delete containerEl.dataset.mwLensTraveling;
+      }
+      canvasHandle?.invalidate();
       return;
     }
-    const moved = Math.hypot(next.x - prev.x, next.y - prev.y) > 2;
-    if (!moved && !active) {
+
+    const moved =
+      Math.hypot(next.x - prev.x, next.y - prev.y) > 0.5 ||
+      Math.abs(next.w - prev.w) > 0.5 ||
+      Math.abs(next.h - prev.h) > 0.5;
+    if (!moved && !isElevated()) {
       snapTo(next);
+      canvasHandle?.invalidate();
       return;
     }
-    if (!active) {
+    if (!isElevated()) {
       snapTo(prev);
-      active = true;
     }
-    containerEl.dataset.mwLensMoving = "1";
+    moving = true;
     canvasHandle?.invalidate();
   };
 
@@ -1207,23 +1727,56 @@ export function attachRailLens(
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  // 在未选项上长按/拖拽时直接从指尖萌发清澈液态玻璃透镜（GlassLens `appear` 模型）
+  const appearAtPointer = () => {
+    holdTimer = null;
+    if (!pressed || moving || apart || !target || disabled) return;
+    const clamped = clampDragGoal(dragPoint ?? { x: dragStartX, y: dragStartY });
+    if (!clamped) return;
+    snapTo(clamped);
+    bud.x = 0;
+    bud.v = 0;
+    press.x = 1;
+    press.v = 0;
+    apart = true;
+    leaving = false;
+    moving = true;
+    dragPoint = { x: clamped.x, y: clamped.y };
+    canvasHandle?.invalidate();
+  };
+
+  const startLeaving = () => {
+    graceTimer = null;
+    if (!apart || pressed) return;
+    leaving = true;
+    canvasHandle?.invalidate();
+  };
+
   containerEl.addEventListener(
     "pointerdown",
     (e) => {
       if (
         disabled ||
         e.button !== 0 ||
+        dragPointerId !== null ||
         getFrostConfig().resolvedTier !== "liquid" ||
         containerEl.hasAttribute("data-disabled") ||
         containerEl.hasAttribute("data-readonly")
       ) {
         return;
       }
+      const optionEl =
+        e.target instanceof Element ? e.target.closest<HTMLElement>(".mw-select-button__item") : null;
+      if (!optionEl) return;
+
       if (suppressTimer) {
         clearTimeout(suppressTimer);
         suppressTimer = null;
       }
       suppressNextClick = false;
+      clearTimers();
+      if (leaving) settleToRest();
+
       const cur = measureActive();
       if (!cur) return;
       target = cur;
@@ -1233,12 +1786,18 @@ export function attachRailLens(
       dragStartY = pos.y;
       dragMoved = false;
 
-      // 按在当前已选胶囊上立即原地撑开放大透镜，方便直观按住滑选
-      if (cur.el.contains(e.target as Node)) {
-        if (!active) snapTo(cur);
-        active = true;
+      const isOther =
+        !cur.el.contains(optionEl) &&
+        !optionEl.hasAttribute("disabled") &&
+        !optionEl.hasAttribute("data-disabled");
+
+      if (isOther && !isElevated()) {
         pressed = true;
-        containerEl.dataset.mwLensMoving = "1";
+        holdTimer = setTimeout(appearAtPointer, RAIL_HOLD_MS);
+      } else if (cur.el.contains(optionEl)) {
+        if (!isElevated()) snapTo(cur);
+        moving = true;
+        pressed = true;
         canvasHandle?.invalidate();
       }
     },
@@ -1248,19 +1807,22 @@ export function attachRailLens(
   const onMove = (e: PointerEvent) => {
     if (dragPointerId === null || e.pointerId !== dragPointerId) return;
     const pos = localPos(e);
-    if (!dragMoved && Math.hypot(pos.x - dragStartX, pos.y - dragStartY) < 6) return;
-    if (!dragMoved) {
-      dragMoved = true;
+    if (!dragMoved && Math.hypot(pos.x - dragStartX, pos.y - dragStartY) < 4) return;
+    dragMoved = true;
+    dragPoint = pos;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      appearAtPointer();
+    } else if (!isElevated()) {
       const cur = measureActive();
-      if (cur && !active) {
+      if (cur) {
         target = cur;
         snapTo(cur);
       }
-      active = true;
+      moving = true;
       pressed = true;
-      containerEl.dataset.mwLensMoving = "1";
     }
-    dragPoint = pos;
     canvasHandle?.invalidate();
   };
 
@@ -1271,18 +1833,22 @@ export function attachRailLens(
     dragPointerId = null;
     dragMoved = false;
     pressed = false;
-    dragPoint = null;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
 
     if (wasDragged && e.type !== "pointercancel") {
       const chosen = nearestOption(endPos.x, endPos.y);
       if (chosen && target && chosen.el !== target.el) {
-        // 先标记程序化点击放行，再拦截紧随其后的浏览器原生 pointer click
         programmaticClick = true;
         try {
           chosen.el.click();
         } finally {
           programmaticClick = false;
         }
+      } else {
+        apart = false;
       }
       suppressNextClick = true;
       if (suppressTimer) clearTimeout(suppressTimer);
@@ -1291,15 +1857,24 @@ export function attachRailLens(
         suppressTimer = null;
       }, 60);
     }
+
+    if (apart) {
+      if (e.type === "pointercancel") startLeaving();
+      else graceTimer = setTimeout(startLeaving, RAIL_GRACE_MS);
+    }
+
+    dragPoint = null;
     canvasHandle?.invalidate();
   };
 
   const onBlur = () => {
     if (dragPointerId === null && !pressed) return;
+    clearTimers();
     dragPointerId = null;
     dragMoved = false;
     pressed = false;
     dragPoint = null;
+    if (apart) startLeaving();
     canvasHandle?.invalidate();
   };
 
@@ -1328,16 +1903,27 @@ export function attachRailLens(
   return {
     sync,
     setDisabled: (next) => {
+      if (next === disabled) return;
       disabled = next;
-      if (disabled) stopLens();
+      if (disabled) {
+        clearTimers();
+        moving = false;
+        pressed = false;
+        apart = false;
+        leaving = false;
+        dragPoint = null;
+        clearAllDatasets();
+      }
+      canvasHandle?.invalidate();
     },
     destroy: () => {
+      clearTimers();
       if (suppressTimer) {
         clearTimeout(suppressTimer);
         suppressTimer = null;
       }
       ac.abort();
-      delete containerEl.dataset.mwLensMoving;
+      clearAllDatasets();
       canvasHandle?.destroy();
     },
   };

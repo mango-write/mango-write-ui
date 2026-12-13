@@ -48,9 +48,23 @@ export interface LensState {
   stretchX: number;
   stretchY: number;
   shiftX: number;
+  /** 可选纵向速度偏移（供纵向 Slider 透镜使用） */
+  shiftY?: number;
   /** 可选覆盖静止霜色（CSS 颜色或解析后的 RGB） */
   frostCenter?: [number, number, number];
   frostEdge?: [number, number, number];
+  /** iOS 26 对角弧面贴边高光强度（0~1，默认 0） */
+  bezelShine?: number;
+  /** 极细内描边透明度（0~1，默认 0） */
+  rimBorderAlpha?: number;
+  /** 极细内描边颜色（RGB 0~1，默认纯白） */
+  rimBorderRgb?: [number, number, number];
+  /** 极细内描边宽度（CSS px，默认 0.75） */
+  rimBorderWidth?: number;
+  /** 顶面基础微压暗（默认 0.02，分段静止胶囊可设 0 避免顶部发灰） */
+  topBase?: number;
+  /** 仅透镜模式下前景文字层不透明度（0~1；未设置时按 uFrost 平滑显露） */
+  fgAlpha?: number;
   visible?: boolean;
 }
 
@@ -94,7 +108,7 @@ export function scaleLensOptics(o: LensOptics, k: number): LensOptics {
 }
 
 /**
- * 在静止实心胶囊与按压清澈透镜之间插值；`press` 允许随弹簧轻度过冲（-0.12..1.15）。
+ * 在静止胶囊与按压清澈透镜之间插值；限制 press >= 0 防止松手回弹缩得比静止尺寸更小。
  */
 export function computePressedLens(
   press: number,
@@ -103,7 +117,7 @@ export function computePressedLens(
   frostAtRest: number,
   o: LensOptics = SLIDER_LENS_OPTICS,
 ): Omit<LensState, "x" | "y" | "stretchX" | "stretchY" | "shiftX"> {
-  const p = clamp(press, -0.12, 1.15);
+  const p = clamp(press, 0, 1.12);
   const pc = clamp(press, 0, 1);
   const hx = lerp(rest.w / 2, held.w / 2, p);
   const hy = lerp(rest.h / 2, held.h / 2, p);

@@ -15,6 +15,7 @@ export type LensRgb = [number, number, number];
 
 export interface ResolvedLensTokens {
   dark: boolean;
+  invalid: boolean;
   surfaceCss: string;
   surfaceRgb: LensRgb;
   trackCss: string;
@@ -26,6 +27,7 @@ export interface ResolvedLensTokens {
   knobRgb: LensRgb;
   knobEdgeRgb: LensRgb;
   onAccentCss: string;
+  parseColor: (css: string) => [number, number, number, number];
 }
 
 export interface LensViewSpec {
@@ -38,6 +40,8 @@ export interface LensViewSpec {
   /** 画布相对宿主的偏移（CSS px，负值用于给膨胀透镜和柔和投影留呼吸空间） */
   offsetX: number;
   offsetY: number;
+  /** 可选覆盖画布堆叠层级（例如分段控件静止态落于文字下方 z-index: 0，移动/按压态升至文字上方 z-index: 3） */
+  zIndex?: number;
   /** 物理步进；返回 true 表示仍在运动 */
   step?: (dt: number, reducedMotion: boolean) => boolean;
   /** 绘制底层 bg（轨道/选框/勾线）与可选顶层 fg，并返回透镜几何光学状态 */
@@ -46,6 +50,8 @@ export interface LensViewSpec {
     fg: CanvasRenderingContext2D,
     tokens: ResolvedLensTokens,
   ) => LensState;
+  /** 画布本帧输出完毕后回调（用于仅在首帧真实落笔后隐藏 DOM 底托，零闪烁） */
+  onDrawn?: () => void;
   /** 高光随指针轻度偏转（默认 true） */
   cursorLight?: boolean;
   /** 1 = 清澈透镜下隐藏 fg，透出折射 bg（预留给分段透镜） */
@@ -54,6 +60,8 @@ export interface LensViewSpec {
 
 export interface LensViewHandle {
   invalidate: () => void;
+  /** 在透镜中心触发一束轻柔的落位微光（源自 liquid-glass brief glow） */
+  pulseLight: () => void;
   destroy: () => void;
 }
 
@@ -116,6 +124,12 @@ layout( std140 ) uniform Lens {
   float uShSoft;
   float uShOff;
   float uShOp;
+  float uTopBase;
+  float uBezelShine;
+  float uCssPx;
+  vec4 uRimBorder;
+  float uRimBorderW;
+  float uFgAlpha;
 };
 uniform sampler2D uBack;
 uniform sampler2D uFront;
@@ -227,7 +241,7 @@ void main() {
   glass = vec3( ( texelR.xyz + ( vec3( ( 1.0 - texelR.w ) ) * uSurface ) ).x, ( texelG.xyz + ( vec3( ( 1.0 - texelG.w ) ) * uSurface ) ).y, ( texelB.xyz + ( vec3( ( 1.0 - texelB.w ) ) * uSurface ) ).z );
 
   nx = ( local.x / uHalf.x );
-  glass = ( glass * pow( clamp( ( vec3( 1.0 ) - ( vec3( 1.0, 1.0, 0.72 ) * vec3( ( ( ( ( smoothstep( 0.75, -0.05, ( local.y / uHalf.y ) ) * ( ( nx * -0.12 ) + 1.0 ) ) * uTopRefl ) * 0.6 ) + 0.02 ) ) ) ), vec3( 0.0 ), vec3( 1.0 ) ), vec3( 0.45454545454545453 ) ) );
+  glass = ( glass * pow( clamp( ( vec3( 1.0 ) - ( vec3( 1.0, 1.0, 0.72 ) * vec3( ( ( ( ( smoothstep( 0.75, -0.05, ( local.y / uHalf.y ) ) * ( ( nx * -0.12 ) + 1.0 ) ) * uTopRefl ) * 0.6 ) + uTopBase ) ) ) ), vec3( 0.0 ), vec3( 1.0 ) ), vec3( 0.45454545454545453 ) ) );
 
   glass = mix( glass, mix( uFrostCenter, uFrostEdge, pow( depth, 1.6 ) ), uFrost );
 
@@ -253,12 +267,22 @@ void main() {
   glass = mix( glass, vec3( 1.0, 1.0, 1.0 ), ( uLight.w * max( ( 1.0 - ( length( ( ( p - uCenter ) - uLight.xy ) ) / max( uLight.z, 0.001 ) ) ), 0.0 ) ) );
 
   aa = max( fwidth( dist ), 0.0001 );
+  if ( uRimBorderW > 0.0 && uRimBorder.w > 0.0 ) {
+    glass = mix( glass, uRimBorder.rgb, smoothstep( -uRimBorderW - aa, -uRimBorderW + aa, dist ) * uRimBorder.w );
+  }
+  if ( uBezelShine > 0.0 ) {
+    float toLight = abs( sdfDir.x + sdfDir.y );
+    float along = max( -dist, 0.0 ) / ( 1.22 * uCssPx * sqrt( max( 1.0, toLight ) ) );
+    if ( along < 1.0 ) {
+      glass = mix( glass, vec3( 1.0 ), uBezelShine * pow( min( 1.0, toLight ), 1.5 ) * ( 1.0 - pow( along, 1.5 ) ) );
+    }
+  }
   mask = ( smoothstep( aa, ( - aa ), dist ) * uLensOn );
 
   // Foreground layer on top:
   // uFgHide <= 1.5: 控件全量替换模式（Switch/Slider/Checkbox），透镜外画 base+阴影
   // uFgHide > 1.5:  仅透镜模式（SelectButton），透镜外保持完全透明只留柔影，由原生 DOM 显示清晰文字；
-  //                 透镜内清澈折射时隐藏 fg，落稳回白胶囊（uFrost > 0.6）时平滑显露 fg，彻底杜绝重影
+  //                 静止态位于文字下方（uFgAlpha=0），移动/按压态位于文字上方按 uFgAlpha 平滑交接
   stFg = vec2( vUv.x, vUv.y );
   stFront = stFg;
   fgTexel = texture( uFront, stFront );
@@ -267,7 +291,8 @@ void main() {
   keep = pow( clamp( ( 1.0 - ( ( clamp( ( ( ( ( ( 1.0 - smoothstep( -6.0, uShSoft, ( ( length( max( qNear, 0.0 ) ) + min( max( qNear.x, qNear.y ), 0.0 ) ) - uRadius ) ) ) * uShOp ) + ( ( 1.0 - smoothstep( -10.0, ( uShSoft * 1.5 ), ( ( length( max( qFar, 0.0 ) ) + min( max( qFar.x, qFar.y ), 0.0 ) ) - uRadius ) ) ) * uShOp ) ) * ( ( smoothstep( -0.1, 0.9, ( local.y / uHalf.y ) ) * 0.92 ) + 0.08 ) ) * smoothstep( -4.0, 14.0, dist ) ), 0.0, 0.85 ) * smoothstep( 0.0, 14.0, min( min( px.x, px.y ), min( ( uSize.x - px.x ), ( uSize.y - px.y ) ) ) ) ) * uLensOn ) ), 0.0, 1.0 ), 0.45454545454545453 );
 
   if ( uFgHide > 1.5 ) {
-    fg = fgTexel * vec4( mask * smoothstep( 0.6, 0.95, uFrost ) );
+    float fgMix = uFgAlpha >= 0.0 ? uFgAlpha : smoothstep( 0.6, 0.95, uFrost );
+    fg = fgTexel * vec4( mask * fgMix );
     col = fg + mix( vec4( 0.0, 0.0, 0.0, ( 1.0 - keep ) ), vec4( clamp( glass, vec3( 0.0 ), vec3( 1.0 ) ), 1.0 ), mask ) * vec4( 1.0 - fg.w );
   } else {
     fg = ( fgTexel * vec4( ( 1.0 - ( ( mask * ( 1.0 - uFrost ) ) * uFgHide ) ) ) );
@@ -309,6 +334,12 @@ const UNIFORM_NAMES = [
   "uShSoft",
   "uShOff",
   "uShOp",
+  "uTopBase",
+  "uBezelShine",
+  "uCssPx",
+  "uRimBorder",
+  "uRimBorderW",
+  "uFgAlpha",
 ] as const;
 
 type UniformName = (typeof UNIFORM_NAMES)[number];
@@ -328,6 +359,7 @@ interface InternalLensView {
   dirty: boolean;
   visible: boolean;
   ready: boolean;
+  manageReady: boolean;
   lensX: number;
   lensY: number;
   lensHx: number;
@@ -337,6 +369,7 @@ interface InternalLensView {
   lightX: number;
   lightY: number;
   lightPress: boolean;
+  lightHold: number;
   onDetach?: () => void;
 }
 
@@ -423,8 +456,10 @@ function createLensEngine(doc: Document): LensEngine | null {
     const surfaceCss = resolveSurfaceCss(host);
     const sRgba = parseRgba(surfaceCss);
     const surfaceRgb: LensRgb = [sRgba[0], sRgba[1], sRgba[2]];
+    const scopedTheme = (host.closest("[data-theme]") as HTMLElement | null)?.dataset.theme;
     const luma = 0.299 * surfaceRgb[0] + 0.587 * surfaceRgb[1] + 0.114 * surfaceRgb[2];
-    const dark = luma < 0.5;
+    const dark =
+      scopedTheme === "dark" ? true : scopedTheme === "light" ? false : luma < 0.5;
     const invalid = host.hasAttribute("data-invalid");
     const accentCss = invalid
       ? readVar("--danger", formatCssColor(220, 38, 38))
@@ -439,6 +474,7 @@ function createLensEngine(doc: Document): LensEngine | null {
     ];
     return {
       dark,
+      invalid,
       surfaceCss,
       surfaceRgb,
       trackCss: readVar(
@@ -462,6 +498,7 @@ function createLensEngine(doc: Document): LensEngine | null {
       knobRgb,
       knobEdgeRgb,
       onAccentCss: readVar("--text-on-accent", formatCssColor(255, 255, 255)),
+      parseColor: parseRgba,
     };
   };
 
@@ -703,6 +740,8 @@ function createLensEngine(doc: Document): LensEngine | null {
     v.canvas.style.top = `${spec.offsetY}px`;
     v.canvas.style.width = `${spec.width}px`;
     v.canvas.style.height = `${spec.height}px`;
+    if (spec.zIndex !== undefined) v.canvas.style.zIndex = String(spec.zIndex);
+    else v.canvas.style.removeProperty("z-index");
 
     if (v.devW !== devW || v.devH !== devH || v.dpr !== dpr) {
       v.devW = devW;
@@ -781,7 +820,7 @@ function createLensEngine(doc: Document): LensEngine | null {
     block[at.uBevel] = Math.max(1, lens.bevel);
     block[at.uRefract] = lens.refract;
     block[at.uShift] = lens.shiftX;
-    block[at.uShift + 1] = 0;
+    block[at.uShift + 1] = lens.shiftY ?? 0;
     block[at.uMag] = lens.mag;
     block[at.uDisp] = lens.disp;
     block[at.uBlurC] = lens.blurCenter;
@@ -814,6 +853,16 @@ function createLensEngine(doc: Document): LensEngine | null {
     block[at.uShSoft] = lens.shadowSoftness;
     block[at.uShOff] = lens.shadowOffset;
     block[at.uShOp] = lens.shadowOpacity;
+    block[at.uTopBase] = lens.topBase ?? 0.02;
+    block[at.uBezelShine] = lens.bezelShine ?? 0;
+    block[at.uCssPx] = 1 / Math.max(spec.unit, 0.1);
+    const rb = lens.rimBorderRgb ?? [1, 1, 1];
+    block[at.uRimBorder] = rb[0];
+    block[at.uRimBorder + 1] = rb[1];
+    block[at.uRimBorder + 2] = rb[2];
+    block[at.uRimBorder + 3] = lens.rimBorderAlpha ?? 0;
+    block[at.uRimBorderW] = (lens.rimBorderWidth ?? 0.75) / Math.max(spec.unit, 0.1);
+    block[at.uFgAlpha] = lens.fgAlpha ?? -1;
 
     gl.viewport(0, 0, devW, devH);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, block);
@@ -824,8 +873,11 @@ function createLensEngine(doc: Document): LensEngine | null {
 
     if (!v.ready && getFrostConfig().resolvedTier === "liquid") {
       v.ready = true;
-      v.host.dataset.mwLensReady = "";
+      if (v.manageReady) {
+        v.host.dataset.mwLensReady = "";
+      }
     }
+    spec.onDrawn?.();
   };
 
   const tick = (now: number) => {
@@ -841,13 +893,19 @@ function createLensEngine(doc: Document): LensEngine | null {
       const stepped = spec.step ? spec.step(dt, reduced) : false;
       let glowing = false;
       if (!reduced) {
-        glowing = stepSpring(
-          v.lightGlow,
-          v.lightPress ? 1 : 0,
-          v.lightPress ? MOTION_SPRINGS.press : { omega: 14, zeta: 1 },
-          dt,
-        );
+        if (v.lightHold > 0) {
+          v.lightHold = Math.max(0, v.lightHold - dt);
+        }
+        const lit = v.lightPress || v.lightHold > 0;
+        glowing =
+          stepSpring(
+            v.lightGlow,
+            lit ? 1 : 0,
+            lit ? MOTION_SPRINGS.press : { omega: 12, zeta: 1 },
+            dt,
+          ) || v.lightHold > 0;
       } else {
+        v.lightHold = 0;
         v.lightGlow.x = v.lightGlow.v = 0;
       }
       if (stepped || glowing) {
@@ -878,7 +936,9 @@ function createLensEngine(doc: Document): LensEngine | null {
     themeMo = null;
     for (const v of views) {
       v.ready = false;
-      delete v.host.dataset.mwLensReady;
+      if (v.manageReady) {
+        delete v.host.dataset.mwLensReady;
+      }
       if (v.bgTex) {
         gl.deleteTexture(v.bgTex);
         v.bgTex = null;
@@ -920,7 +980,9 @@ function createLensEngine(doc: Document): LensEngine | null {
     remove: (v) => {
       views.delete(v);
       v.ready = false;
-      delete v.host.dataset.mwLensReady;
+      if (v.manageReady) {
+        delete v.host.dataset.mwLensReady;
+      }
       if (v.bgTex) {
         gl.deleteTexture(v.bgTex);
         v.bgTex = null;
@@ -954,12 +1016,14 @@ function getOrCreateLensEngine(doc: Document): LensEngine | null {
 export function bindLensCanvas(
   host: HTMLElement,
   getSpec: () => LensViewSpec,
-  options?: { onDetach?: () => void },
+  options?: { onDetach?: () => void; onResize?: () => void; manageReady?: boolean },
 ): LensViewHandle {
   const doc = host.ownerDocument;
+  const manageReady = options?.manageReady !== false;
   let view: InternalLensView | null = null;
   let io: IntersectionObserver | null = null;
   let ro: ResizeObserver | null = null;
+  let attrMo: MutationObserver | null = null;
   let destroyed = false;
 
   const detach = () => {
@@ -968,12 +1032,16 @@ export function bindLensCanvas(
     io = null;
     ro?.disconnect();
     ro = null;
+    attrMo?.disconnect();
+    attrMo = null;
     if (view) {
       engines.get(doc)?.remove(view);
       view.canvas.remove();
       view = null;
     }
-    delete host.dataset.mwLensReady;
+    if (manageReady) {
+      delete host.dataset.mwLensReady;
+    }
     if (hadView) {
       options?.onDetach?.();
     }
@@ -1008,6 +1076,7 @@ export function bindLensCanvas(
       dirty: true,
       visible: true,
       ready: false,
+      manageReady,
       lensX: 0,
       lensY: 0,
       lensHx: 0,
@@ -1017,6 +1086,7 @@ export function bindLensCanvas(
       lightX: 0,
       lightY: 0,
       lightPress: false,
+      lightHold: 0,
       onDetach: options?.onDetach,
     };
 
@@ -1035,8 +1105,18 @@ export function bindLensCanvas(
       io.observe(host);
     }
     if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(markDirty);
+      ro = new ResizeObserver(() => {
+        options?.onResize?.();
+        markDirty();
+      });
       ro.observe(host);
+    }
+    if (typeof MutationObserver !== "undefined") {
+      attrMo = new MutationObserver(() => markDirty());
+      attrMo.observe(host, {
+        attributes: true,
+        attributeFilter: ["data-invalid"],
+      });
     }
 
     engine.add(view);
@@ -1061,6 +1141,14 @@ export function bindLensCanvas(
   return {
     invalidate: () => {
       if (!view) return;
+      view.dirty = true;
+      engines.get(doc)?.wake();
+    },
+    pulseLight: () => {
+      if (!view || prefersReducedMotion()) return;
+      view.lightX = 0;
+      view.lightY = 0;
+      view.lightHold = 0.08;
       view.dirty = true;
       engines.get(doc)?.wake();
     },

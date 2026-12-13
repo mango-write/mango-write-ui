@@ -18,6 +18,7 @@
   --mw-select-button-inset: var(--space-0-5);
 
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -43,12 +44,14 @@
   z-index: 0;
   border-radius: var(--radius-full);
   background-color: var(--mw-select-button-thumb);
-  box-shadow: var(--shadow-raised);
+  background-image: var(--frost-specular);
+  box-shadow: var(--frost-highlight), var(--shadow-raised);
   pointer-events: none;
   opacity: 0;
 }
 
-/* 移动放大透镜已出帧接管期间隐藏静止实心底托，避免双层重影；降档/失联时自动恢复 DOM 选中态 */
+/* WebGL2 液态玻璃透镜首帧出画接管后隐藏 DOM 扁平底托（含静止态与游走态）；降档/多选/失联时自动恢复 */
+.mw-select-button[data-mw-lens-ready][data-mw-lens-active="1"] .mw-select-button__indicator,
 .mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__indicator {
   opacity: 0 !important;
 }
@@ -101,15 +104,19 @@
 .mw-select-button__item--active,
 .mw-select-button__item[data-state="checked"] {
   background-color: var(--mw-select-button-thumb);
-  box-shadow: var(--shadow-raised);
+  background-image: var(--frost-specular);
+  box-shadow: var(--frost-highlight), var(--shadow-raised);
   color: var(--text-primary);
 }
 
 .mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item--active,
 .mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item[data-state="checked"],
+.mw-select-button[data-mw-lens-ready][data-mw-lens-active="1"] .mw-select-button__item--active,
+.mw-select-button[data-mw-lens-ready][data-mw-lens-active="1"] .mw-select-button__item[data-state="checked"],
 .mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item--active,
 .mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item[data-state="checked"] {
   background-color: transparent;
+  background-image: none;
   box-shadow: none;
 }
 

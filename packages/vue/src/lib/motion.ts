@@ -145,6 +145,9 @@ export const vSwitchMotion: Directive<HTMLElement, SwitchMotionDirectiveValue> =
 
 export interface SliderMotionDirectiveValue {
   fraction: number;
+  startFraction?: number;
+  range?: boolean;
+  orientation?: "horizontal" | "vertical";
   enabled: boolean;
   ticks?: readonly number[];
 }
@@ -160,6 +163,9 @@ export const vSliderMotion: Directive<HTMLElement, SliderMotionDirectiveValue | 
     const stopMotion = attachSliderMotion(el);
     const lens = attachSliderLens(el, {
       initialFraction: opts?.fraction ?? 0,
+      initialStartFraction: opts?.startFraction ?? 0,
+      range: opts?.range,
+      orientation: opts?.orientation,
       enabled: Boolean(opts?.enabled),
       ticks: opts?.ticks,
     });
@@ -169,8 +175,9 @@ export const vSliderMotion: Directive<HTMLElement, SliderMotionDirectiveValue | 
     const state = sliderHandles.get(el);
     const opts = binding.value;
     if (!state || !opts) return;
+    state.lens.setMode({ range: opts.range, orientation: opts.orientation });
     state.lens.setEnabled(Boolean(opts.enabled));
-    state.lens.setFraction(opts.fraction);
+    state.lens.setFraction(opts.fraction, opts.startFraction);
     state.lens.setTicks(opts.ticks ?? []);
   },
   beforeUnmount(el) {

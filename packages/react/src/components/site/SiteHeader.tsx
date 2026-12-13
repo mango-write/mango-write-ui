@@ -15,6 +15,25 @@ import { useThemePreference } from "../../lib/theme";
 import { useFrostSurfaceRef } from "../../lib/frost";
 import AppLogo from "../AppLogo";
 
+function SiteHeaderDropdownSurface({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  const frostRef = useFrostSurfaceRef<HTMLDivElement>({
+    variant: "thick",
+    motion: "grow",
+    open: true,
+  });
+  return (
+    <div ref={frostRef} className={className}>
+      {children}
+    </div>
+  );
+}
+
 export interface SiteNavChild {
   label: string;
   href: string;
@@ -422,9 +441,11 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                                 .filter(Boolean)
                                 .join(" ")}
                             >
-                              <div
+                              <SiteHeaderDropdownSurface
                                 className={[
                                   "mw-site-header__dropdown",
+                                  "mw-frost",
+                                  "mw-frost--thick",
                                   isMega ? "mw-site-header__dropdown--mega" : undefined,
                                 ]
                                   .filter(Boolean)
@@ -473,7 +494,7 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                                     ))}
                                   </div>
                                 ))}
-                              </div>
+                              </SiteHeaderDropdownSurface>
                             </div>
                           );
                         })() : null}

@@ -176,10 +176,20 @@ export function useSwitchMotion(
 
 export function useSliderMotion(
   node: HTMLElement | null,
-  options?: { fraction: number; enabled: boolean; ticks?: readonly number[] },
+  options?: {
+    fraction: number;
+    startFraction?: number;
+    range?: boolean;
+    orientation?: "horizontal" | "vertical";
+    enabled: boolean;
+    ticks?: readonly number[];
+  },
 ): void {
   const lensRef = useRef<SliderLensHandle | null>(null);
   const initialFractionRef = useRef(options?.fraction ?? 0);
+  const initialStartFractionRef = useRef(options?.startFraction ?? 0);
+  const initialRangeRef = useRef(Boolean(options?.range));
+  const initialOrientationRef = useRef<"horizontal" | "vertical">(options?.orientation ?? "horizontal");
   const initialEnabledRef = useRef(Boolean(options?.enabled));
   const initialTicksRef = useRef(options?.ticks ?? []);
 
@@ -188,6 +198,9 @@ export function useSliderMotion(
     const stopMotion = attachSliderMotion(node);
     const lens = attachSliderLens(node, {
       initialFraction: initialFractionRef.current,
+      initialStartFraction: initialStartFractionRef.current,
+      range: initialRangeRef.current,
+      orientation: initialOrientationRef.current,
       enabled: initialEnabledRef.current,
       ticks: initialTicksRef.current,
     });
@@ -202,12 +215,23 @@ export function useSliderMotion(
   useEffect(() => {
     if (!options) return;
     initialFractionRef.current = options.fraction;
+    initialStartFractionRef.current = options.startFraction ?? 0;
+    initialRangeRef.current = Boolean(options.range);
+    initialOrientationRef.current = options.orientation ?? "horizontal";
     initialEnabledRef.current = options.enabled;
     initialTicksRef.current = options.ticks ?? [];
+    lensRef.current?.setMode({ range: options.range, orientation: options.orientation });
     lensRef.current?.setEnabled(options.enabled);
-    lensRef.current?.setFraction(options.fraction);
+    lensRef.current?.setFraction(options.fraction, options.startFraction);
     lensRef.current?.setTicks(options.ticks ?? []);
-  }, [options?.fraction, options?.enabled, options?.ticks]);
+  }, [
+    options?.fraction,
+    options?.startFraction,
+    options?.range,
+    options?.orientation,
+    options?.enabled,
+    options?.ticks,
+  ]);
 }
 
 export function useCapLens(
