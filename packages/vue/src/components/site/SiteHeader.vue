@@ -304,7 +304,8 @@ onUnmounted(() => {
                 :class="{ 'is-mega': groupedChildren(item.children).length >= 2 }"
               >
                 <div
-                  class="mw-site-header__dropdown"
+                  v-frost-surface="{ variant: 'thick', motion: 'grow', open: true }"
+                  class="mw-site-header__dropdown mw-frost mw-frost--thick"
                   :class="{ 'mw-site-header__dropdown--mega': groupedChildren(item.children).length >= 2 }"
                 >
                   <div

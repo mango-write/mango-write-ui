@@ -224,6 +224,7 @@ html.mw-lowfx .mw-lens-canvas,
 
 .mw-lens-canvas {
   position: absolute;
+  max-width: none;
   pointer-events: none;
   z-index: 2;
 }

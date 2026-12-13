@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref, withDirectives } from "vue";
 import { mount } from "@vue/test-utils";
-import { attachToastSwipe } from "@mango-write/ui-core/runtime/motion";
-import { attachSwitchLens } from "@mango-write/ui-core/runtime/lens";
+import { attachRailIndicator, attachToastSwipe } from "@mango-write/ui-core/runtime/motion";
+import { attachRailLens, attachSliderLens, attachSwitchLens } from "@mango-write/ui-core/runtime/lens";
 import Reveal from "../components/Reveal.vue";
 import Swap from "../components/Swap.vue";
 import {
@@ -247,5 +247,97 @@ describe("vue/lib/frost global controller", () => {
     stop();
     card.remove();
     vi.useRealTimers();
+  });
+
+  it("clears all rail lens datasets on disable/destroy and ignores pointer gestures in lightweight tier", () => {
+    initFrost({ defaultTier: "lightweight" });
+    const rail = document.createElement("div");
+    rail.className = "mw-select-button";
+    const btnA = document.createElement("button");
+    btnA.className = "mw-select-button__item mw-select-button__item--active";
+    btnA.dataset.state = "checked";
+    const btnB = document.createElement("button");
+    btnB.className = "mw-select-button__item";
+    btnB.dataset.state = "unchecked";
+    rail.append(btnA, btnB);
+    document.body.appendChild(rail);
+
+    const onClickB = vi.fn();
+    btnB.addEventListener("click", onClickB);
+
+    const handle = attachRailLens(rail, {
+      activeSelector: '.mw-select-button__item--active, .mw-select-button__item[data-state="checked"]',
+    });
+
+    btnB.dispatchEvent(new PointerEvent("pointerdown", { button: 0, pointerId: 1, clientX: 60, clientY: 14, bubbles: true }));
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 60, clientY: 14 }));
+    btnB.click();
+    expect(onClickB).toHaveBeenCalledTimes(1);
+
+    rail.dataset.mwLensActive = "1";
+    rail.dataset.mwLensMoving = "1";
+    rail.dataset.mwLensTraveling = "1";
+    handle.setDisabled(true);
+    expect(rail.dataset.mwLensActive).toBeUndefined();
+    expect(rail.dataset.mwLensMoving).toBeUndefined();
+    expect(rail.dataset.mwLensTraveling).toBeUndefined();
+
+    handle.destroy();
+    rail.remove();
+  });
+
+  it("supports range and vertical mode transitions in attachSliderLens without leaking canvases", () => {
+    initFrost({ defaultTier: "lightweight" });
+    const slider = document.createElement("div");
+    slider.className = "mw-slider";
+    const track = document.createElement("div");
+    track.className = "mw-slider__track";
+    const h1 = document.createElement("span");
+    h1.className = "mw-slider__handle";
+    slider.append(track, h1);
+    document.body.appendChild(slider);
+
+    const handle = attachSliderLens(slider, {
+      initialFraction: 0.7,
+      initialStartFraction: 0.2,
+      range: true,
+      orientation: "horizontal",
+      enabled: true,
+      ticks: [0, 50, 100],
+    });
+    handle.setFraction(0.8, 0.3);
+    handle.setMode({ range: false, orientation: "vertical" });
+    handle.setMode({ range: true, orientation: "vertical" });
+    handle.setEnabled(false);
+    handle.destroy();
+    expect(slider.querySelectorAll("canvas").length).toBe(0);
+    slider.remove();
+  });
+
+  it("insets vertical TabList underline indicator to match CSS ::after inset-block", () => {
+    const rail = document.createElement("div");
+    rail.className = "mw-tab-list";
+    rail.setAttribute("aria-orientation", "vertical");
+    const tab = document.createElement("button");
+    tab.className = "mw-tab";
+    tab.dataset.state = "active";
+    tab.dataset.orientation = "vertical";
+    Object.defineProperty(tab, "offsetWidth", { value: 120 });
+    Object.defineProperty(tab, "offsetHeight", { value: 36 });
+    Object.defineProperty(tab, "offsetLeft", { value: 0 });
+    Object.defineProperty(tab, "offsetTop", { value: 10 });
+    rail.appendChild(tab);
+    document.body.appendChild(rail);
+
+    const handle = attachRailIndicator(rail, {
+      mode: "underline",
+      activeSelector: '.mw-tab[data-state="active"]',
+    });
+    const ind = rail.querySelector<HTMLElement>(".mw-tab-list__indicator");
+    expect(ind?.style.translate).toBe("0px 14.00px");
+    expect(Number.parseFloat(ind?.style.height ?? "")).toBe(28);
+
+    handle.destroy();
+    rail.remove();
   });
 });

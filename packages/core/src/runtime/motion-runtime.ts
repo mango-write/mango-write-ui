@@ -501,13 +501,22 @@ export function attachRailIndicator(
       hide();
       return;
     }
-    const x = active.offsetLeft;
-    const y = active.offsetTop;
     const vertical =
       railEl.getAttribute("aria-orientation") === "vertical" ||
       active.getAttribute("data-orientation") === "vertical";
+    const x = active.offsetLeft;
+    let y = active.offsetTop;
+    let targetH = h;
+    if (options.mode === "underline" && vertical) {
+      // 对齐 .mw-tab[data-orientation="vertical"]::after 的 inset-block: var(--space-1)
+      const cs = doc.defaultView?.getComputedStyle(railEl);
+      const rawInset = cs ? Number.parseFloat(cs.getPropertyValue("--space-1")) : 4;
+      const inset = Number.isFinite(rawInset) && rawInset > 0 ? Math.min(rawInset, h * 0.25) : Math.min(4, h * 0.25);
+      y += inset;
+      targetH = Math.max(0, h - inset * 2);
+    }
 
-    target = { x, y, w, h };
+    target = { x, y, w, h: targetH };
 
     if (!initialized || instant || prefersReducedMotion()) {
       cancelDrive?.();
@@ -515,10 +524,10 @@ export function attachRailIndicator(
       sx.x = x;
       sy.x = y;
       sw.x = w;
-      sh.x = h;
+      sh.x = targetH;
       sx.v = sy.v = sw.v = sh.v = 0;
       initialized = true;
-      applyBox(x, y, w, h, vertical);
+      applyBox(x, y, w, targetH, vertical);
       return;
     }
 
@@ -526,9 +535,9 @@ export function attachRailIndicator(
       Math.abs(sx.x - x) < 0.25 &&
       Math.abs(sy.x - y) < 0.25 &&
       Math.abs(sw.x - w) < 0.25 &&
-      Math.abs(sh.x - h) < 0.25
+      Math.abs(sh.x - targetH) < 0.25
     ) {
-      applyBox(x, y, w, h, vertical);
+      applyBox(x, y, w, targetH, vertical);
       return;
     }
 
@@ -750,7 +759,12 @@ export function attachSwitchMotion(
   };
 
   const kick = () => {
-    if (destroyed || prefersReducedMotion() || !(measureTravel() > 0)) {
+    if (
+      destroyed ||
+      prefersReducedMotion() ||
+      rootEl.hasAttribute("data-mw-lens-ready") ||
+      !(measureTravel() > 0)
+    ) {
       pos.x = target;
       pos.v = 0;
       press.x = 0;
@@ -848,7 +862,7 @@ export function attachSliderMotion(rootEl: HTMLElement): () => void {
   };
 
   const kick = () => {
-    if (destroyed || prefersReducedMotion()) {
+    if (destroyed || prefersReducedMotion() || rootEl.hasAttribute("data-mw-lens-ready")) {
       clear();
       return;
     }

@@ -388,7 +388,7 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
     .join(" ");
 
   const hoverFrostRef = useFrostSurfaceRef<HTMLDivElement>(
-    { variant: "regular", motion: "morph", open: isOpen, side },
+    { variant: "thick", motion: "morph", open: isOpen, side },
     panelRef,
   );
 

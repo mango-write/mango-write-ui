@@ -23,6 +23,11 @@ describe("headless/lens-core", () => {
     expect(pressed.refract).toBeGreaterThan(atRest.refract * 10);
     expect(pressed.hx).toBeCloseTo(held.w / 2);
     expect(pressed.shadowOpacity).toBeGreaterThan(0);
+
+    // 松手弹簧负过冲不应让胶囊缩得比静止尺寸更小
+    const undershoot = computePressedLens(-0.1, rest, held, 1, SLIDER_LENS_OPTICS);
+    expect(undershoot.hx).toBeCloseTo(rest.w / 2);
+    expect(undershoot.hy).toBeCloseTo(rest.h / 2);
   });
 
   it("scales spatial optics proportionally to lens height", () => {

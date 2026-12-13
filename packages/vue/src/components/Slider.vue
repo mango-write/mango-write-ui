@@ -226,8 +226,19 @@ function nearestHandleIndex(raw: number): 0 | 1 {
   return Math.abs(raw - start) <= Math.abs(raw - end) ? 0 : 1;
 }
 
+function snapToStep(raw: number): number {
+  const stepVal = validStep.value;
+  if (!stepVal) return raw;
+  const minVal = props.min ?? 0;
+  const steps = Math.round((raw - minVal) / stepVal);
+  const precision = Math.max(countDecimals(minVal), countDecimals(stepVal));
+  const snapped = Number((minVal + steps * stepVal).toFixed(Math.min(20, precision)));
+  return clamp(snapped);
+}
+
 function applyPointer(raw: number) {
-  const nextVal = computeNextValue(raw, props.range ? activeHandle : 0);
+  const snapped = snapToStep(raw);
+  const nextVal = computeNextValue(snapped, props.range ? activeHandle : 0);
   lastPointerValue = nextVal;
   commitValue(nextVal);
 }
@@ -312,7 +323,10 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
     ref="rootRef"
     v-slider-motion="{
       fraction: endPercent / 100,
-      enabled: !range && orientation === 'horizontal',
+      startFraction: startPercent / 100,
+      range,
+      orientation,
+      enabled: true,
       ticks: tickPositions,
     }"
     :class="rootClass"

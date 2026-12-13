@@ -47,6 +47,8 @@ describe("HoverCard", () => {
   it("非交互内容保持 tooltip 与 describedby", async () => {
     const { anchor } = await mountCard(false);
     const panel = document.body.querySelector(".mw-hovercard__panel");
+    expect(panel?.classList.contains("mw-frost")).toBe(true);
+    expect(panel?.classList.contains("mw-frost--thick")).toBe(true);
     expect(panel?.getAttribute("role")).toBe("tooltip");
     expect(anchor.attributes("aria-describedby")).toBe(panel?.id);
     expect(anchor.attributes("aria-haspopup")).toBeUndefined();
