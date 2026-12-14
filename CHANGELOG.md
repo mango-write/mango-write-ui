@@ -2,6 +2,13 @@
 
 参照 Keep a Changelog 组织;版本号以 `package.json` 为准。组件库当前处于 0.x,接口在 1.0 前可能有小幅调整。
 
+## 0.3.2
+
+### 修复
+
+- **SelectButton 缩放容器内默认右侧选中偏移**：`attachRailLens` 改用不受父级 `transform: scale()` 影响的无缩放布局坐标（`offsetLeft`/`offsetTop`/`offsetWidth`/`offsetHeight` + `clientLeft`/`clientTop`），修复挂载在带入场缩放动画的 `Dialog` / `Popover` 中且默认选中右侧选项时液态玻璃胶囊偏左留白的问题。
+- **深色模式霜面顶栏刺眼白框**：`frost-core` 深色态描边对齐 `var.css` 暖墨发丝线（10% 区间），`frost-engine` 下调深色态全边 `uBezelShine` 并在 `.mw-site-header` 等贴边全宽顶栏上关闭四边白框、仅保留底部 `--border-subtle` 发丝线，消除深色下 `.dev-topbar.mw-frost` 与 `.mw-site-header` 的白色外框。
+
 ## 0.3.1
 
 ### 修复

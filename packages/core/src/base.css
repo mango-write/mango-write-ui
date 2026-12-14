@@ -202,7 +202,11 @@ body {
   box-shadow: var(--shadow-overlay) !important;
 }
 
-.mw-site-header[data-mw-frost-host][data-mw-frost-ready],
+.mw-site-header[data-mw-frost-host][data-mw-frost-ready] {
+  border-bottom-color: var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
 [data-mw-frost-flat][data-mw-frost-host][data-mw-frost-ready] {
   box-shadow: none !important;
 }
