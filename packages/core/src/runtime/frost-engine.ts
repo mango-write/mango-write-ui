@@ -735,6 +735,19 @@ function createFrostEngine(doc: Document): FrostEngine | null {
       v.flashHeight * (MOTION_GLOW.selectReach + MOTION_GLOW.selectSpread * clamp(v.flashSpread.x));
     const flashAmount = v.flashGlow.x > 0.004 ? Math.max(0, v.flashGlow.x) * MOTION_GLOW.amount : 0;
 
+    // 贴边全宽顶栏（仅留底边，无上/左/右边框）不画四边弧面高光与白框，底边发丝线交由 CSS --border-subtle
+    const edgePinned =
+      host.classList.contains("mw-site-header") ||
+      (pxOf(st.borderTopWidth) === 0 &&
+        pxOf(st.borderLeftWidth) === 0 &&
+        pxOf(st.borderRightWidth) === 0 &&
+        pxOf(st.borderBottomWidth) > 0);
+    const flatBar = host.hasAttribute("data-mw-frost-flat");
+    const bezelShine = edgePinned
+      ? 0
+      : (dark ? (flatBar ? 0.08 : 0.16) : 0.72) * optics.rimLight;
+    const borderAlpha = edgePinned ? 0 : optics.borderAlpha;
+
     sent.length = names.length = sizes.length = 0;
     setU("uSize", devW, devH);
     setU("uUnit", unit * dpr);
@@ -745,7 +758,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     setU("uCorners", cTL, cTR, cBR, cBL);
     setU("uFieldCorners", fieldR(cTL), fieldR(cTR), fieldR(cBR), fieldR(cBL));
     setU("uBezel", bezelU, pullU, zoom, splitAmt);
-    setU("uBezelShine", (dark ? 0.55 : 0.72) * optics.rimLight);
+    setU("uBezelShine", bezelShine);
     setU("uFrost", optics.tintCover);
     setU("uFrostBlur", optics.blurPx / unit);
     setU("uSaturation", optics.saturation);
@@ -755,7 +768,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     setU("uColor", optics.tintRgb[0], optics.tintRgb[1], optics.tintRgb[2]);
     setU("uBorder", optics.borderRgb[0], optics.borderRgb[1], optics.borderRgb[2]);
     setU("uBorderWidth", optics.borderWidth / unit);
-    setU("uBorderAlpha", optics.borderAlpha);
+    setU("uBorderAlpha", borderAlpha);
 
     const deep = (MIRROR.depth * Math.max(1, Math.min(w / 2, h / 2, reach))) / unit;
     const shares = MIRROR.near + MIRROR.mid + MIRROR.far;

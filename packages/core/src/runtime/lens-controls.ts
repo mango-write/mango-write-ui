@@ -1186,11 +1186,13 @@ function paintRailScene(
   onReady: () => void,
 ) {
   const rootRect = containerEl.getBoundingClientRect();
+  const rootW = containerEl.offsetWidth || rootRect.width;
+  const rootH = containerEl.offsetHeight || rootRect.height;
   const rootStyle = getComputedStyle(containerEl);
-  const rawRadius = parseFloat(rootStyle.borderTopLeftRadius) || rootRect.height / 2;
-  const trackR = Math.min(rawRadius, rootRect.width / 2, rootRect.height / 2);
+  const rawRadius = parseFloat(rootStyle.borderTopLeftRadius) || rootH / 2;
+  const trackR = Math.min(rawRadius, rootW / 2, rootH / 2);
 
-  drawRoundRect(bg, ox, oy, rootRect.width, rootRect.height, trackR);
+  drawRoundRect(bg, ox, oy, rootW, rootH, trackR);
   bg.fillStyle = trackCss;
   bg.fill();
 
@@ -1313,38 +1315,66 @@ export function attachRailLens(
     }
   };
 
-  const measureItems = (): RailOptionBox[] => {
+  // 使用无缩放布局坐标（offsetLeft/offsetTop/offsetWidth/offsetHeight + clientLeft/clientTop），
+  // 防止 SelectButton 挂载在带 transform: scale() 入场动画的 Dialog/Popover 内时被 getBoundingClientRect() 锁死在缩放后的错误位置。
+  const measureInContainer = (el: HTMLElement): RailOptionBox | null => {
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (w > 1 && h > 1) {
+      let left = 0;
+      let top = 0;
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== containerEl) {
+        left += cur.offsetLeft;
+        top += cur.offsetTop;
+        const parent = cur.offsetParent as HTMLElement | null;
+        if (!parent) break;
+        if (parent !== containerEl) {
+          left += parent.clientLeft;
+          top += parent.clientTop;
+        }
+        cur = parent;
+      }
+      if (cur === containerEl) {
+        return {
+          el,
+          x: containerEl.clientLeft + left + w / 2,
+          y: containerEl.clientTop + top + h / 2,
+          w,
+          h,
+        };
+      }
+    }
     const a = containerEl.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    if (!(b.width > 1 && b.height > 1)) return null;
+    const sx = a.width > 0 && containerEl.offsetWidth > 0 ? containerEl.offsetWidth / a.width : 1;
+    const sy = a.height > 0 && containerEl.offsetHeight > 0 ? containerEl.offsetHeight / a.height : 1;
+    return {
+      el,
+      x: (b.left - a.left + b.width / 2) * sx,
+      y: (b.top - a.top + b.height / 2) * sy,
+      w: b.width * sx,
+      h: b.height * sy,
+    };
+  };
+
+  const measureItems = (): RailOptionBox[] => {
     const els = Array.from(
       containerEl.querySelectorAll<HTMLElement>(".mw-select-button__item, [role='radio'], [role='tab']"),
     );
-    return els
-      .map((el) => {
-        const b = el.getBoundingClientRect();
-        return {
-          el,
-          x: b.left - a.left + b.width / 2,
-          y: b.top - a.top + b.height / 2,
-          w: b.width,
-          h: b.height,
-        };
-      })
-      .filter((b) => b.w > 1 && b.h > 1);
+    const out: RailOptionBox[] = [];
+    for (const el of els) {
+      const box = measureInContainer(el);
+      if (box) out.push(box);
+    }
+    return out;
   };
 
   const measureActive = (): RailOptionBox | null => {
     const el = containerEl.querySelector<HTMLElement>(options.activeSelector);
     if (!el) return null;
-    const a = containerEl.getBoundingClientRect();
-    const b = el.getBoundingClientRect();
-    if (!(b.width > 1 && b.height > 1)) return null;
-    return {
-      el,
-      x: b.left - a.left + b.width / 2,
-      y: b.top - a.top + b.height / 2,
-      w: b.width,
-      h: b.height,
-    };
+    return measureInContainer(el);
   };
 
   const snapTo = (b: RailOptionBox) => {
@@ -1419,9 +1449,14 @@ export function attachRailLens(
   canvasHandle = bindLensCanvas(
     containerEl,
     () => {
-      const rect = containerEl.getBoundingClientRect();
-      const w = Math.max(Math.round(rect.width) || containerEl.offsetWidth || 120, 24);
-      const h = Math.max(Math.round(rect.height) || containerEl.offsetHeight || 32, 20);
+      const w = Math.max(
+        containerEl.offsetWidth || Math.round(containerEl.getBoundingClientRect().width) || 120,
+        24,
+      );
+      const h = Math.max(
+        containerEl.offsetHeight || Math.round(containerEl.getBoundingClientRect().height) || 32,
+        20,
+      );
       const optH = Math.max(target?.h ?? h - 4, 16);
       const unit = optH / RAIL_OPTION_U;
       // 整数 CSS 边距并扣减 clientLeft/clientTop，确保与 border-box 测量坐标 0.00px 严格对齐
@@ -1569,6 +1604,13 @@ export function attachRailLens(
             selContrast >= contrastRatio(own, trackRgb, tokens.parseColor) ? selectedColor : own;
 
           const drawElevated = isElevated();
+          if (!drawElevated) {
+            const fresh = measureActive();
+            if (fresh) {
+              target = fresh;
+              snapTo(fresh);
+            }
+          }
           paintRailScene(
             bg,
             fg,
@@ -1724,7 +1766,9 @@ export function attachRailLens(
   const win = containerEl.ownerDocument.defaultView;
   const localPos = (e: PointerEvent) => {
     const r = containerEl.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const sx = r.width > 0 && containerEl.offsetWidth > 0 ? containerEl.offsetWidth / r.width : 1;
+    const sy = r.height > 0 && containerEl.offsetHeight > 0 ? containerEl.offsetHeight / r.height : 1;
+    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
   };
 
   // 在未选项上长按/拖拽时直接从指尖萌发清澈液态玻璃透镜（GlassLens `appear` 模型）

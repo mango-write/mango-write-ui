@@ -215,10 +215,12 @@ export function resolveFrostOptics(
   const tintRgb: [number, number, number] = isDark
     ? [34 / 255, 32 / 255, 30 / 255]
     : [252 / 255, 250 / 255, 247 / 255];
-  // 对齐 liquid-glass Card/Pane 极简边线：浅色近乎隐形发丝线，深色清晰柔和白线
-  const borderRgb: [number, number, number] = isDark ? [1, 1, 1] : [31 / 255, 27 / 255, 23 / 255];
-  const borderAlpha = isDark ? lerp(0.42, 0.26, t) : lerp(0.08, 0.05, t);
-  const borderWidth = isDark ? 0.75 : 0.45;
+  // 对齐 var.css --frost-border（10% 暖墨线）：浅色近乎隐形发丝线，深色克制柔光细边，避免暗底出现刺眼白框
+  const borderRgb: [number, number, number] = isDark
+    ? [244 / 255, 240 / 255, 234 / 255]
+    : [31 / 255, 27 / 255, 23 / 255];
+  const borderAlpha = isDark ? lerp(0.14, 0.09, t) : lerp(0.08, 0.05, t);
+  const borderWidth = isDark ? 0.6 : 0.45;
 
   return {
     tintCover,
