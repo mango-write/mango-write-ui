@@ -1,7 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { nextTick } from "vue";
+import { h, nextTick } from "vue";
 import DatePicker from "./DatePicker.vue";
+import Dialog from "./Dialog.vue";
 
 describe("DatePicker", () => {
   afterEach(() => {
@@ -193,6 +194,37 @@ describe("DatePicker", () => {
     expect(wrapper.emitted("clear")).toBeTruthy();
     expect(wrapper.emitted("clear-click")).toBeTruthy();
     expect(wrapper.emitted("update:modelValue")!.slice(-1)[0]).toEqual([null]);
+
+    wrapper.unmount();
+  });
+
+  it("keeps the teleported panel clickable inside a modal Dialog", async () => {
+    const wrapper = mount(Dialog, {
+      attachTo: document.body,
+      props: { open: true, title: "赠送会员", appendTo: "self" },
+      slots: {
+        default: () =>
+          h(DatePicker, {
+            modelValue: new Date(2026, 4, 10),
+            showIcon: true,
+          }),
+      },
+    });
+    await nextTick();
+    expect(document.body.style.pointerEvents).toBe("none");
+
+    await wrapper.find(".mw-date-picker__dropdown").trigger("click");
+    await nextTick();
+
+    const panel = document.body.querySelector<HTMLElement>(".mw-date-picker__panel")!;
+    expect(panel).not.toBeNull();
+    expect(panel.style.pointerEvents).toBe("auto");
+
+    document.body.querySelector<HTMLButtonElement>('[data-date="2026-05-15"]')!.click();
+    await nextTick();
+    expect(wrapper.findComponent(DatePicker).emitted("update:modelValue")?.[0]?.[0]).toBeInstanceOf(
+      Date,
+    );
 
     wrapper.unmount();
   });

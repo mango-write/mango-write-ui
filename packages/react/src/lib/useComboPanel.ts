@@ -101,6 +101,7 @@ export function useComboPanel(
         left: `${Math.round(left)}px`,
         top: `${Math.round(top)}px`,
         zIndex,
+        pointerEvents: "auto",
       });
       return;
     }
@@ -117,6 +118,7 @@ export function useComboPanel(
       position: "fixed",
       left: `${Math.round(left)}px`,
       maxWidth: "calc(100vw - 16px)",
+      pointerEvents: "auto",
       ...(opts.matchTriggerWidth === false
         ? {}
         : { minWidth: `min(${Math.round(r.width)}px, calc(100vw - 16px))` }),
