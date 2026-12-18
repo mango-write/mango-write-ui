@@ -198,10 +198,10 @@ describe("DatePicker", () => {
     wrapper.unmount();
   });
 
-  it("keeps the teleported panel clickable inside a modal Dialog", async () => {
+  it("selects a day without dismissing a mask-dismissible Dialog", async () => {
     const wrapper = mount(Dialog, {
       attachTo: document.body,
-      props: { open: true, title: "赠送会员", appendTo: "self" },
+      props: { open: true, title: "赠送会员", dismissableMask: true, appendTo: "self" },
       slots: {
         default: () =>
           h(DatePicker, {
@@ -220,11 +220,27 @@ describe("DatePicker", () => {
     expect(panel).not.toBeNull();
     expect(panel.style.pointerEvents).toBe("auto");
 
-    document.body.querySelector<HTMLButtonElement>('[data-date="2026-05-15"]')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const day = panel.querySelector<HTMLButtonElement>('[data-date="2026-05-15"]')!;
+    day.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
     await nextTick();
-    expect(wrapper.findComponent(DatePicker).emitted("update:modelValue")?.[0]?.[0]).toBeInstanceOf(
-      Date,
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+    day.click();
+    await nextTick();
+    expect(wrapper.findComponent(DatePicker).emitted("update:modelValue")?.[0]?.[0]).toEqual(
+      new Date(2026, 4, 15),
     );
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+    expect(panel.isConnected).toBe(false);
+
+    await wrapper.find(".mw-date-picker__dropdown").trigger("click");
+    await wrapper.get("input").trigger("keydown", { key: "Escape" });
+    expect(document.querySelector(".mw-date-picker__panel")).toBeNull();
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+
+    await wrapper.get(".mw-dialog__overlay").trigger("pointerdown");
+    await wrapper.get(".mw-dialog__overlay").trigger("click");
+    expect(wrapper.emitted("update:open")?.[0]).toEqual([false]);
 
     wrapper.unmount();
   });

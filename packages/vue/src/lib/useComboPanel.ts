@@ -135,7 +135,9 @@ export function useComboPanel(
   function onDocKeydown(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     // Let an open nested popover handle Escape itself.
-    if (!panel.value?.querySelector('[role="dialog"][data-state="open"]')) closePanel();
+    if (panel.value?.querySelector('[role="dialog"][data-state="open"]')) return;
+    e.preventDefault();
+    closePanel();
   }
   function onScroll() {
     if (open.value) reposition();
