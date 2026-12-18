@@ -655,6 +655,7 @@ const rootClasses = computed(() => [
       <CalendarIcon v-else :size="14" aria-hidden="true" />
     </button>
 
+    <!-- Reka uses data-dismissable-layer to recognize teleported children of a Dialog. -->
     <Teleport to="body">
       <div
         v-if="open"
@@ -663,6 +664,7 @@ const rootClasses = computed(() => [
         v-frost-surface="{ variant: 'regular', motion: 'grow', open }"
         class="mw-date-picker__panel mw-frost"
         :style="panelStyle"
+        data-dismissable-layer
         role="dialog"
         :aria-label="ariaLabel || copy.calendar.chooseDate"
       >
