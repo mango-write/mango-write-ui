@@ -35,4 +35,7 @@ export interface SliderProps
   ariaDescribedby?: string;
   /** 渲染每个 step 刻度位置的小节点；仅在显式传入有效 step > 0 时生效 */
   showTicks?: boolean;
+  name?: string;
+  form?: string;
+  tabindex?: number;
 }

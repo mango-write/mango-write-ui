@@ -118,4 +118,52 @@ describe("SearchableSelect", () => {
     );
     expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(0);
   });
+
+  it("supports fluid, data-readonly, Chinese IME compositionEnd filtering, and Escape focus restore", () => {
+    const { container } = render(
+      <>
+        <SearchableSelect
+          value="a"
+          options={options}
+          optionLabel="label"
+          optionValue="value"
+          readOnly
+          fluid
+        />
+        <SearchableSelect
+          value={null}
+          options={options}
+          optionLabel="label"
+          optionValue="value"
+          fluid
+          ariaLabel="搜索专业"
+        />
+      </>,
+    );
+
+    const readonlyRoot = container.querySelectorAll<HTMLElement>(".mw-ss")[0]!;
+    expect(readonlyRoot.getAttribute("data-readonly")).toBe("true");
+    expect(readonlyRoot.classList.contains("mw-ss--fluid")).toBe(true);
+    fireEvent.focus(readonlyRoot.querySelector("input")!);
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+
+    const input = container.querySelector<HTMLInputElement>(
+      'input[aria-label="搜索专业"]',
+    )!;
+    fireEvent.focus(input);
+    expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(3);
+
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "sheng" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    // Still shows all 3 options until composition commits
+    expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(3);
+
+    fireEvent.compositionEnd(input, { target: { value: "Beta" } });
+    expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(1);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+    expect(document.activeElement).toBe(input);
+  });
 });

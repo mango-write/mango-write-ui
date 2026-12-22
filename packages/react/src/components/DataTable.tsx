@@ -1418,7 +1418,7 @@ const DataTableBase = forwardRef<DataTableHandle, DataTableProps<any>>(
                                 ? "checked"
                                 : "unchecked"
                           }
-                          aria-label="Select all rows"
+                          aria-label={t("common.table.selectAllRows")}
                           onClick={handleToggleSelectAll}
                         >
                           {someCurrentPageSelected ? (
@@ -1577,7 +1577,7 @@ const DataTableBase = forwardRef<DataTableHandle, DataTableProps<any>>(
                                   aria-disabled={isReadonly || undefined}
                                   aria-checked={selected ? "true" : "false"}
                                   data-state={selected ? "checked" : "unchecked"}
-                                  aria-label="Select row"
+                                  aria-label={t("common.table.selectRow")}
                                   onClick={(ev) => {
                                     ev.stopPropagation();
                                     toggleRowSelection(
@@ -1606,7 +1606,7 @@ const DataTableBase = forwardRef<DataTableHandle, DataTableProps<any>>(
                                   aria-disabled={isReadonly || undefined}
                                   aria-checked={selected ? "true" : "false"}
                                   data-state={selected ? "checked" : "unchecked"}
-                                  aria-label="Select row"
+                                  aria-label={t("common.table.selectRow")}
                                   onClick={(ev) => {
                                     ev.stopPropagation();
                                     toggleRowSelection(
@@ -1630,7 +1630,7 @@ const DataTableBase = forwardRef<DataTableHandle, DataTableProps<any>>(
                                   className="mw-datatable__expander"
                                   data-row-action=""
                                   aria-expanded={expanded ? "true" : "false"}
-                                  aria-label="Toggle Row"
+                                  aria-label={t("common.table.toggleRow")}
                                   onClick={(ev) => toggleRowExpansion(ev, row)}
                                 >
                                   {expanded ? (
@@ -1695,7 +1695,7 @@ const DataTableBase = forwardRef<DataTableHandle, DataTableProps<any>>(
                     colSpan={Math.max(1, visibleColumns.length)}
                     className="mw-datatable__empty-cell"
                   >
-                    {empty !== undefined ? empty : emptyMessage || "暂无数据"}
+                    {empty !== undefined ? empty : emptyMessage || t("common.table.empty")}
                   </td>
                 </tr>
               )}

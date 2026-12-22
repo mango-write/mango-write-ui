@@ -7,7 +7,18 @@ import type { UserSelectOption, UserSelectProps } from "./user-select";
 
 export type { UserSelectOption, UserSelectProps };
 
+function isUserOption(option: unknown): option is UserSelectOption {
+  return (
+    typeof option === "object" &&
+    option !== null &&
+    typeof (option as UserSelectOption).name === "string"
+  );
+}
+
 function filterUserOption(option: UserSelectOption, query: string): boolean {
+  if (!isUserOption(option)) {
+    return String(option ?? "").toLowerCase().includes(query);
+  }
   return (
     option.name.toLowerCase().includes(query) ||
     (option.email ?? "").toLowerCase().includes(query)
@@ -34,6 +45,7 @@ export const UserSelect = forwardRef<HTMLDivElement, UserSelectProps>(
       ariaLabel,
       ariaLabelledby,
       ariaDescribedby,
+      fluid = true,
       size,
       emptyMessage,
       ...rest
@@ -49,68 +61,58 @@ export const UserSelect = forwardRef<HTMLDivElement, UserSelectProps>(
     const renderChip = useCallback(
       ({
         option,
+        label,
         remove,
       }: {
-        option: UserSelectOption;
+        option: UserSelectOption | unknown;
+        label: string;
         remove: () => void;
-      }) => (
-        <span className="mw-user-select__chip">
-          <UserChip user={option} variant="tag" showCard={false} />
-          <X
-            className="mw-user-select__remove"
-            aria-hidden="true"
-            onMouseDown={(event) => {
-              event.stopPropagation();
-              event.preventDefault();
-              if (!isBlocked) remove();
-            }}
-          />
-        </span>
-      ),
-      [isBlocked],
+      }) => {
+        const displayLabel = isUserOption(option)
+          ? option.name
+          : label || String(option ?? "");
+        return (
+          <span className="mw-user-select__chip">
+            {isUserOption(option) ? (
+              <UserChip user={option} variant="tag" showCard={false} />
+            ) : (
+              <span className="mw-select__chip-label">{displayLabel}</span>
+            )}
+            {!isBlocked && (
+              <button
+                type="button"
+                className="mw-user-select__remove"
+                aria-label={t("common.select.remove", { label: displayLabel })}
+                onMouseDown={(event) => {
+                  event.stopPropagation();
+                  event.preventDefault();
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  remove();
+                }}
+              >
+                <X aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        );
+      },
+      [isBlocked, t],
     );
 
     const renderOption = useCallback(
       ({ option }: { option: UserSelectOption }) => (
-        <span
-          className="tw:flex tw:items-center tw:gap-2 tw:min-w-0"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--space-2)",
-            minWidth: 0,
-          }}
-        >
+        <span className="mw-user-select__option">
           <UserChip
             user={option}
             variant="avatar"
             showCard={false}
-            className="tw:shrink-0"
-            style={{ flexShrink: 0 }}
+            className="mw-user-select__avatar"
           />
-          <span
-            className="tw:truncate"
-            style={{
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {option.name}
-          </span>
+          <span className="mw-user-select__name">{option.name}</span>
           {option.email ? (
-            <span
-              className="tw:truncate tw:text-muted tw:text-xs"
-              style={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                color: "var(--text-secondary)",
-                fontSize: "var(--type-caption-size)",
-              }}
-            >
-              {option.email}
-            </span>
+            <span className="mw-user-select__email">{option.email}</span>
           ) : null}
         </span>
       ),
@@ -136,6 +138,7 @@ export const UserSelect = forwardRef<HTMLDivElement, UserSelectProps>(
         readOnly={readOnly}
         invalid={invalid}
         required={required}
+        fluid={fluid}
         inputId={inputId}
         name={name}
         ariaLabel={ariaLabel}

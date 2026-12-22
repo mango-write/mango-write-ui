@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Calendar, { Calendar as NamedCalendar } from "./Calendar";
 
@@ -237,5 +237,50 @@ describe("Calendar", () => {
     fireEvent.click(container.querySelector('[data-date="2026-05-16"]')!);
     const multiOut = onValueChange.mock.calls.at(-1)?.[0] as Date[];
     expect(multiOut).toHaveLength(2);
+  });
+
+  it("supports uncontrolled date selection without defaultSelected and month cross-fade transition", () => {
+    vi.useFakeTimers();
+    const style = document.createElement("style");
+    style.textContent = ":root { --duration-base: 80ms; }";
+    document.head.appendChild(style);
+    const onSelectedChange = vi.fn();
+
+    try {
+      const { container } = render(
+        <Calendar
+          viewDate={new Date(2026, 4, 1)}
+          onSelectedChange={onSelectedChange}
+        />,
+      );
+
+      const day12 = container.querySelector<HTMLButtonElement>(
+        '[data-date="2026-05-12"]',
+      )!;
+      fireEvent.click(day12);
+      expect(onSelectedChange).toHaveBeenCalledWith("2026-05-12");
+      expect(day12.getAttribute("aria-selected")).toBe("true");
+
+      const nextMonthBtn = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="下个月"]',
+      )!;
+      fireEvent.click(nextMonthBtn);
+      expect(
+        container.querySelector(".mw-calendar-fade-enter-active"),
+      ).not.toBeNull();
+      const leavingGrid = container.querySelector(
+        ".mw-calendar-fade-leave-active",
+      );
+      expect(leavingGrid).not.toBeNull();
+      expect(leavingGrid?.getAttribute("aria-hidden")).toBe("true");
+
+      act(() => {
+        vi.advanceTimersByTime(320);
+      });
+      expect(container.querySelector(".mw-calendar-fade-leave-active")).toBeNull();
+    } finally {
+      style.remove();
+      vi.useRealTimers();
+    }
   });
 });

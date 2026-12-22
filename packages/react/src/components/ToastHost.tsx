@@ -459,7 +459,7 @@ export const ToastHost = forwardRef<HTMLDivElement, ToastHostProps>(function MwT
       {isStacked ? (
         <button
           type="button"
-          className="mw-toast-host__bar-btn mw-toast-host__expand-btn"
+          className="mw-toast-host__bar-btn mw-toast-host__expand-btn mw-frost"
           aria-expanded="false"
           onClick={expandNow}
         >
@@ -470,7 +470,7 @@ export const ToastHost = forwardRef<HTMLDivElement, ToastHostProps>(function MwT
         <div className="mw-toast-host__bar">
           <button
             type="button"
-            className="mw-toast-host__bar-btn"
+            className="mw-toast-host__bar-btn mw-frost"
             aria-expanded="true"
             onClick={collapseNow}
           >
@@ -478,7 +478,7 @@ export const ToastHost = forwardRef<HTMLDivElement, ToastHostProps>(function MwT
           </button>
           <button
             type="button"
-            className="mw-toast-host__bar-btn"
+            className="mw-toast-host__bar-btn mw-frost"
             onClick={clearAllToasts}
           >
             {clearLabel}

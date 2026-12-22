@@ -7,7 +7,6 @@ import {
 } from "react";
 import { Check, Minus } from "lucide-react";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
-import { useCapLens, useMergedElementRef } from "../lib/motion";
 
 export type CheckboxSize = "sm" | "md" | "lg" | "small" | "large";
 
@@ -117,9 +116,6 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Mw
         ? "lg"
         : "md";
 
-  const { node: buttonNode, setRef: setButtonRef } = useMergedElementRef<HTMLButtonElement>(ref);
-  useCapLens(buttonNode, "checkbox", dataState, resolvedDisabled || resolvedReadOnly);
-
   const rootClass = [
     "mw-checkbox",
     "mw-control",
@@ -180,7 +176,7 @@ export const Checkbox = forwardRef<HTMLButtonElement, CheckboxProps>(function Mw
   return (
     <button
       {...restAttrs}
-      ref={setButtonRef}
+      ref={ref}
       type="button"
       role="checkbox"
       id={resolvedId}

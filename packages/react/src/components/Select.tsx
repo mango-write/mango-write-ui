@@ -29,6 +29,7 @@ import {
 import { resolveAnchorOverlayZ, useOverlayLayer } from "../lib/overlay-layer";
 import { useScrollFade } from "../lib/scroll-fade";
 import { measureMaxTextWidth } from "../lib/text-fit";
+import { Tooltip } from "../lib/tooltip";
 import { useUiLocale } from "../locale";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type {
@@ -1767,12 +1768,18 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps<any>>(function MwSelec
                     count: overflowCount,
                   })
                 ) : (
-                  <span
-                    className="mw-select__chip mw-select__chip--more"
-                    title={omittedSelectedItems.map((i) => i.label).join(", ")}
+                  <Tooltip
+                    content={omittedSelectedItems.map((i) => i.label).join(", ")}
                   >
-                    +{overflowCount}
-                  </span>
+                    <span
+                      className="mw-select__chip mw-select__chip--more"
+                      data-tooltip={omittedSelectedItems
+                        .map((i) => i.label)
+                        .join(", ")}
+                    >
+                      +{overflowCount}
+                    </span>
+                  </Tooltip>
                 ))}
 
               {isInlineFilter ? (

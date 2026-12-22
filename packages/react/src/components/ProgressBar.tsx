@@ -1,4 +1,4 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 
 export type ProgressBarMode = "determinate" | "indeterminate";
 
@@ -66,12 +66,15 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(
           data-state={dataState}
           data-value={isIndeterminate ? undefined : clampedValue}
           data-max={100}
-          style={mode === "determinate" ? { width: `${clampedValue}%` } : undefined}
-        >
-          {mode === "determinate" && (showValue || hasCustomChildren) ? (
-            <span className="mw-progress-bar__label">{labelNode}</span>
-          ) : null}
-        </div>
+          style={
+            mode === "determinate"
+              ? ({ "--mw-progress": String(clampedValue / 100) } as CSSProperties)
+              : undefined
+          }
+        />
+        {mode === "determinate" && (showValue || hasCustomChildren) ? (
+          <span className="mw-progress-bar__label">{labelNode}</span>
+        ) : null}
       </div>
     );
   },

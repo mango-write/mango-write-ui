@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { Paginator } from "./Paginator";
+import { UiLocaleProvider } from "../locale";
 import type { PaginatorPageEvent } from "./data-table";
 
 describe("Paginator", () => {
@@ -33,7 +34,7 @@ describe("Paginator", () => {
     const { container } = render(<Host />);
 
     const root = container.querySelector(".mw-paginator")!;
-    expect(root.getAttribute("aria-label")).toBe("Pagination");
+    expect(root.getAttribute("aria-label")).toBe("分页导航");
     expect(screen.getByTestId("slot-start").textContent).toBe("Start");
     expect(screen.getByTestId("slot-end").textContent).toBe("End");
 
@@ -152,5 +153,19 @@ describe("Paginator", () => {
     expect(nextBtn.disabled).toBe(true);
     fireEvent.click(nextBtn);
     expect(pageEvents).toHaveLength(0);
+  });
+
+  it("supports bilingual aria-label fallback via UiLocaleProvider", () => {
+    const { container } = render(
+      <UiLocaleProvider locale="en-US">
+        <Paginator first={0} rows={10} totalRecords={50} rowsPerPageOptions={[10, 20]} />
+      </UiLocaleProvider>,
+    );
+    expect(container.querySelector(".mw-paginator")?.getAttribute("aria-label")).toBe(
+      "Pagination",
+    );
+    expect(
+      container.querySelector(".mw-paginator__first")?.getAttribute("aria-label"),
+    ).toBe("First page");
   });
 });

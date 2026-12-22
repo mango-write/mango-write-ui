@@ -6,14 +6,20 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type HTMLAttributes,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { useUiLocale } from "../../locale";
 import { useThemePreference } from "../../lib/theme";
 import { useFrostSurfaceRef } from "../../lib/frost";
 import AppLogo from "../AppLogo";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function SiteHeaderDropdownSurface({
   className,
@@ -23,7 +29,7 @@ function SiteHeaderDropdownSurface({
   children: ReactNode;
 }) {
   const frostRef = useFrostSurfaceRef<HTMLDivElement>({
-    variant: "thick",
+    variant: "regular",
     motion: "grow",
     open: true,
   });
@@ -108,12 +114,12 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
       items = [],
       homeHref = "/",
       showTheme = true,
-      themeLabel = "Toggle color theme",
+      themeLabel,
       showLang = false,
       langLabel = "",
-      langTitle = "Toggle language",
-      navigationLabel = "Primary navigation",
-      menuLabel = "Menu",
+      langTitle,
+      navigationLabel,
+      menuLabel,
       brandLabel = "MangoWrite",
       onToggleLang,
       onNavSelect,
@@ -126,6 +132,11 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
     },
     forwardedRef,
   ) {
+    const { t } = useUiLocale();
+    const resolvedThemeLabel = themeLabel ?? t("common.site.themeLabel");
+    const resolvedLangTitle = langTitle ?? t("common.site.langTitle");
+    const resolvedNavigationLabel = navigationLabel ?? t("common.site.navigationLabel");
+    const resolvedMenuLabel = menuLabel ?? t("common.site.menuLabel");
     const { resolved: themeResolved, setTheme } = useThemePreference();
     const [scrolled, setScrolled] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -135,10 +146,21 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
     const headerRef = useRef<HTMLElement | null>(null);
     const burgerRef = useRef<HTMLButtonElement | null>(null);
     const drawerRef = useRef<HTMLDivElement | null>(null);
+    const bridgeRef = useRef<HTMLDivElement | null>(null);
+    const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
     const previousOverflowRef = useRef("");
     const menuOpenRef = useRef(false);
     const openDropdownRef = useRef<string | null>(null);
     const dropdownCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [dropdownBridgeLayout, setDropdownBridgeLayout] = useState<{
+      left: number;
+      top: number;
+      theme?: string;
+      headerH?: string;
+      chrome?: string;
+      dropdownW?: string;
+      megaW?: string;
+    } | null>(null);
 
     const setHeaderNode = useCallback(
       (node: HTMLElement | null) => {
@@ -294,7 +316,13 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
       const onDocumentPointerDown = (e: Event) => {
         if (!openDropdownRef.current) return;
         const target = e.target as Node | null;
-        if (target && headerRef.current?.contains(target)) return;
+        if (
+          target &&
+          (headerRef.current?.contains(target) ||
+            bridgeRef.current?.contains(target))
+        ) {
+          return;
+        }
         closeDesktopDropdown();
       };
 
@@ -358,9 +386,78 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
       setMobileExpanded((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }));
     };
 
+    const activeDropdownItem = openDropdown
+      ? items.find((item, idx) => itemKey(item, idx) === openDropdown && item.children?.length)
+      : undefined;
+
+    const updateDropdownBridgeLayout = useCallback(() => {
+      if (!openDropdown) {
+        setDropdownBridgeLayout(null);
+        return;
+      }
+      const headerEl = headerRef.current;
+      const triggerEl = triggerRefs.current.get(openDropdown);
+      if (!headerEl || !triggerEl) return;
+
+      const triggerRect = triggerEl.getBoundingClientRect();
+      const headerRect = headerEl.getBoundingClientRect();
+      const cs = getComputedStyle(headerEl);
+      const headerH = cs.getPropertyValue("--mw-site-header-h").trim() || `${Math.round(headerRect.height)}px`;
+      const chrome =
+        cs.getPropertyValue("--mw-site-header-chrome").trim() ||
+        `${Math.round(headerRect.height)}px`;
+      const dropdownW = cs.getPropertyValue("--mw-site-header-dropdown-w").trim() || undefined;
+      const megaW = cs.getPropertyValue("--mw-site-header-mega-w").trim() || undefined;
+      const theme =
+        headerEl.closest("[data-theme]")?.getAttribute("data-theme") ??
+        (typeof document !== "undefined"
+          ? (document.documentElement.getAttribute("data-theme") ?? undefined)
+          : undefined);
+
+      const groups = groupedChildren(activeDropdownItem?.children ?? []);
+      const isMega = groups.length >= 2;
+      const panelEl = bridgeRef.current?.querySelector<HTMLElement>(
+        ".mw-site-header__dropdown",
+      );
+      const measuredW = panelEl?.getBoundingClientRect().width ?? 0;
+      const estW =
+        measuredW ||
+        parseFloat((isMega ? megaW : dropdownW) ?? "") ||
+        (isMega ? 560 : 280);
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+      const rawLeft = isMega
+        ? triggerRect.left + triggerRect.width / 2 - estW / 2
+        : triggerRect.left;
+      const left = Math.round(
+        Math.max(16, Math.min(rawLeft, Math.max(16, vw - estW - 16))),
+      );
+      const top = Math.round(triggerRect.bottom || headerRect.bottom);
+
+      setDropdownBridgeLayout({
+        left,
+        top,
+        theme,
+        headerH,
+        chrome,
+        dropdownW,
+        megaW,
+      });
+    }, [openDropdown, activeDropdownItem]);
+
+    useIsomorphicLayoutEffect(() => {
+      updateDropdownBridgeLayout();
+      if (!openDropdown || typeof window === "undefined") return;
+      window.addEventListener("resize", updateDropdownBridgeLayout);
+      window.addEventListener("scroll", updateDropdownBridgeLayout, true);
+      return () => {
+        window.removeEventListener("resize", updateDropdownBridgeLayout);
+        window.removeEventListener("scroll", updateDropdownBridgeLayout, true);
+      };
+    }, [openDropdown, updateDropdownBridgeLayout]);
+
     const classes = [
       "mw-site-header",
-      "mw-frost",
+      scrolled || menuOpen ? "mw-frost" : undefined,
       scrolled ? "scrolled" : undefined,
       menuOpen ? "is-drawer-open" : undefined,
       className,
@@ -371,17 +468,104 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
     const hasMobileBarActions = mobileBarActions !== undefined && mobileBarActions !== null;
     const hasMobileActions = mobileActions !== undefined && mobileActions !== null;
 
-    const headerFrostRef = useFrostSurfaceRef<HTMLElement>(
-      { variant: "regular", choices: false },
-      setHeaderNode,
-    );
+    const activeDropdownGroups = activeDropdownItem?.children
+      ? groupedChildren(activeDropdownItem.children)
+      : [];
+    const activeDropdownIsMega = activeDropdownGroups.length >= 2;
+    const bridgeStyle: CSSProperties = {
+      left: `${dropdownBridgeLayout?.left ?? 16}px`,
+      top: `${dropdownBridgeLayout?.top ?? 64}px`,
+      ...(dropdownBridgeLayout?.headerH
+        ? { "--mw-site-header-h": dropdownBridgeLayout.headerH }
+        : {}),
+      ...(dropdownBridgeLayout?.chrome
+        ? { "--mw-site-header-chrome": dropdownBridgeLayout.chrome }
+        : {}),
+      ...(dropdownBridgeLayout?.dropdownW
+        ? { "--mw-site-header-dropdown-w": dropdownBridgeLayout.dropdownW }
+        : {}),
+      ...(dropdownBridgeLayout?.megaW
+        ? { "--mw-site-header-mega-w": dropdownBridgeLayout.megaW }
+        : {}),
+    } as CSSProperties;
+
+    const portaledDropdownNode =
+      activeDropdownItem && openDropdown ? (
+        <div
+          ref={bridgeRef}
+          className={[
+            "mw-site-header__dropdown-bridge",
+            activeDropdownIsMega ? "is-mega" : undefined,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          style={bridgeStyle}
+          data-theme={dropdownBridgeLayout?.theme}
+          onMouseEnter={() => openDesktopDropdown(openDropdown)}
+          onMouseLeave={scheduleCloseDropdown}
+        >
+          <SiteHeaderDropdownSurface
+            className={[
+              "mw-site-header__dropdown",
+              "mw-frost",
+              activeDropdownIsMega ? "mw-site-header__dropdown--mega" : undefined,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {activeDropdownGroups.map((grp, gIdx) => (
+              <div
+                key={grp.group ?? `col-${gIdx}`}
+                className={[
+                  "mw-site-header__dropdown-col",
+                  gIdx > 0 ? "is-secondary" : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                {grp.group ? (
+                  <div className="mw-site-header__dropdown-group">
+                    {grp.group}
+                  </div>
+                ) : null}
+                {grp.items.map((child) => (
+                  <a
+                    key={`${child.href}:${child.label}`}
+                    href={child.href}
+                    target={child.external ? "_blank" : undefined}
+                    rel={child.external ? "noopener noreferrer" : undefined}
+                    className="mw-site-header__dropdown-item"
+                    onClick={(e) => handleNavClick(e, activeDropdownItem, child)}
+                  >
+                    <span className="mw-site-header__dropdown-head">
+                      <span className="mw-site-header__dropdown-title">
+                        {child.label}
+                      </span>
+                      {child.badge ? (
+                        <span className="mw-site-header__dropdown-badge">
+                          {child.badge}
+                        </span>
+                      ) : null}
+                    </span>
+                    {child.desc ? (
+                      <span className="mw-site-header__dropdown-desc">
+                        {child.desc}
+                      </span>
+                    ) : null}
+                  </a>
+                ))}
+              </div>
+            ))}
+          </SiteHeaderDropdownSurface>
+        </div>
+      ) : null;
 
     return (
       <>
         {menuOpen ? (
           <div className="mw-site-header__scrim" onClick={closeDrawer} />
         ) : null}
-        <header ref={headerFrostRef} {...rest} className={classes}>
+        <header ref={setHeaderNode} {...rest} className={classes}>
         <div className="mw-site-header__inner">
           <a
             href={homeHref}
@@ -393,7 +577,7 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
 
           <div className="mw-site-header__desktop">
             {items.length > 0 ? (
-              <nav className="mw-site-header__nav" aria-label={navigationLabel}>
+              <nav className="mw-site-header__nav" aria-label={resolvedNavigationLabel}>
                 {items.map((item, idx) => {
                   const key = itemKey(item, idx);
                   if (item.children?.length) {
@@ -406,6 +590,10 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                         onMouseLeave={scheduleCloseDropdown}
                       >
                         <button
+                          ref={(node) => {
+                            if (node) triggerRefs.current.set(key, node);
+                            else triggerRefs.current.delete(key);
+                          }}
                           type="button"
                           className={[
                             "mw-site-header__link",
@@ -429,75 +617,6 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                             aria-hidden="true"
                           />
                         </button>
-                        {isOpen ? (() => {
-                          const groups = groupedChildren(item.children);
-                          const isMega = groups.length >= 2;
-                          return (
-                            <div
-                              className={[
-                                "mw-site-header__dropdown-bridge",
-                                isMega ? "is-mega" : undefined,
-                              ]
-                                .filter(Boolean)
-                                .join(" ")}
-                            >
-                              <SiteHeaderDropdownSurface
-                                className={[
-                                  "mw-site-header__dropdown",
-                                  "mw-frost",
-                                  "mw-frost--thick",
-                                  isMega ? "mw-site-header__dropdown--mega" : undefined,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" ")}
-                              >
-                                {groups.map((grp, gIdx) => (
-                                  <div
-                                    key={grp.group ?? `col-${gIdx}`}
-                                    className={[
-                                      "mw-site-header__dropdown-col",
-                                      gIdx > 0 ? "is-secondary" : undefined,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" ")}
-                                  >
-                                    {grp.group ? (
-                                      <div className="mw-site-header__dropdown-group">
-                                        {grp.group}
-                                      </div>
-                                    ) : null}
-                                    {grp.items.map((child) => (
-                                      <a
-                                        key={`${child.href}:${child.label}`}
-                                        href={child.href}
-                                        target={child.external ? "_blank" : undefined}
-                                        rel={child.external ? "noopener noreferrer" : undefined}
-                                        className="mw-site-header__dropdown-item"
-                                        onClick={(e) => handleNavClick(e, item, child)}
-                                      >
-                                        <span className="mw-site-header__dropdown-head">
-                                          <span className="mw-site-header__dropdown-title">
-                                            {child.label}
-                                          </span>
-                                          {child.badge ? (
-                                            <span className="mw-site-header__dropdown-badge">
-                                              {child.badge}
-                                            </span>
-                                          ) : null}
-                                        </span>
-                                        {child.desc ? (
-                                          <span className="mw-site-header__dropdown-desc">
-                                            {child.desc}
-                                          </span>
-                                        ) : null}
-                                      </a>
-                                    ))}
-                                  </div>
-                                ))}
-                              </SiteHeaderDropdownSurface>
-                            </div>
-                          );
-                        })() : null}
                       </div>
                     );
                   }
@@ -533,8 +652,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                 <button
                   type="button"
                   className="mw-site-header__icon-btn mw-site-header__lang"
-                  aria-label={langTitle}
-                  title={langTitle}
+                  aria-label={resolvedLangTitle}
+                  title={resolvedLangTitle}
                   onClick={() => onToggleLang?.()}
                 >
                   {langLabel}
@@ -546,8 +665,8 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                   type="button"
                   className="mw-site-header__icon-btn mw-site-header__theme-btn"
                   data-theme-state={themeResolved}
-                  aria-label={themeLabel}
-                  title={themeLabel}
+                  aria-label={resolvedThemeLabel}
+                  title={resolvedThemeLabel}
                   onClick={handleToggleTheme}
                 >
                   <span className="mw-site-header__theme-stage" aria-hidden="true">
@@ -580,7 +699,7 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                 .join(" ")}
               aria-expanded={menuOpen}
               aria-controls="mw-site-header-drawer"
-              aria-label={menuLabel}
+              aria-label={resolvedMenuLabel}
               onClick={toggleDrawer}
             >
               {!menuOpen ? <Menu aria-hidden="true" /> : <X aria-hidden="true" />}
@@ -595,13 +714,13 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
             className="mw-site-header__drawer"
             role="dialog"
             aria-modal="true"
-            aria-label={menuLabel}
+            aria-label={resolvedMenuLabel}
             tabIndex={-1}
           >
             {items.length > 0 ? (
               <nav
                 className="mw-site-header__drawer-nav"
-                aria-label={navigationLabel}
+                aria-label={resolvedNavigationLabel}
               >
                 {items.map((item, idx) => {
                   const key = itemKey(item, idx);
@@ -699,14 +818,14 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                       <button
                         type="button"
                         className="mw-site-header__drawer-pref-btn mw-site-header__lang"
-                        aria-label={langTitle}
+                        aria-label={resolvedLangTitle}
                         onClick={() => {
                           onToggleLang?.();
                           closeDrawer();
                         }}
                       >
                         <Globe className="mw-site-header__pref-icon" aria-hidden="true" />
-                        <span>{langTitle}</span>
+                        <span>{resolvedLangTitle}</span>
                         <span className="mw-site-header__pref-pill">{langLabel}</span>
                       </button>
                     ) : null}
@@ -715,7 +834,7 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                         type="button"
                         className="mw-site-header__drawer-pref-btn mw-site-header__theme-btn"
                         data-theme-state={themeResolved}
-                        aria-label={themeLabel}
+                        aria-label={resolvedThemeLabel}
                         onClick={handleToggleTheme}
                       >
                         <span
@@ -725,7 +844,7 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
                           <Sun className="mw-site-header__theme-icon mw-site-header__theme-icon--sun" />
                           <Moon className="mw-site-header__theme-icon mw-site-header__theme-icon--moon" />
                         </span>
-                        <span>{themeLabel}</span>
+                        <span>{resolvedThemeLabel}</span>
                       </button>
                     ) : null}
                   </div>
@@ -742,6 +861,11 @@ export const SiteHeader = forwardRef<HTMLElement, SiteHeaderProps>(
           </div>
         ) : null}
         </header>
+      {portaledDropdownNode
+        ? typeof document !== "undefined"
+          ? createPortal(portaledDropdownNode, document.body)
+          : portaledDropdownNode
+        : null}
       </>
     );
   },

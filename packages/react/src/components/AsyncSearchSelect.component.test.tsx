@@ -274,4 +274,49 @@ describe("AsyncSearchSelect", () => {
     expect(onValueChange).not.toHaveBeenCalled();
     expect(input.value).toBe("Alpha");
   });
+
+  it("defers search until Chinese IME compositionEnd, drops stale responses after Escape, and exposes data-readonly", async () => {
+    const pending: Array<ReturnType<typeof deferred>> = [];
+    const search = vi.fn(() => {
+      const d = deferred();
+      pending.push(d);
+      return d.promise;
+    });
+
+    const { container } = render(
+      <>
+        <AsyncSearchSelect value={null} search={search} readOnly ariaLabel="只读异步" />
+        <AsyncSearchSelect value={null} search={search} debounceMs={0} ariaLabel="中文检索" />
+      </>,
+    );
+
+    const readonlyRoot = container.querySelectorAll(".mw-ass")[0]!;
+    expect(readonlyRoot.getAttribute("data-readonly")).toBe("true");
+
+    const input = container.querySelector<HTMLInputElement>(
+      'input[aria-label="中文检索"]',
+    )!;
+    act(() => {
+      input.focus();
+    });
+    expect(search).toHaveBeenCalledTimes(1);
+    pending[0]!.resolve([]);
+    await flushMicrotasks();
+
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: "sheng" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(search).toHaveBeenCalledTimes(1);
+
+    fireEvent.compositionEnd(input, { target: { value: "生物" } });
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(search).toHaveBeenLastCalledWith("生物");
+
+    // Stale in-flight response after Escape must not reopen panel
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.activeElement).toBe(input);
+    pending[1]!.resolve(options);
+    await flushMicrotasks();
+    expect(document.body.querySelector(".mw-ass-overlay")).toBeNull();
+  });
 });

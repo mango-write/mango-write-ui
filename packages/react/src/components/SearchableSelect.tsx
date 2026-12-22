@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CompositionEvent as ReactCompositionEvent,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -61,6 +62,7 @@ export interface SearchableSelectProps<
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
+  fluid?: boolean;
   size?: SearchableSelectSize;
   emptyMessage?: string;
   renderOption?: (props: SearchableSelectOptionSlotProps<TOption>) => ReactNode;
@@ -109,6 +111,7 @@ const SearchableSelectBase = forwardRef<
     readOnly = false,
     invalid: invalidProp,
     required: requiredProp,
+    fluid = false,
     size,
     emptyMessage,
     renderOption,
@@ -143,14 +146,26 @@ const SearchableSelectBase = forwardRef<
 
   const [typing, setTyping] = useState(false);
   const [query, setQuery] = useState("");
+  const [composingText, setComposingText] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [inputWidth, setInputWidth] = useState(0);
+  const isComposingRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
 
   const { open, panelStyle, openPanel, closePanel } = useComboPanel(
     rootRef,
     panelRef,
     {
+      restoreFocusEl: inputRef,
+      onRestoreFocus: () => {
+        suppressFocusOpenRef.current = true;
+        queueMicrotask(() => {
+          suppressFocusOpenRef.current = false;
+        });
+      },
       onClose: () => {
+        isComposingRef.current = false;
+        setComposingText(null);
         setTyping(false);
         setQuery("");
         setActiveIndex(-1);
@@ -221,7 +236,8 @@ const SearchableSelectBase = forwardRef<
       : [...options];
   }, [options, query, labelOf]);
 
-  const inputValue = typing ? query : selectedLabel;
+  const inputValue =
+    composingText !== null ? composingText : typing ? query : selectedLabel;
   const mirrorText = inputValue || placeholder || "";
 
   const measureMirror = useCallback(() => {
@@ -267,33 +283,68 @@ const SearchableSelectBase = forwardRef<
 
   const dismiss = useCallback(() => {
     closePanel();
+    isComposingRef.current = false;
+    setComposingText(null);
     setTyping(false);
     setQuery("");
     setActiveIndex(-1);
   }, [closePanel]);
 
   const handleFocus = () => {
-    if (isBlocked) return;
+    if (isBlocked || suppressFocusOpenRef.current) return;
     reveal();
     queueMicrotask(() => {
       inputRef.current?.select();
     });
   };
 
+  const commitQueryText = useCallback(
+    (nextQuery: string) => {
+      setComposingText(null);
+      setTyping(true);
+      setQuery(nextQuery);
+      if (!open) {
+        onShow?.();
+        openPanel();
+      }
+      const q = nextQuery.trim().toLowerCase();
+      const nextFiltered = q
+        ? options.filter((o) => labelOf(o).toLowerCase().includes(q))
+        : options;
+      setActiveIndex(nextFiltered.length ? 0 : -1);
+    },
+    [open, onShow, openPanel, options, labelOf],
+  );
+
+  const handleCompositionStart = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = true;
+    setTyping(true);
+    setComposingText(event.currentTarget.value);
+  };
+
+  const handleCompositionEnd = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = false;
+    commitQueryText(event.currentTarget.value);
+  };
+
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (isBlocked) return;
     const nextQuery = event.target.value;
-    setTyping(true);
-    setQuery(nextQuery);
-    if (!open) {
-      onShow?.();
-      openPanel();
+    const nativeComposing = Boolean(
+      (event.nativeEvent as { isComposing?: boolean } | undefined)?.isComposing,
+    );
+    if (isComposingRef.current || nativeComposing) {
+      setTyping(true);
+      setComposingText(nextQuery);
+      return;
     }
-    const q = nextQuery.trim().toLowerCase();
-    const nextFiltered = q
-      ? options.filter((o) => labelOf(o).toLowerCase().includes(q))
-      : options;
-    setActiveIndex(nextFiltered.length ? 0 : -1);
+    commitQueryText(nextQuery);
   };
 
   const handleFieldMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -332,6 +383,13 @@ const SearchableSelectBase = forwardRef<
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isBlocked) return;
+    if (
+      isComposingRef.current ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (!open) {
@@ -381,6 +439,7 @@ const SearchableSelectBase = forwardRef<
       className={cx(
         "mw-ss",
         sizeClass,
+        fluid && "mw-ss--fluid",
         open && "mw-ss-focus",
         disabled && "mw-ss-disabled",
         invalid && "mw-ss-invalid",
@@ -388,7 +447,9 @@ const SearchableSelectBase = forwardRef<
       )}
       data-state={open ? "open" : "closed"}
       data-disabled={disabled ? "true" : undefined}
+      data-readonly={isReadonly ? "true" : undefined}
       data-invalid={invalid ? "true" : undefined}
+      data-fluid={fluid ? "true" : undefined}
       onMouseDown={handleFieldMouseDown}
       onClick={handleFieldClick}
     >
@@ -423,6 +484,8 @@ const SearchableSelectBase = forwardRef<
           autoComplete="off"
           spellCheck={false}
           onFocus={handleFocus}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
         />

@@ -77,7 +77,7 @@ export function attachTooltip(
     if (panel || !value || typeof document === "undefined") return;
     const node = document.createElement("div");
     node.id = panelId;
-    node.className = "mw-hovercard__panel mw-hovercard__panel--static";
+    node.className = "mw-hovercard__panel mw-hovercard__panel--static mw-frost";
     node.setAttribute("role", "tooltip");
     node.textContent = value;
     document.body.appendChild(node);
@@ -423,7 +423,7 @@ export function useTooltipProps<T extends HTMLElement = HTMLElement>({
             id={panelId}
             ref={panelRef}
             role="tooltip"
-            className="mw-hovercard__panel mw-hovercard__panel--static"
+            className="mw-hovercard__panel mw-hovercard__panel--static mw-frost"
             style={panelStyle}
           >
             {activeText}

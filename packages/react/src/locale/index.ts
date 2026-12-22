@@ -74,6 +74,14 @@ function mergePartialUiMessages(
       lightbox: { ...base.common.lightbox, ...c.lightbox },
       calendar: { ...base.common.calendar, ...c.calendar },
       admin: { ...base.common.admin, ...c.admin },
+      table: { ...base.common.table, ...c.table },
+      paginator: { ...base.common.paginator, ...c.paginator },
+      inputNumber: { ...base.common.inputNumber, ...c.inputNumber },
+      datePicker: { ...base.common.datePicker, ...c.datePicker },
+      chip: { ...base.common.chip, ...c.chip },
+      hoverCard: { ...base.common.hoverCard, ...c.hoverCard },
+      site: { ...base.common.site, ...c.site },
+      mp: { ...base.common.mp, ...c.mp },
     },
   };
 }

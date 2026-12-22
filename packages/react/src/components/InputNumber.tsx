@@ -28,6 +28,7 @@ import {
   roundNumberToPrecision,
   type NumberFormatOptions,
 } from "@mango-write/ui-core/headless/number-edit";
+import { useUiLocale } from "../locale";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type { InputNumberProps } from "./input-number";
 
@@ -124,6 +125,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
     ...restAttrs
   } = props;
 
+  const { t } = useUiLocale();
   const fieldContext = useFormFieldContext();
   const isControlled = value !== undefined;
   const [uncontrolledValue, setUncontrolledValue] = useState<number | null>(defaultValue ?? null);
@@ -670,7 +672,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
           className="mw-input-number__button mw-input-number__button--down"
           disabled={resolvedDisabled || resolvedReadOnly || isAtMin}
           tabIndex={-1}
-          aria-label="Decrement"
+          aria-label={t("common.inputNumber.decrement")}
           onClick={(e) => stepBy(-1, e.nativeEvent)}
         >
           <Minus size={12} aria-hidden="true" />
@@ -683,7 +685,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
           className="mw-input-number__button mw-input-number__button--up"
           disabled={resolvedDisabled || resolvedReadOnly || isAtMax}
           tabIndex={-1}
-          aria-label="Increment"
+          aria-label={t("common.inputNumber.increment")}
           onClick={(e) => stepBy(1, e.nativeEvent)}
         >
           <ChevronUp size={12} aria-hidden="true" />
@@ -731,7 +733,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
         <button
           type="button"
           className="mw-input-number__clear"
-          aria-label="Clear"
+          aria-label={t("common.inputNumber.clear")}
           tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
@@ -747,7 +749,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
             className="mw-input-number__button mw-input-number__button--up"
             disabled={resolvedDisabled || resolvedReadOnly || isAtMax}
             tabIndex={-1}
-            aria-label="Increment"
+            aria-label={t("common.inputNumber.increment")}
             onClick={(e) => stepBy(1, e.nativeEvent)}
           >
             <ChevronUp size={12} aria-hidden="true" />
@@ -757,7 +759,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
             className="mw-input-number__button mw-input-number__button--down"
             disabled={resolvedDisabled || resolvedReadOnly || isAtMin}
             tabIndex={-1}
-            aria-label="Decrement"
+            aria-label={t("common.inputNumber.decrement")}
             onClick={(e) => stepBy(-1, e.nativeEvent)}
           >
             <ChevronDown size={12} aria-hidden="true" />
@@ -771,7 +773,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
           className="mw-input-number__button mw-input-number__button--up"
           disabled={resolvedDisabled || resolvedReadOnly || isAtMax}
           tabIndex={-1}
-          aria-label="Increment"
+          aria-label={t("common.inputNumber.increment")}
           onClick={(e) => stepBy(1, e.nativeEvent)}
         >
           <Plus size={12} aria-hidden="true" />
@@ -784,7 +786,7 @@ export const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(functi
           className="mw-input-number__button mw-input-number__button--down"
           disabled={resolvedDisabled || resolvedReadOnly || isAtMin}
           tabIndex={-1}
-          aria-label="Decrement"
+          aria-label={t("common.inputNumber.decrement")}
           onClick={(e) => stepBy(-1, e.nativeEvent)}
         >
           <ChevronDown size={12} aria-hidden="true" />

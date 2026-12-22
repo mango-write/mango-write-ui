@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react";
+import { resolveAnchorOverlayZ, useOverlayZIndex } from "./overlay-layer";
 
 export type ComboPanelAnchor =
   | RefObject<HTMLElement | null>
@@ -14,25 +15,67 @@ export type ComboPanelAnchor =
 
 export type ComboPanelPlacement = "bottom" | "right";
 export type ComboPanelSide = "top" | "bottom" | "right";
+export type ComboPanelCloseReason = "escape" | "outside" | "programmatic";
 
 export interface ComboPanelOptions {
   zIndex?: number;
   placement?: ComboPanelPlacement | (() => ComboPanelPlacement);
   matchTriggerWidth?: boolean;
-  onClose?: () => void;
+  restoreFocusEl?: RefObject<HTMLElement | null>;
+  onRestoreFocus?: () => void;
+  onClose?: (reason?: ComboPanelCloseReason) => void;
 }
 
 export interface ComboPanelReturn {
   open: boolean;
   panelStyle: CSSProperties;
   side: ComboPanelSide;
+  slot: number;
+  layerZ: string | undefined;
   openPanel: () => void;
-  closePanel: () => void;
+  closePanel: (reason?: ComboPanelCloseReason) => void;
   reposition: () => void;
 }
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function hasHigherOverlayInDom(mySlot: number): boolean {
+  if (typeof document === "undefined" || mySlot <= 0) return false;
+  const nodes = document.querySelectorAll<HTMLElement>('[style*="--z-overlay"]');
+  for (const el of nodes) {
+    const m = el.style.zIndex.match(/\+\s*(\d+)\)/);
+    if (m && Number(m[1]) > mySlot) return true;
+  }
+  return false;
+}
+
+function focusAnchorTrigger(
+  anchor: ComboPanelAnchor,
+  restoreFocusEl?: RefObject<HTMLElement | null>,
+): void {
+  if (typeof document === "undefined") return;
+  const explicit = restoreFocusEl?.current;
+  if (explicit && document.contains(explicit)) {
+    if (document.activeElement !== explicit) {
+      explicit.focus();
+    }
+    return;
+  }
+  if (typeof anchor === "function" || !anchor.current) return;
+  const root = anchor.current;
+  if (!document.contains(root)) return;
+  const target = root.matches(
+    'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+  )
+    ? root
+    : root.querySelector<HTMLElement>(
+        'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      );
+  if (target && document.activeElement !== target) {
+    target.focus();
+  }
+}
 
 export function useComboPanel(
   anchor: ComboPanelAnchor,
@@ -42,6 +85,12 @@ export function useComboPanel(
   const [open, setOpen] = useState(false);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const [side, setSide] = useState<ComboPanelSide>("bottom");
+
+  const { slot, layerZ } = useOverlayZIndex(open);
+  const slotRef = useRef(slot);
+  slotRef.current = slot;
+  const layerZRef = useRef(layerZ);
+  layerZRef.current = layerZ;
 
   const openRef = useRef(open);
   openRef.current = open;
@@ -66,22 +115,9 @@ export function useComboPanel(
     const panelW = panelEl?.offsetWidth ?? 0;
     const opts = optionsRef.current;
 
-    const anchorLayerZ = (): number | null => {
-      if (typeof currentAnchor === "function") return null;
-      let max: number | null = null;
-      for (
-        let el = currentAnchor.current;
-        el && el !== document.body;
-        el = el.parentElement
-      ) {
-        const z = Number.parseInt(getComputedStyle(el).zIndex, 10);
-        if (Number.isFinite(z) && (max === null || z > max)) max = z;
-      }
-      return max;
-    };
-
-    const floor = opts.zIndex ?? 1300;
-    const zIndex = String(Math.max(floor, (anchorLayerZ() ?? 0) + 1));
+    const anchorEl = typeof currentAnchor === "function" ? null : currentAnchor.current;
+    const fallbackZ = opts.zIndex !== undefined ? String(opts.zIndex) : layerZRef.current;
+    const zIndex = resolveAnchorOverlayZ(anchorEl, slotRef.current, fallbackZ);
 
     const placement =
       typeof opts.placement === "function" ? opts.placement() : opts.placement;
@@ -100,7 +136,7 @@ export function useComboPanel(
         position: "fixed",
         left: `${Math.round(left)}px`,
         top: `${Math.round(top)}px`,
-        zIndex,
+        ...(zIndex ? { zIndex } : {}),
         pointerEvents: "auto",
       });
       return;
@@ -122,18 +158,23 @@ export function useComboPanel(
       ...(opts.matchTriggerWidth === false
         ? {}
         : { minWidth: `min(${Math.round(r.width)}px, calc(100vw - 16px))` }),
-      zIndex,
+      ...(zIndex ? { zIndex } : {}),
       ...(flip
         ? { bottom: `${Math.round(window.innerHeight - r.top + 2)}px` }
         : { top: `${Math.round(r.bottom + 2)}px` }),
     });
   }, []);
 
-  const closePanel = useCallback(() => {
+  const closePanel = useCallback((reason: ComboPanelCloseReason = "programmatic") => {
     if (!openRef.current) return;
     openRef.current = false;
     setOpen(false);
-    optionsRef.current.onClose?.();
+    const opts = optionsRef.current;
+    opts.onClose?.(reason);
+    if (reason === "escape") {
+      opts.onRestoreFocus?.();
+      focusAnchorTrigger(anchorRef.current, opts.restoreFocusEl);
+    }
   }, []);
 
   const openPanel = useCallback(() => {
@@ -167,12 +208,19 @@ export function useComboPanel(
       if (panelRefHolder.current.current?.contains(t)) {
         return;
       }
-      closePanel();
+      closePanel("outside");
     };
 
     const onDocKeydown = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (!panelRefHolder.current.current?.querySelector('[role="dialog"][data-state="open"]')) closePanel();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (hasHigherOverlayInDom(slotRef.current)) return;
+      if (panelRefHolder.current.current?.querySelector('[role="dialog"][data-state="open"]')) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      closePanel("escape");
     };
 
     const onScrollOrResize = () => {
@@ -180,7 +228,7 @@ export function useComboPanel(
     };
 
     document.addEventListener("pointerdown", onDocPointerDown, true);
-    document.addEventListener("keydown", onDocKeydown, true);
+    window.addEventListener("keydown", onDocKeydown, true);
     window.addEventListener("scroll", onScrollOrResize, true);
     window.addEventListener("resize", onScrollOrResize, true);
 
@@ -189,16 +237,18 @@ export function useComboPanel(
         cancelAnimationFrame(rafId);
       }
       document.removeEventListener("pointerdown", onDocPointerDown, true);
-      document.removeEventListener("keydown", onDocKeydown, true);
+      window.removeEventListener("keydown", onDocKeydown, true);
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize, true);
     };
-  }, [open, computeAndApplyPosition, closePanel]);
+  }, [open, slot, layerZ, computeAndApplyPosition, closePanel]);
 
   return {
     open,
     panelStyle,
     side,
+    slot,
+    layerZ,
     openPanel,
     closePanel,
     reposition: computeAndApplyPosition,

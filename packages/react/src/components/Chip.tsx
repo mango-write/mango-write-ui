@@ -7,6 +7,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { X } from "lucide-react";
+import { useUiLocale } from "../locale";
 import type {
   ChipIcon,
   ChipIconComponent,
@@ -38,6 +39,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(function MwChip(
   },
   ref,
 ) {
+  const { t } = useUiLocale();
   const [visible, setVisible] = useState(true);
 
   if (!visible) return null;
@@ -89,7 +91,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(function MwChip(
                 <button
                   type="button"
                   className="mw-chip__remove"
-                  aria-label="Remove"
+                  aria-label={t("common.chip.remove")}
                   onClick={(e) => {
                     e.stopPropagation();
                     removeCallback(e);

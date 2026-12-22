@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CompositionEvent as ReactCompositionEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type Ref,
@@ -149,12 +150,15 @@ export const AsyncSearchSelect = forwardRef<
   }
 
   const [draftQuery, setDraftQuery] = useState<string | null>(null);
+  const [composingText, setComposingText] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [rawResults, setRawResults] = useState<AsyncSearchOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [, setSeenTick] = useState(0);
+  const isComposingRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
 
   const clearDebounce = useCallback(() => {
     if (debounceTimerRef.current !== null) {
@@ -163,15 +167,30 @@ export const AsyncSearchSelect = forwardRef<
     }
   }, []);
 
-  const handleDismiss = useCallback(() => {
+  const cancelPendingSearch = useCallback(() => {
     clearDebounce();
-    setDraftQuery(null);
+    seqRef.current += 1;
+    setLoading(false);
   }, [clearDebounce]);
+
+  const handleDismiss = useCallback(() => {
+    cancelPendingSearch();
+    isComposingRef.current = false;
+    setComposingText(null);
+    setDraftQuery(null);
+  }, [cancelPendingSearch]);
 
   const { open, panelStyle, openPanel, closePanel, reposition } = useComboPanel(
     rootRef,
     panelRef,
     {
+      restoreFocusEl: inputRef,
+      onRestoreFocus: () => {
+        suppressFocusOpenRef.current = true;
+        queueMicrotask(() => {
+          suppressFocusOpenRef.current = false;
+        });
+      },
       onClose: () => {
         setActiveIndex(-1);
         handleDismiss();
@@ -209,7 +228,11 @@ export const AsyncSearchSelect = forwardRef<
   }, [currentValue, initialOption, rawResults]);
 
   const displayValue =
-    draftQuery !== null ? draftQuery : (resolvedSelectedOption?.label ?? "");
+    composingText !== null
+      ? composingText
+      : draftQuery !== null
+        ? draftQuery
+        : (resolvedSelectedOption?.label ?? "");
 
   const suggestions = useMemo(
     () => rawResults.filter((o) => !excludeValues.includes(o.value)),
@@ -276,6 +299,7 @@ export const AsyncSearchSelect = forwardRef<
   const handleFocus = () => {
     if (isBlocked) return;
     setFocused(true);
+    if (suppressFocusOpenRef.current) return;
     if (!open && !loading) {
       void runSearch("");
     }
@@ -310,10 +334,9 @@ export const AsyncSearchSelect = forwardRef<
     }
   };
 
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (isBlocked) return;
-    const val = event.target.value;
-    clearDebounce();
+  const commitSearchInput = (val: string) => {
+    setComposingText(null);
+    cancelPendingSearch();
     if (val === "") {
       closePanel();
       setDraftQuery(null);
@@ -330,9 +353,42 @@ export const AsyncSearchSelect = forwardRef<
     }
   };
 
+  const handleCompositionStart = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = true;
+    clearDebounce();
+    setComposingText(event.currentTarget.value);
+  };
+
+  const handleCompositionEnd = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = false;
+    commitSearchInput(event.currentTarget.value);
+  };
+
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (isBlocked) return;
+    const val = event.target.value;
+    const nativeComposing = Boolean(
+      (event.nativeEvent as { isComposing?: boolean } | undefined)?.isComposing,
+    );
+    if (isComposingRef.current || nativeComposing) {
+      clearDebounce();
+      setComposingText(val);
+      return;
+    }
+    commitSearchInput(val);
+  };
+
   const selectOption = (option: AsyncSearchOption) => {
     if (isBlocked) return;
-    clearDebounce();
+    cancelPendingSearch();
+    isComposingRef.current = false;
+    setComposingText(null);
     seenOptionsRef.current.set(option.value, option);
     setDraftQuery(null);
     closePanel();
@@ -358,6 +414,13 @@ export const AsyncSearchSelect = forwardRef<
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isBlocked) return;
+    if (
+      isComposingRef.current ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (!open) {
@@ -420,6 +483,7 @@ export const AsyncSearchSelect = forwardRef<
       )}
       data-state={open ? "open" : "closed"}
       data-disabled={disabled ? "true" : undefined}
+      data-readonly={isReadonly ? "true" : undefined}
       data-invalid={invalid ? "true" : undefined}
       onClick={handleRootClick}
     >
@@ -450,6 +514,8 @@ export const AsyncSearchSelect = forwardRef<
         spellCheck={false}
         onFocus={handleFocus}
         onBlur={handleBlur}
+        onCompositionStart={handleCompositionStart}
+        onCompositionEnd={handleCompositionEnd}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
       />

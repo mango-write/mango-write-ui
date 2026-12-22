@@ -16,14 +16,17 @@ describe("ProgressBar", () => {
     expect(root.getAttribute("aria-valuenow")).toBe("65");
     expect(
       container.querySelector(".mw-progress-bar__indicator")?.getAttribute("style"),
-    ).toContain("width: 65%");
+    ).toContain("--mw-progress: 0.65");
+    expect(
+      container.querySelector(".mw-progress-bar__label")?.parentElement,
+    ).toBe(root);
     expect(container.querySelector(".mw-progress-bar__label")?.textContent).toBe("65%");
 
     rerender(<ProgressBar value={140} showValue={false} aria-label="上传进度" />);
     expect(root.getAttribute("aria-valuenow")).toBe("100");
     expect(
       container.querySelector(".mw-progress-bar__indicator")?.getAttribute("style"),
-    ).toContain("width: 100%");
+    ).toContain("--mw-progress: 1");
     expect(container.querySelector(".mw-progress-bar__label")).toBeNull();
 
     const slotView = render(

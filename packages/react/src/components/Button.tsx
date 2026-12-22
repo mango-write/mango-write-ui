@@ -148,12 +148,15 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function MwButton(pro
   const { node: btnNode, setRef: setBtnRef } = useMergedElementRef<HTMLElement>(ref);
   useButtonMotion(btnNode);
 
+  const isLinkTag = Tag === "a";
+
   return (
     <Tag
       {...restAttrs}
       ref={setBtnRef}
       type={isNativeButton ? type : undefined}
-      href={href}
+      href={isLinkTag && isBlocked ? undefined : href}
+      tabIndex={isLinkTag && isBlocked ? -1 : restAttrs.tabIndex}
       target={target}
       rel={rel}
       className={rootClass}

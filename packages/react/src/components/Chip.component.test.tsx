@@ -26,6 +26,7 @@ describe("Chip", () => {
 
     const removeBtn = container.querySelector(".mw-chip__remove")!;
     expect(removeBtn).not.toBeNull();
+    expect(removeBtn.getAttribute("aria-label")).toBe("移除");
 
     fireEvent.click(removeBtn);
     expect(onRemove).toHaveBeenCalledTimes(1);

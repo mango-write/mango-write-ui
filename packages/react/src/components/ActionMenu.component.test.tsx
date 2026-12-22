@@ -230,4 +230,36 @@ describe("ActionMenu", () => {
     expect(document.querySelector(".mw-action-menu")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+
+  it("子菜单独立 createPortal 至根菜单挂点、采用 fixed 定位并支持悬浮安全通道", () => {
+    vi.useFakeTimers();
+    mountMenu([
+      {
+        label: "更多操作",
+        items: [{ label: "子操作 A" }],
+      },
+    ]);
+
+    const rootMenu = document.querySelector<HTMLElement>(
+      '.mw-action-menu:not(.mw-action-menu__submenu)',
+    )!;
+    const parentRow = rootMenu.querySelector<HTMLElement>(".mw-action-menu__row")!;
+    fireEvent.mouseEnter(parentRow);
+
+    const submenu = document.body.querySelector<HTMLElement>(
+      ".mw-action-menu__submenu",
+    )!;
+    expect(submenu).not.toBeNull();
+    expect(rootMenu.contains(submenu)).toBe(false);
+    expect(submenu.style.position).toBe("fixed");
+    expect(submenu.classList.contains("mw-frost")).toBe(true);
+
+    // 离开父项立即移入子菜单时，取消关闭定时器保持子菜单打开
+    fireEvent.mouseLeave(parentRow);
+    fireEvent.mouseEnter(submenu);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(document.body.querySelector(".mw-action-menu__submenu")).not.toBeNull();
+  });
 });

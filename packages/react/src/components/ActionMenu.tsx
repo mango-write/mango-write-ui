@@ -14,6 +14,7 @@ import {
   type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type MutableRefObject,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -22,22 +23,112 @@ import { ChevronRight } from "lucide-react";
 import { useOverlayZIndex } from "../lib/overlay-layer";
 import { useFrostSurfaceRef } from "../lib/frost";
 
-function FrostActionSubmenu({ children }: { children: ReactNode }) {
-  const submenuFrostRef = useFrostSurfaceRef<HTMLDivElement>({
-    variant: "regular",
-    motion: "grow",
-    open: true,
+const SUBMENU_HOVER_DELAY = 150;
+const SUBMENU_OFFSET = 4;
+
+interface FrostActionSubmenuProps {
+  children: ReactNode;
+  anchorEl: HTMLElement | null;
+  layerZ?: string;
+  portalTarget: HTMLElement | null;
+  submenuKey: string;
+  submenuRefs: MutableRefObject<Map<string, HTMLDivElement>>;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+}
+
+function FrostActionSubmenu({
+  children,
+  anchorEl,
+  layerZ,
+  portalTarget,
+  submenuKey,
+  submenuRefs,
+  onMouseEnter,
+  onMouseLeave,
+  onKeyDown,
+}: FrostActionSubmenuProps) {
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number }>(() => {
+    if (!anchorEl) return { left: 8, top: 8 };
+    const rect = anchorEl.getBoundingClientRect();
+    return {
+      left: Math.round(rect.right + SUBMENU_OFFSET),
+      top: Math.round(rect.top),
+    };
   });
-  return (
+
+  const frostRef = useFrostSurfaceRef<HTMLDivElement>(
+    { variant: "regular", motion: "grow", open: true },
+    localRef,
+  );
+
+  const assignSubmenuRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node) {
+        submenuRefs.current.set(submenuKey, node);
+      } else {
+        submenuRefs.current.delete(submenuKey);
+      }
+      frostRef(node);
+    },
+    [frostRef, submenuKey, submenuRefs],
+  );
+
+  useLayoutEffect(() => {
+    const subEl = localRef.current;
+    if (!anchorEl || !subEl || typeof window === "undefined") return;
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const subRect = subEl.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 8;
+
+    let left = anchorRect.right + SUBMENU_OFFSET;
+    if (left + subRect.width > vw - pad) {
+      const flipped = anchorRect.left - subRect.width - SUBMENU_OFFSET;
+      if (flipped >= pad) {
+        left = flipped;
+      } else {
+        left = Math.max(pad, vw - subRect.width - pad);
+      }
+    }
+    const maxTop = Math.max(pad, vh - subRect.height - pad);
+    const top = Math.min(Math.max(pad, anchorRect.top), maxTop);
+
+    setPos((prev) => {
+      const nextLeft = Math.round(left);
+      const nextTop = Math.round(top);
+      return prev.left === nextLeft && prev.top === nextTop
+        ? prev
+        : { left: nextLeft, top: nextTop };
+    });
+  }, [anchorEl, children]);
+
+  const submenuStyle: CSSProperties = {
+    position: "fixed",
+    left: `${pos.left}px`,
+    top: `${pos.top}px`,
+    ...(layerZ ? { zIndex: layerZ } : {}),
+  };
+
+  const node = (
     <div
-      ref={submenuFrostRef}
+      ref={assignSubmenuRef}
       role="menu"
       className="mw-action-menu mw-action-menu__submenu mw-frost"
+      style={submenuStyle}
       tabIndex={-1}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onKeyDown={onKeyDown}
     >
       {children}
     </div>
   );
+
+  return portalTarget ? createPortal(node, portalTarget) : node;
 }
 import { Tooltip } from "../lib/tooltip";
 import type {
@@ -410,6 +501,9 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
     const triggerElRef = useRef<HTMLElement | null>(anchorElProp ?? null);
     const openingEventRef = useRef<Event | null>(null);
     const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+    const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+    const submenuRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+    const submenuHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const pendingFocusKeyRef = useRef<string | null>(null);
 
     const [coords, setCoords] = useState<ActionMenuPoint>(() =>
@@ -432,14 +526,33 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
     const visibleItemsRef = useRef(visibleItems);
     visibleItemsRef.current = visibleItems;
 
+    const clearSubmenuHoverTimer = useCallback(() => {
+      if (submenuHoverTimerRef.current !== null) {
+        clearTimeout(submenuHoverTimerRef.current);
+        submenuHoverTimerRef.current = null;
+      }
+    }, []);
+
+    const isTargetInsideMenu = useCallback((target: Node | null): boolean => {
+      if (!target) return false;
+      if (menuRef.current?.contains(target)) return true;
+      for (const submenuEl of submenuRefs.current.values()) {
+        if (submenuEl.contains(target)) return true;
+      }
+      return false;
+    }, []);
+
     const resetMenuState = useCallback(() => {
+      clearSubmenuHoverTimer();
       setFocusPath([]);
       setExpandedPath([]);
       focusPathRef.current = [];
       expandedPathRef.current = [];
       pendingFocusKeyRef.current = null;
       buttonRefs.current.clear();
-    }, []);
+      rowRefs.current.clear();
+      submenuRefs.current.clear();
+    }, [clearSubmenuHoverTimer]);
 
     const setOpenState = useCallback((next: boolean) => {
       const prev = isOpenRef.current;
@@ -702,7 +815,7 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
       const onOutsidePointer = (event: Event) => {
         if (event === openingEventRef.current) return;
         const target = event.target as Node | null;
-        if (target && menuRef.current?.contains(target)) return;
+        if (isTargetInsideMenu(target)) return;
         hide();
       };
 
@@ -725,9 +838,8 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
       const onDocumentKeyDown = (event: globalThis.KeyboardEvent) => {
         if (!isOpenRef.current) return;
         if (
-          menuRef.current &&
           event.target instanceof Node &&
-          menuRef.current.contains(event.target)
+          isTargetInsideMenu(event.target)
         ) {
           return;
         }
@@ -736,7 +848,7 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
 
       const onScroll = (event: Event) => {
         const target = event.target as Node | null;
-        if (target && menuRef.current?.contains(target)) return;
+        if (isTargetInsideMenu(target)) return;
         hide();
       };
 
@@ -759,14 +871,17 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
         window.removeEventListener("scroll", onScroll, true);
         window.removeEventListener("resize", onResize);
       };
-    }, [isOpen, hide, processKeyNavigation]);
+    }, [isOpen, hide, processKeyNavigation, isTargetInsideMenu]);
 
     useEffect(() => {
       return () => {
+        clearSubmenuHoverTimer();
         buttonRefs.current.clear();
+        rowRefs.current.clear();
+        submenuRefs.current.clear();
         triggerElRef.current = null;
       };
-    }, []);
+    }, [clearSubmenuHoverTimer]);
 
     const handleRootKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
       onKeyDown?.(event);
@@ -774,7 +889,13 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
       processKeyNavigation(event.nativeEvent);
     };
 
+    const handleSubmenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      event.stopPropagation();
+      handleRootKeyDown(event);
+    };
+
     const customIconRenderer = renderIcon ?? iconRendererAlias;
+    const portalTarget = resolvePortalContainer(appendTo);
 
     const renderMenuRows = (
       list: ActionMenuItem[],
@@ -873,6 +994,13 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
         return (
           <div
             key={itemKey}
+            ref={(el) => {
+              if (el) {
+                rowRefs.current.set(keyStr, el);
+              } else {
+                rowRefs.current.delete(keyStr);
+              }
+            }}
             className={rowClass}
             style={item.style}
             onMouseEnter={(e) => {
@@ -883,11 +1011,27 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
               if (originMenu && ownMenu && originMenu !== ownMenu) {
                 return;
               }
+              clearSubmenuHoverTimer();
               focusPathRef.current = currentPath;
               setFocusPath(currentPath);
               const nextExp = hasSubmenu(item) ? currentPath : [...parentPath];
               expandedPathRef.current = nextExp;
               setExpandedPath(nextExp);
+            }}
+            onMouseLeave={() => {
+              if (!hasSubmenu(item)) return;
+              clearSubmenuHoverTimer();
+              const leavingKey = keyStr;
+              const fallbackExp = [...parentPath];
+              submenuHoverTimerRef.current = setTimeout(() => {
+                submenuHoverTimerRef.current = null;
+                if (isPathPrefix(currentPath, expandedPathRef.current)) {
+                  const subEl = submenuRefs.current.get(leavingKey);
+                  if (subEl?.matches(":hover")) return;
+                  expandedPathRef.current = fallbackExp;
+                  setExpandedPath(fallbackExp);
+                }
+              }, SUBMENU_HOVER_DELAY);
             }}
           >
             {tooltipText ? (
@@ -899,7 +1043,28 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
             )}
 
             {isExpanded ? (
-              <FrostActionSubmenu>{renderMenuRows(subItems, currentPath)}</FrostActionSubmenu>
+              <FrostActionSubmenu
+                anchorEl={rowRefs.current.get(keyStr) ?? null}
+                layerZ={layerZ}
+                portalTarget={portalTarget}
+                submenuKey={keyStr}
+                submenuRefs={submenuRefs}
+                onMouseEnter={clearSubmenuHoverTimer}
+                onMouseLeave={() => {
+                  clearSubmenuHoverTimer();
+                  const fallbackExp = [...parentPath];
+                  submenuHoverTimerRef.current = setTimeout(() => {
+                    submenuHoverTimerRef.current = null;
+                    if (isPathPrefix(currentPath, expandedPathRef.current)) {
+                      expandedPathRef.current = fallbackExp;
+                      setExpandedPath(fallbackExp);
+                    }
+                  }, SUBMENU_HOVER_DELAY);
+                }}
+                onKeyDown={handleSubmenuKeyDown}
+              >
+                {renderMenuRows(subItems, currentPath)}
+              </FrostActionSubmenu>
             ) : null}
           </div>
         );
@@ -1008,8 +1173,6 @@ export const ActionMenu = forwardRef<ActionMenuHandle, ActionMenuProps>(
         {renderMenuRows(visibleItems, [])}
       </div>
     ) : null;
-
-    const portalTarget = resolvePortalContainer(appendTo);
 
     return (
       <>

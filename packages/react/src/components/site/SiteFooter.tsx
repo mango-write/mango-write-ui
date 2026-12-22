@@ -1,20 +1,7 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import AppLogo from "../AppLogo";
+import { uiMessages, useUiLocale } from "../../locale";
 import { socialIcons } from "./social-icons";
-import { useFrostSurfaceRef } from "../../lib/frost";
-
-function FrostQrTooltip({ qr, label }: { qr: string; label: string }) {
-  const qrFrostRef = useFrostSurfaceRef<HTMLDivElement>({
-    variant: "regular",
-    choices: false,
-  });
-  return (
-    <div ref={qrFrostRef} className="mw-site-footer__qr mw-frost" role="tooltip">
-      <img src={qr} alt={label} loading="lazy" />
-      <span>{label}</span>
-    </div>
-  );
-}
 
 export interface SiteSocialItem {
   key: string;
@@ -44,6 +31,7 @@ const DEFAULT_SOCIALS = [
 const COPY = {
   "zh-CN": {
     socialAria: "官方账号",
+    footerLinksAria: "页脚链接",
     social: {
       wechat: "微信服务号",
       xiaohongshu: "小红书官方号",
@@ -52,6 +40,7 @@ const COPY = {
   },
   en: {
     socialAria: "Official accounts",
+    footerLinksAria: "Footer links",
     social: {
       wechat: "WeChat service account",
       xiaohongshu: "Xiaohongshu official account",
@@ -66,7 +55,7 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(
   function MwSiteFooter(
     {
       homeHref = "/",
-      locale = "zh-CN",
+      locale: localeProp,
       brandLabel = "MangoWrite",
       socials,
       brand,
@@ -77,8 +66,19 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(
     },
     ref,
   ) {
-    const normalizedLocale = locale === "en" || locale === "en-US" ? "en" : "zh-CN";
+    const { locale: contextLocale, t } = useUiLocale();
+    const [expandedKey, setExpandedKey] = useState<string | null>(null);
+    const activeLocale = localeProp ?? contextLocale;
+    const normalizedLocale =
+      activeLocale === "en" || activeLocale === "en-US" ? "en" : "zh-CN";
     const copy = COPY[normalizedLocale];
+    const resolvedLocaleSource = normalizedLocale === "en" ? "en-US" : "zh-CN";
+    const footerLinksAria = localeProp
+      ? copy.footerLinksAria
+      : t("common.site.footerLinks");
+    const beianAlt = localeProp
+      ? uiMessages[resolvedLocaleSource].common.site.beianAlt
+      : t("common.site.beianAlt");
 
     const socialItems: SiteSocialItem[] = socials
       ? socials.map((item) => ({ ...item }))
@@ -104,30 +104,61 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(
             </a>
 
             <div className="mw-site-footer__social" aria-label={copy.socialAria}>
-              {socialItems.map((item) => (
-                <div key={item.key} className="mw-site-footer__social-item">
-                  <button
-                    type="button"
-                    className="mw-site-footer__social-btn"
-                    aria-label={item.label}
-                    aria-expanded={false}
+              {socialItems.map((item) => {
+                const isExpanded = expandedKey === item.key;
+                const qrClasses = [
+                  "mw-site-footer__qr",
+                  isExpanded ? "mw-frost" : undefined,
+                  isExpanded ? "is-open" : undefined,
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <div
+                    key={item.key}
+                    className="mw-site-footer__social-item"
+                    onMouseEnter={() => setExpandedKey(item.key)}
+                    onMouseLeave={() =>
+                      setExpandedKey((prev) => (prev === item.key ? null : prev))
+                    }
+                    onFocus={() => setExpandedKey(item.key)}
+                    onBlur={(event) => {
+                      const next = event.relatedTarget as Node | null;
+                      if (!event.currentTarget.contains(next)) {
+                        setExpandedKey((prev) => (prev === item.key ? null : prev));
+                      }
+                    }}
                   >
-                    <svg
-                      className="mw-site-footer__social-icon"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
+                    <button
+                      type="button"
+                      className="mw-site-footer__social-btn"
+                      aria-label={item.label}
+                      aria-expanded={isExpanded}
                     >
-                      <path d={item.icon} />
-                    </svg>
-                  </button>
-                  <FrostQrTooltip qr={item.qr} label={item.label} />
-                </div>
-              ))}
+                      <svg
+                        className="mw-site-footer__social-icon"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path d={item.icon} />
+                      </svg>
+                    </button>
+                    <div
+                      className={qrClasses}
+                      data-state={isExpanded ? "open" : "closed"}
+                      role="tooltip"
+                    >
+                      <img src={item.qr} alt={item.label} loading="lazy" />
+                      <span>{item.label}</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
           {hasLinks ? (
-            <nav className="mw-site-footer__links" aria-label="Footer links">
+            <nav className="mw-site-footer__links" aria-label={footerLinksAria}>
               {children}
             </nav>
           ) : null}
@@ -154,7 +185,7 @@ export const SiteFooter = forwardRef<HTMLElement, SiteFooterProps>(
                 >
                   <img
                     src="https://www.beian.gov.cn/img/ghs.png"
-                    alt="公安备案"
+                    alt={beianAlt}
                     className="mw-site-footer__beian-icon"
                   />
                   鄂公网安备42018502009045号
