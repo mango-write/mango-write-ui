@@ -36,6 +36,32 @@ const borders: SwatchRow[] = [
   { token: "--border-default", name: { zh: "控件边", en: "Control border" } },
   { token: "--border-strong", name: { zh: "hover / 强调", en: "hover / emphasis" } },
 ];
+const solids: SwatchRow[] = [
+  { token: "--accent-solid", name: { zh: "实心主色（静息）", en: "Solid accent (rest)" }, desc: { zh: "品牌亮橙 #f97316 · 配白字品牌例外", en: "Brand bright orange #f97316 · brand exemption with white text" } },
+  { token: "--accent-solid-hover", name: { zh: "实心主色（悬停）", en: "Solid accent (hover)" }, desc: { zh: "品牌亮橙悬停 #fb8a3d · 配白字品牌例外", en: "Brand orange hover #fb8a3d · brand exemption with white text" } },
+  { token: "--accent-solid-pressed", name: { zh: "实心主色（按下）", en: "Solid accent (pressed)" }, desc: { zh: "品牌亮橙按下 #ea580c · 配白字品牌例外", en: "Brand orange pressed #ea580c · brand exemption with white text" } },
+  { token: "--accent", name: { zh: "品牌亮橙（强调 / 装饰）", en: "Brand bright orange (accent / decorative)" }, desc: { zh: "图标、圆点、边框、激活指示器", en: "Icons, dots, borders, active indicators" } },
+  { token: "--wechat-solid", name: { zh: "微信实心（静息）", en: "WeChat solid (rest)" }, desc: { zh: "配 --text-on-wechat 5.02:1", en: "With --text-on-wechat 5.02:1" } },
+  { token: "--wechat-solid-hover", name: { zh: "微信实心（悬停）", en: "WeChat solid (hover)" }, desc: { zh: "配 --text-on-wechat 7.13:1", en: "With --text-on-wechat 7.13:1" } },
+  { token: "--wechat-solid-pressed", name: { zh: "微信实心（按下）", en: "WeChat solid (pressed)" }, desc: { zh: "配 --text-on-wechat 9.11:1", en: "With --text-on-wechat 9.11:1" } },
+];
+const solidOnText: Array<{ token: string; on: string; label: Bi }> = [
+  { token: "--text-on-accent", on: "--accent-solid", label: { zh: "白字压 --accent-solid", en: "On --accent-solid" } },
+  { token: "--text-on-accent", on: "--accent-solid-hover", label: { zh: "白字压 --accent-solid-hover", en: "On --accent-solid-hover" } },
+  { token: "--text-on-accent", on: "--accent-solid-pressed", label: { zh: "白字压 --accent-solid-pressed", en: "On --accent-solid-pressed" } },
+  { token: "--text-on-danger", on: "--danger", label: { zh: "白字压 --danger", en: "On --danger" } },
+  { token: "--text-on-wechat", on: "--wechat-solid", label: { zh: "白字压 --wechat-solid", en: "On --wechat-solid" } },
+  { token: "--text-on-wechat", on: "--wechat-solid-hover", label: { zh: "白字压 --wechat-solid-hover", en: "On --wechat-solid-hover" } },
+];
+const frostBgs: SwatchRow[] = [
+  { token: "--frost-bg-clear", name: { zh: "常规霜 · Clear", en: "Regular frost · Clear" }, desc: { zh: "alpha 0.895 (t=0.35)", en: "alpha 0.895 (t=0.35)" } },
+  { token: "--frost-bg", name: { zh: "常规霜 · Balanced", en: "Regular frost · Balanced" }, desc: { zh: "alpha 0.922 (t=0.62)", en: "alpha 0.922 (t=0.62)" } },
+  { token: "--frost-bg-tinted", name: { zh: "常规霜 · Tinted", en: "Regular frost · Tinted" }, desc: { zh: "alpha 0.945 (t=0.85)", en: "alpha 0.945 (t=0.85)" } },
+  { token: "--frost-bg-thick-clear", name: { zh: "厚霜 · Clear", en: "Thick frost · Clear" }, desc: { zh: "alpha 0.928 (t=0.35)", en: "alpha 0.928 (t=0.35)" } },
+  { token: "--frost-bg-thick", name: { zh: "厚霜 · Balanced", en: "Thick frost · Balanced" }, desc: { zh: "alpha 0.9496 (t=0.62)", en: "alpha 0.9496 (t=0.62)" } },
+  { token: "--frost-bg-thick-tinted", name: { zh: "厚霜 · Tinted", en: "Thick frost · Tinted" }, desc: { zh: "alpha 0.968 (t=0.85)", en: "alpha 0.968 (t=0.85)" } },
+  { token: "--frost-fallback", name: { zh: "实底回退（Solid）", en: "Opaque fallback (Solid)" }, desc: { zh: "降透明 / 高对比 / lowfx", en: "Reduced transparency / forced colors / lowfx" } },
+];
 const status = ["accent", "danger", "success", "warning", "info"] as const;
 const statusName: Record<(typeof status)[number], Bi> = {
   accent: { zh: "强调", en: "Accent" },
@@ -68,10 +94,20 @@ const s = {
     zh: "全部是墨色的半透明叠层：纸面与霜面上读感一致，霜面不会被打断。",
     en: "All are translucent overlays of ink: they read the same on paper and frost, so the frost is never interrupted.",
   },
+  solidsTitle: { zh: "实心动作色与微信域色", en: "Solid actions & domain solids" },
+  solidsDesc: {
+    zh: "深浅实心主操作统一 Button，--accent-solid / -hover / -pressed 保持品牌亮橙（#f97316 / #fb8a3d / #ea580c）配白字 --text-on-accent（#ffffff，品牌视觉例外）；微信域实心动作使用 --wechat-solid* 配 --text-on-wechat。",
+    en: "Solid primary actions unify on Button: --accent-solid / -hover / -pressed keep brand bright orange (#f97316 / #fb8a3d / #ea580c) with white --text-on-accent (#ffffff, brand exemption); WeChat solid actions pair --wechat-solid* with --text-on-wechat.",
+  },
+  frostTitle: { zh: "霜面底色阶（--frost-bg*）", en: "Frost surfaces (--frost-bg*)" },
+  frostDesc: {
+    zh: "对应 clear (0.35) / balanced (0.62) / tinted (0.85) 三档预设，保证双主题下常规霜与厚霜的正文可读性。",
+    en: "Calibrated across clear (0.35) / balanced (0.62) / tinted (0.85) presets to guarantee AA legibility for both regular and thick frost.",
+  },
   statusTitle: { zh: "强调与状态", en: "Accent & status" },
   statusDesc: {
-    zh: "每种语义四件套：实色（只给图标、圆点、实心按钮）、subtle 底、border 边、text 文字。状态色永远配图标或文字。",
-    en: "Each semantic color ships four pieces: a solid (icons, dots, and solid buttons only), a subtle fill, a border, and a text color. Status colors always pair with an icon or text.",
+    zh: "普通链接用 --text-accent；每种语义四件套（实色圆点/图标、subtle 底、border 边、text 文字）永远配图标或文字。",
+    en: "Ordinary links use --text-accent; each semantic four-piece set (solid dot/icon, subtle fill, border, text) always pairs with an icon or text.",
   },
   paletteTitle: { zh: "色板", en: "Palette" },
   paletteDesc: {
@@ -105,6 +141,19 @@ const s = {
             <b>{{ t(row.name) }}</b><code>{{ row.token }}</code>
           </div>
         </div>
+      </Specimen>
+    </DocSection>
+
+    <DocSection :title="s.solidsTitle" :desc="s.solidsDesc">
+      <Specimen layout="stack">
+        <Swatch v-for="row in solids" :key="row.token" :token="row.token" :label="rowLabel(row)" />
+        <Swatch v-for="row in solidOnText" :key="`${row.token}-${row.on}`" :token="row.token" :on="row.on" :label="row.label" text />
+      </Specimen>
+    </DocSection>
+
+    <DocSection :title="s.frostTitle" :desc="s.frostDesc">
+      <Specimen :surfaces="['canvas']" layout="stack">
+        <Swatch v-for="row in frostBgs" :key="row.token" :token="row.token" :label="rowLabel(row)" />
       </Specimen>
     </DocSection>
 

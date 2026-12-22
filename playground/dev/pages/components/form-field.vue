@@ -35,8 +35,8 @@ const s = {
   },
   layout: { zh: "版式", en: "Layout" },
   layoutDesc: {
-    zh: "标签 body-sm / medium / --text-secondary；标签到控件 --space-1-5；说明 caption / --text-tertiary；错误 caption / --danger-text。",
-    en: "Label body-sm / medium / --text-secondary; label-to-control --space-1-5; hint caption / --text-tertiary; error caption / --danger-text.",
+    zh: "标签 body-sm / medium / --text-secondary；标签到控件 --space-1-5；说明 caption / --text-tertiary；错误 caption / --danger-text；默认插槽统一下发 inputId / describedBy / invalid / required / disabled / readonly。",
+    en: "Label body-sm / medium / --text-secondary; label-to-control --space-1-5; hint caption / --text-tertiary; error caption / --danger-text; the default slot forwards inputId, describedBy, invalid, required, disabled, and readonly.",
   },
   paperTitle: { zh: "论文标题", en: "Paper title" },
   officialTitleHint: { zh: "使用投稿系统中的正式标题", en: "Use the official title from the submission system" },

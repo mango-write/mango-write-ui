@@ -37,8 +37,8 @@ const s = {
   },
   surfaces: { zh: "底面", en: "Surfaces" },
   surfacesDesc: {
-    zh: "纸面与霜面并排。选中圆点使用弹性曲线缩放过渡，在浅深主题下保持高对比度。",
-    en: "Paper and frost side by side. The selected dot scales with a spring curve, staying high-contrast in light and dark themes.",
+    zh: "纸面与霜面并排。选中态走纯 CSS 圆点与 --accent-solid* / --text-on-accent（不挂 WebGL cap 透镜），在浅深主题下保持高对比度。",
+    en: "Paper and frost side by side. Selected states use a pure CSS dot with --accent-solid* / --text-on-accent (no WebGL cap lens), staying high-contrast in light and dark themes.",
   },
   citeApa: { zh: "APA 第 7 版", en: "APA 7th edition" },
   citeGbt: { zh: "GB/T 7714-2015", en: "GB/T 7714-2015" },

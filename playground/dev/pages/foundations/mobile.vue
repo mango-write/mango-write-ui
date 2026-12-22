@@ -48,7 +48,7 @@ const sizes = [
       </div>
     </DocSection>
 
-    <DocSection :title="{ zh: '真实组件标本', en: 'Real component specimens' }" :desc="{ zh: '相同语义组件在纸与霜双底面上保持一致层级；输入控件采用半透明填色与全胶囊圆角，主按钮统一橙底白字。', en: 'The same semantic components preserve hierarchy across Paper & Frost surfaces, with translucent capsule inputs and white text on primary orange.' }">
+    <DocSection :title="{ zh: '真实组件标本', en: 'Real component specimens' }" :desc="{ zh: '相同语义组件在纸与霜双底面上保持一致层级；输入控件采用半透明填色与全胶囊圆角，实心主按钮使用 --mp-accent-solid* 配白字。', en: 'The same semantic components preserve hierarchy across Paper & Frost surfaces, with translucent capsule inputs and white text on --mp-accent-solid*.' }">
       <Specimen themes="both" layout="stack">
         <MpThemeProvider class="mp-foundation-specimen">
           <MpInput v-model="text" :placeholder="t({ zh: '搜索标题、作者或 DOI', en: 'Search title, author, or DOI' })" clearable />

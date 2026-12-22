@@ -33,7 +33,7 @@ const fields = [
 <template>
   <MpDocPage slug="cell" :code="code" :api="mobileApi.cell" :guidelines="[
     { kind: 'do', zh: '<strong>默认圆角纸卡承载</strong>：画布（--bg-canvas）上的记录流与设置分组默认使用 MpCellGroup 圆角纸卡；进入厚霜抽屉（如 MpSelectSheet）时启用 flush 切换为半透明叠层行。', en: '<strong>Default paper cards</strong>: use rounded MpCellGroup paper cards on canvas by default; switch to flush translucent rows inside thick-frost sheets.' },
-    { kind: 'do', zh: '<strong>折叠屏双栏自适应</strong>：使用 .mw-mp-split 包裹主从分组，在 iPhone Duo 与 Pura X 横屏下自动升维为双栏对照。', en: '<strong>Foldable split view</strong>: wrap groups in .mw-mp-split to auto-reflow into dual columns on expanded foldables.' },
+    { kind: 'do', zh: '<strong>折叠屏双栏自适应与条件插槽</strong>：使用 .mw-mp-split 包裹主从分组在折叠展开态自动升维双栏；mp-weixin 中条件挂载 #lead / #meta / #end / #header / #footer 时须同步传入对应 has* 布尔 prop。', en: '<strong>Foldable split & conditional slots</strong>: wrap groups in .mw-mp-split for dual columns on expanded foldables; when conditionally mounting #lead / #meta / #end / #header / #footer in mp-weixin, pass the matching has* boolean prop.' },
     { kind: 'dont', zh: '不往 MpCellGroup 内混塞 MpNotice 等独立块组件；不在单行右侧同时堆叠徽标、开关与长文本。', en: 'Do not nest standalone blocks like MpNotice inside MpCellGroup, and avoid stacking badges, switches, and long text in #end.' },
   ]">
     <div v-for="field in fields" :key="field.key" class="mp-field">

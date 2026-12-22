@@ -33,8 +33,14 @@ export const api: ApiEntry = {
     {
       name: "size",
       kind: "prop",
-      type: "\"small\" | \"large\"",
+      type: "xs · sm · md · lg",
       desc: { zh: "尺寸档位，不传为 <code>md</code>", en: "Size tier; defaults to <code>md</code>" },
+    },
+    {
+      name: "fluid / disabled / invalid",
+      kind: "prop",
+      type: "boolean",
+      desc: { zh: "撑满容器宽度、禁用与校验失败态", en: "Fill container width, disabled, and invalid states" },
     },
     {
       name: "#chip",

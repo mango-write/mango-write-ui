@@ -27,7 +27,7 @@ const code = computed(() =>
 
 <template>
   <MpDocPage slug="empty" :code="code" :api="mobileApi.empty" :guidelines="[
-    { kind: 'do', zh: '<strong>明确下一步</strong>（MpEmpty）：空态与错误态都应通过 #action 插槽提供恢复或新建入口；短阔屏（Pura X）下自动收敛纵向留白。', en: '<strong>Clear next step</strong> (MpEmpty): empty and error states provide a recovery or creation CTA via #action; vertical padding compacts on wide-short viewports.' },
+    { kind: 'do', zh: '<strong>明确下一步</strong>（MpEmpty）：空态与错误态应通过 #action 插槽提供恢复或新建入口（mp-weixin 条件挂载需配 hasAction）；短阔屏（Pura X）下自动收敛纵向留白。', en: '<strong>Clear next step</strong> (MpEmpty): empty and error states provide a recovery or creation CTA via #action (pair with hasAction when conditional in mp-weixin); vertical padding compacts on wide-short viewports.' },
     { kind: 'do', zh: '<strong>独立加载态</strong>（MpLoading）：加载过程使用独立的旋转指示器与状态说明。', en: '<strong>Dedicated loading</strong> (MpLoading): use MpLoading for in-flight states.' },
     { kind: 'dont', zh: '不在空态中只写「暂无数据」而不给原因或下一步动作。', en: 'Never show a bare “No data” message without context or a next action.' },
   ]">

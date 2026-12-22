@@ -37,8 +37,8 @@ const s = {
   },
   surfaces: { zh: "底面", en: "Surfaces" },
   surfacesDesc: {
-    zh: "纸面与霜面并排。滑块（Thumb）恒用 --text-on-accent 实体底与 --shadow-raised，不随霜面或深色主题变暗。",
-    en: "Paper and frost side by side. The thumb always uses a solid --text-on-accent fill with --shadow-raised and never dims on frost or in dark themes.",
+    zh: "纸面与霜面并排。滑块（Thumb）恒用 --control-knob 实体纸粒底与 --shadow-raised（浅色纯白、深色暖纸白），不随霜面或深色主题变暗。",
+    en: "Paper and frost side by side. The thumb always uses a solid --control-knob fill with --shadow-raised (white in light, warm paper in dark) and never dims on frost or in dark themes.",
   },
   autoCiteLabel: { zh: "粘贴 DOI 时自动解析题录", en: "Parse metadata when a DOI is pasted" },
   reviewModeLabel: { zh: "审阅模式（记录所有正文增删）", en: "Review mode (logs all body edits)" },

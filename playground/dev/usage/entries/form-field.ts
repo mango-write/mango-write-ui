@@ -7,6 +7,9 @@ interface FieldSlot {
   inputId: string;
   describedBy: string | undefined;
   invalid: boolean;
+  required?: boolean;
+  disabled?: boolean;
+  readonly?: boolean;
 }
 
 export const usage: UsageEntry = {
@@ -20,6 +23,8 @@ export const usage: UsageEntry = {
     { prop: "hint", label: "帮助文案", kind: "text", default: undefined },
     { prop: "error", label: "错误文案", kind: "text", default: undefined },
     { prop: "required", label: "必填", kind: "boolean", default: false },
+    { prop: "disabled", label: "禁用", kind: "boolean", default: false },
+    { prop: "readonly", label: "只读", kind: "boolean", default: false },
   ],
   render: (v: UsageValues) =>
     h(
@@ -41,6 +46,9 @@ export const usage: UsageEntry = {
             },
             "aria-describedby": slot.describedBy,
             invalid: slot.invalid,
+            required: slot.required,
+            disabled: Boolean(slot.disabled ?? v.disabled),
+            readonly: Boolean(slot.readonly ?? v.readonly),
             placeholder: v.placeholder as string | undefined,
             fluid: true,
           }),
@@ -53,12 +61,16 @@ export const usage: UsageEntry = {
       v.hint ? `hint="${v.hint}"` : "",
       v.error ? `error="${v.error}"` : "",
       v.required ? "required" : "",
+      v.disabled ? "disabled" : "",
+      v.readonly ? "readonly" : "",
     ].filter(Boolean);
     const inputAttrs = [
       'v-model="value"',
       ':id="inputId"',
       ':aria-describedby="describedBy"',
       ':invalid="invalid"',
+      v.disabled ? ':disabled="disabled"' : "",
+      v.readonly ? ':readonly="readonly"' : "",
       v.placeholder ? `placeholder="${v.placeholder}"` : "",
       "fluid",
     ].filter(Boolean);
@@ -66,7 +78,7 @@ export const usage: UsageEntry = {
       ui: ["FormField", "InputText"],
       vue: ["ref"],
       setup: ['const value = ref("");'],
-      template: `<FormField\n    ${headAttrs.join("\n    ")}\n  >\n    <template #default="{ inputId, describedBy, invalid }">\n      <InputText\n        ${inputAttrs.join("\n        ")}\n      />\n    </template>\n  </FormField>`,
+      template: `<FormField\n    ${headAttrs.join("\n    ")}\n  >\n    <template #default="{ inputId, describedBy, invalid, disabled, readonly }">\n      <InputText\n        ${inputAttrs.join("\n        ")}\n      />\n    </template>\n  </FormField>`,
     });
   },
 };

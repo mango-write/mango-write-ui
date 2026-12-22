@@ -28,7 +28,7 @@ const code = computed(() => `<MpButton label="${mpSim.button.label}"${mpSim.butt
 
 <template>
   <MpDocPage slug="button" :code="code" :api="mobileApi.button" :guidelines="[
-    { kind: 'do', zh: '<strong>双翼统一语义</strong>：变体（filled / tinted / outlined / text）、语义（primary / secondary / danger / contrast）与宽度（fluid）同桌面端 Button 一一对齐；filled + secondary 为纸面有界次按钮，反色黑底使用 contrast。', en: '<strong>Unified cross-platform semantics</strong>: variants (filled / tinted / outlined / text), severities (primary / secondary / danger / contrast), and fluid width match desktop Button 1:1.' },
+    { kind: 'do', zh: '<strong>双翼统一语义</strong>：变体（filled / tinted / outlined / text）、语义（primary / secondary / danger / contrast）与宽度（fluid）同桌面端 Button 一一对齐；实心 primary 使用 --mp-accent-solid* 配白字 --mp-text-on-accent，filled + secondary 为纸面有界次按钮，反色黑底使用 contrast。', en: '<strong>Unified cross-platform semantics</strong>: variants, severities, and fluid width match desktop Button 1:1; solid primary pairs --mp-accent-solid* with --mp-text-on-accent, filled + secondary is the bordered secondary button, and contrast fits dark surfaces.' },
     { kind: 'do', zh: '<strong>掌上三档尺寸</strong>：sm（36px 行内次要）、md（44px 默认标准触控）、lg（48px 底部通栏主操作）。', en: '<strong>Palm-scale tiers</strong>: sm (36px inline), md (44px default touch), lg (48px bottom primary).' },
     { kind: 'dont', zh: '不在同一底轨并排放两个实心主按钮；图标按钮必须传入 aria-label。', en: 'Never place two filled primary buttons side by side in one bottom rail; icon-only buttons require aria-label.' },
   ]">

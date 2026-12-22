@@ -8,7 +8,7 @@
 - `packages/core` (`@mango-write/ui-core`)：跨框架零依赖核心（6 层设计 Token `var.css`、移动端触控尺寸轴与卡片几何 `mobile-tokens.css`、静态底座 `base.css`、全量桌面组件静态样式 `styles/components/*.css`、纯 TS 无头逻辑 `headless/*`、公共契约类型 `defs/*` 与国际化字典 `locale`）。
 - `packages/vue` (`@mango-write/ui-vue`)：Vue 3 桌面工作台组件库与领域套件（`admin/*`、`site/*`），基于原生 HTML、`reka-ui`、`@tanstack/vue-table` 与 `lucide-vue-next`。
 - `packages/react` (`@mango-write/ui-react`)：React 18/19 桌面工作台组件库与领域套件，与 `@mango-write/ui-vue` 100% 桌面组件与子路径对等，基于原生 HTML、Radix UI（`radix-ui` / `@radix-ui/*`）、`@tanstack/react-table` 与 `lucide-react`；使用独立 `tsconfig`（`jsx: "react-jsx"`）与 Vue 全局 JSX 类型物理隔离，且不挂载进主仓 `pnpm-workspace.yaml`。
-- `packages/mp` (`@mango-write/ui-mp`)：移动与微信小程序 / `uni-app` 组件库与样式编译管线（`compileWxssTokens` 合并 `var.css` + `mobile-tokens.css` → `mp-tokens.wxss`）；真实纵向切片宿主与微信验收归主仓 `apps/write-mp`。
+- `packages/mp` (`@mango-write/ui-mp`)：移动与微信小程序 / `uni-app` 组件库与样式编译管线（`compileWxssTokens` 合并 `var.css` + `mobile-tokens.css` → `mp-tokens.wxss`）；主仓移动端为 Flutter（`apps/write-mobile`），无 `apps/write-mp` `uni-app` 宿主，微信真机验收须经外部 `uni-app` 宿主编译 `mp-weixin`。
 - `playground` (`@mango-write/ui-playground`)：独立文档与交互展示站（桌面组件支持 `Vue` / `React` 双框架实时切换预览与代码生成，另含 `/foundations/*` 及 `/mp.html`、`/react.html` 独立沙箱入口），与库发布包物理隔离。
 
 设计语言采用「一核双翼」三部曲权威规格：核心设计语言见 [`DESIGN.md`](DESIGN.md)，桌面精细工作台设计语言见 [`DESIGN-DESKTOP.md`](DESIGN-DESKTOP.md)，移动与微信小程序设计语言（纸与霜 · 掌上版）见 [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)，免登录公开站点（展台）见 [`DESIGN-SITE.md`](DESIGN-SITE.md)。详细架构契约、组件开发模板与业务页面架构模板见 [`../../docs/architecture/ui-components.md`](../../docs/architecture/ui-components.md)，业务层消费速查见 [`../../docs/frontend-design-guide.md`](../../docs/frontend-design-guide.md)。
@@ -18,8 +18,8 @@
 任何基础组件的创建或重构必须同时完成以下四项，缺一不可（桌面端修改须同步维护 `packages/vue` 与 `packages/react` 对等契约，移动端 `packages/mp` 语义命名如 `variant`、`severity`、`fluid` 与桌面端对齐）：
 
 1. **组件实现（`packages/vue/src/components/<Name>.vue`、`packages/react/src/components/<Name>.tsx` 或 `packages/mp/src/components/Mp<Name>.vue`）**
-   - Vue 组件声明 `defineOptions({ name: "Mw<Name>" })`（移动端为 `MwMp<Name>`），React 组件声明 `displayName = "Mw<Name>"` 并支持 `forwardRef`；Vue 桌面端含包裹层或多根节点时声明 `inheritAttrs: false`，移动端禁止对象展开式 `v-bind`，输入节点显式绑定 `id`/`name`/`aria-*`/`data-testid`。
-   - 表单控件必须支持与 `FormField` / `MpFormField` 联动：`inputId?: string`、`invalid?: boolean`、`disabled?: boolean`、`readonly?: boolean`、`required?: boolean`。
+   - Vue 组件声明 `defineOptions({ name: "Mw<Name>" })`（移动端为 `MwMp<Name>`），React 组件声明 `displayName = "Mw<Name>"` 并支持 `forwardRef`（纯 schema 占位且无 DOM 宿主的如 `Column` 除外）；Vue 桌面端含包裹层或多根节点时声明 `inheritAttrs: false`，移动端禁止对象展开式 `v-bind`，输入节点显式绑定 `id`/`name`/`aria-*`/`data-testid`。
+   - 表单控件必须支持与 `FormField` / `MpFormField` 联动：`inputId?: string`、`invalid?: boolean`、`disabled?: boolean`、`readonly?: boolean`、`required?: boolean`（`FormField` 默认插槽同步下发 `{ inputId, describedBy, invalid, required, disabled, readonly }`；`Textarea` 同步支持 `size`）。
    - 桌面交互底座优先使用原生 HTML（简单控件），复杂浮层与表格在 Vue 端使用 `reka-ui` / `@tanstack/vue-table`（**严禁引入 `reka-ui/internal`**），在 React 端使用 Radix 原语 / `@tanstack/react-table`。
 2. **公共类型契约（`packages/{vue,react}/src/components/<kebab-name>.ts`、`packages/mp/src/components/Mp<Name>.vue` 及跨框架 `packages/core/src/defs`）**
    - 组件公开的 Props、Emits、Option/Item 结构必须为 Mango 自有类型，**严禁直接 re-export 或在 `.d.ts` 中透传 `reka-ui`、`radix-ui`、`@radix-ui/*`、`@tanstack/vue-table`、`@tanstack/react-table`、`primevue` 的上游类型**。
@@ -55,7 +55,7 @@
   - **`wcsc` 与宿主样式红线**：生成的 `.wxss` 严禁出现 `*` 通配符、`:root` 或 `[data-theme]` 属性选择器（由 `packages/mp/src/package-exports.test.ts` 及本机 `wcsc` 门禁钉死）；所有原生 `<button>` 必须显式 `margin: 0` 并清零 `button::after`，防止微信默认 `margin: auto` 在 Grid/Flex 中把按钮挤成窄块，横向滚动容器必须隐藏 `::-webkit-scrollbar`；
   - **WXML 组件树与插槽编译红线**：① `mp-weixin` 将 `u-s` 插槽列表在编译期静态固化，父模板带 `v-if` 的条件插槽（如 `MpTabBar` `#action`）必须配运行时布尔 prop（如 `hasAction`）覆盖 `$slots` 判空；② 多子节点具名插槽会被包一层 `<view slot="...">`，容器 flex/gap 样式必须同时匹配 `> view`；③ 行内元数据统一用 `<span>`（禁止用 `<time>`，其在 `mp-weixin` 下编译为块级 `<view>` 导致断行）；④ `virtualHost: true` 子组件（如 `MpIcon`）外挂语义色时在外层包实体 `<span>` 承载颜色，自定义组件宿主（`virtualHost: false` 的 `<mp-cell>`、`<mp-button>`）的父级 `:last-child` / `flex: 1` 选择器必须同时覆盖组件宿主标签；
   - 跨 uni-app 页面边界的通知服务必须显式传给 `MpToastHost.service`，不能假设根 provide 或模块级后备服务在所有页面 chunk 中共享；
-  - **真机模拟器闭环铁律**：H5 展示站与 Vitest 单测只算前置校验；涉及 `packages/mp` 模板、插槽、样式或动效的修改，必须在主仓 `apps/write-mp` 编译 `mp-weixin` 并在微信开发者工具模拟器完成 `compile_wxss`、亮/暗双态视觉与 Console 零报错核验才算闭环（步骤见 [`../../docs/runbooks/mini-program-development.md`](../../docs/runbooks/mini-program-development.md)）。
+  - **真机模拟器闭环铁律**：H5 展示站与 Vitest 单测只算前置校验；涉及 `packages/mp` 模板、插槽、样式或动效的修改，须完成 `packages/mp` 构建与本机 `wcsc` WXSS 校验，并在外部 `uni-app` 验收宿主编译 `mp-weixin` 后于微信开发者工具模拟器完成 `compile_wxss`、亮/暗双态视觉与 Console 零报错核验才算闭环（步骤见 [`../../docs/runbooks/mini-program-development.md`](../../docs/runbooks/mini-program-development.md)；主仓无 `apps/write-mp`）。
 
 ## 验证命令
 
@@ -68,6 +68,6 @@ pnpm --dir packages/ui typecheck
 pnpm --dir packages/ui test
 # 仅针对 @mango-write/ui-react 快速验证：
 pnpm --dir packages/ui --filter @mango-write/ui-react build && pnpm --dir packages/ui --filter @mango-write/ui-react typecheck
-# 涉及 packages/mp 时继续跑主仓小程序闭环：
-pnpm --filter @mango-write/write-mp build && pnpm --filter @mango-write/write-mp typecheck
+# 涉及 packages/mp 时验证构建、WXSS 编译与 MP 测试：
+pnpm --dir packages/ui --filter @mango-write/ui-mp build && pnpm --dir packages/ui exec vitest run packages/mp/src/mp-components.component.test.ts packages/mp/src/mp-overlays.component.test.ts packages/mp/src/mp-patterns.component.test.ts packages/mp/src/package-exports.test.ts packages/mp/src/compiler/wxss-tokens.test.ts
 ```

@@ -34,10 +34,10 @@ export const api: ApiEntry = {
       desc: { zh: "检索无匹配成员时的提示文案", en: "Message shown when no member matches" },
     },
     {
-      name: "disabled",
+      name: "fluid / disabled",
       kind: "prop",
       type: "boolean",
-      desc: { zh: "禁用选择与移除操作", en: "Disables picking and removing" },
+      desc: { zh: "撑满容器宽度、禁用选择与移除操作", en: "Fill container width and disable picking and removing" },
     },
   ],
 };

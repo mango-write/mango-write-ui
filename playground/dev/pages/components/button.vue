@@ -9,7 +9,7 @@ import Specimen from "../../kit/Specimen.vue";
 import StateGrid from "../../kit/StateGrid.vue";
 import StateRow from "../../kit/StateRow.vue";
 import UsagePlayground from "../../kit/UsagePlayground.vue";
-import { t, type Bi } from "../../i18n";
+import { t } from "../../i18n";
 import { usage } from "../../usage/entries/button";
 
 const variants = [
@@ -31,8 +31,8 @@ const s = {
   },
   whenToUse: { zh: "何时使用", en: "When to use" },
   primaryDo: {
-    zh: "<strong>主操作</strong>（primary）：本区块唯一最重要的动作，例如「保存修改」「导入」。",
-    en: "<strong>Primary</strong>: the single most important action in the block, e.g. “Save changes”, “Import”.",
+    zh: "<strong>主操作</strong>（primary）：本区块唯一最重要的动作，例如「保存修改」「导入」；实心底统一走 <code>--accent-solid*</code> 品牌亮橙配白字 <code>--text-on-accent</code>。",
+    en: "<strong>Primary</strong>: the single most important action in the block, e.g. “Save changes”, “Import”; solid fills use brand bright orange <code>--accent-solid*</code> with <code>--text-on-accent</code>.",
   },
   secondaryDo: {
     zh: "<strong>次操作</strong>（secondary）：与主操作并列的常规动作，例如「取消」「预览」。",
@@ -56,8 +56,8 @@ const s = {
   },
   variants: { zh: "变体", en: "Variants" },
   variantsDesc: {
-    zh: "纸面与霜面、浅色与深色并排。霜面上的按钮不铺实色底，次操作是半透明控件面。",
-    en: "Paper and frost, light and dark, side by side. On frost, buttons drop solid fills and secondary actions become translucent control surfaces.",
+    zh: "纸面与霜面、浅色与深色并排。实心主操作白字 --text-on-accent 只配 --accent-solid*；霜面上的次操作退为半透明控件面。",
+    en: "Paper and frost, light and dark, side by side. Solid primary buttons pair white --text-on-accent exclusively with --accent-solid*; on frost, secondary actions become translucent control surfaces.",
   },
   linkButton: { zh: "链接按钮", en: "Link button" },
   capsuleTitle: { zh: "胶囊按钮（Capsule / Rounded）", en: "Capsule buttons (rounded)" },

@@ -26,7 +26,7 @@ const code = computed(() =>
 
 <template>
   <MpDocPage slug="input" :code="code" :api="mobileApi.input" :guidelines="[
-    { kind: 'do', zh: '<strong>凹陷输入底面</strong>：输入框默认采用 --bg-sunken 凹陷底色与发丝边，聚焦时升起为 --bg-raised 并显示品牌外环。', en: '<strong>Sunken field surface</strong>: inputs use --bg-sunken with a hairline border and elevate to --bg-raised on focus.' },
+    { kind: 'do', zh: '<strong>半透明控件底面</strong>：输入框采用半透明墨色叠层（--fill-subtle / --control-bg）与发丝边，聚焦时升为 --control-bg-hover 与品牌焦点晕（不铺 --bg-sunken / --bg-surface 实底以防打穿霜面）；只读态使用 --control-bg-readonly 且软键盘确认键触发 @confirm。', en: '<strong>Translucent field surface</strong>: inputs use translucent ink overlays (--fill-subtle / --control-bg) with a hairline border and elevate to --control-bg-hover on focus (never opaque --bg-sunken / --bg-surface inside frost); readonly uses --control-bg-readonly and soft-keyboard confirm emits @confirm.' },
     { kind: 'do', zh: '<strong>无障碍关联</strong>：通过 MpFormField 将 label、提示与错误消息关联到真实输入控件。', en: '<strong>Accessible association</strong>: connect labels, hints, and errors to the input via MpFormField.' },
     { kind: 'dont', zh: '不用 placeholder 代替表单标签；中文输入法组合阶段（composition）不提前触发搜索提交。', en: 'Never replace labels with placeholders; IME composition must not trigger early search submission.' },
   ]">

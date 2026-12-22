@@ -63,7 +63,7 @@
 ### 4.2 文字
 
 `--text-primary`（正文、标题）· `--text-secondary`（说明、次要标签）· `--text-tertiary`（元信息、占位符）·
-`--text-disabled`（禁用，豁免对比度）· `--text-accent`（品牌色文字、链接）· `--text-on-accent` / `--text-on-danger`（实心面上的前景）。
+`--text-disabled`（禁用，豁免对比度）· `--text-accent`（浅 `#c2410c` / 深 `#fdba74`，品牌色文字、普通链接）· `--text-on-accent` / `--text-on-danger` / `--text-on-wechat`（`#ffffff`，实心动作面上的前景）。
 primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css-dark-parity.test.ts` 锁死。
 
 ### 4.3 填充与边框（全部半透明）
@@ -74,7 +74,8 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
 ### 4.4 强调与状态的用法
 
-- 实心按钮只有三种：`primary`（橙）、`danger`（红）、`contrast`（反色）。success / info / warning 不承担动作，作为按钮时自动退为 tinted。
+- **深浅实心主操作统一 `Button`**，实心主色 `--accent-solid` / `--accent-solid-hover` / `--accent-solid-pressed` 采用品牌亮橙（`#f97316` / `#fb8a3d` / `#ea580c`）配白字 `--text-on-accent`（`#ffffff`，品牌视觉例外豁免 4.5:1），普通链接与焦点环用 `--text-accent`（浅 `#c2410c` / 深 `#fdba74`）；`--accent`（`#f97316`）亦用于图标、圆点、边框与激活指示线。
+- 实心按钮只有三种：`primary`（`--accent-solid*` + `--text-on-accent`）、`danger`（`--danger` / `--danger-hover` `#dc2626` / `#c81e1e` + `--text-on-danger`）、`contrast`（反色）。另业务域提供微信实心阶 `--wechat-solid*`（`#15803d` / `#166534` / `#14532d`）配 `--text-on-wechat`（`#ffffff`）。success / info / warning 不承担动作，作为按钮时自动退为 tinted（hover 仅变边线、保持 subtle 底）。
 - 状态色永远配图标或文字，不单靠颜色表达。
 
 ## 5. 文字排版
@@ -84,7 +85,7 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
   `micro` · `caption` · `body-sm`（**Desktop 界面默认**：控件、菜单、表格）· `body`（对话框正文、说明段落）· `body-lg`（长文阅读）·
   `title-sm` · `title` · `title-lg`（页面标题）· `headline` · `display` · `display-lg`（仅营销站）。
-  （Mobile 掌上阶梯 `--mp-type-*` 详见 [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)：控件与正文默认 `16px`，重点阅读用 `17px`。）
+  （Mobile 掌上阶梯 `--mp-type-*` 详见 [`DESIGN-MOBILE.md`](DESIGN-MOBILE.md)：控件与正文默认 `15px`，重点阅读用 `16px`。）
 - 字重只用四档：`--weight-regular`（正文）、`--weight-medium`（控件、字段名）、`--weight-semibold`（标题）、`--weight-bold`（营销展示）。
 - 层级靠字重与颜色，不靠堆字号；数据密集界面不出现 `headline` 以上。
 - 数字列加 `.mw-tabular`（等宽数字）；长正文行宽不超过 `--container-prose`。
@@ -133,7 +134,7 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 | 层 | 用途 | 面 | 阴影 |
 |---|---|---|---|
 | 0 平面 | 纸面、页面 | `--bg-surface` | 无 |
-| 1 抬起 | 卡片、分组卡、浮岛 | `--bg-raised` + `--border-subtle` | `--shadow-raised` / `--shadow-sheet` |
+| 1 抬起 | 卡片、分组卡、浮岛 | `--bg-raised` + `--border-subtle` | `--shadow-raised` / `--shell-sheet-shadow` |
 | 2 浮动 | 菜单、下拉、Popover、Toast、Tooltip | 霜 | `--shadow-floating` |
 | 3 覆盖 | Dialog、确认框、Bottom Sheet | 厚霜 + `--scrim` 遮罩 | `--shadow-overlay` |
 
@@ -145,16 +146,16 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
 - **全库统一调节（类 iOS 26 材质控制，禁止单组件暴露透明度 prop）**：
   - 全局不透明度控制输入 `--frost-opacity`（`0 ~ 1` 连续调节），并提供三档语义预设 `data-frost-preset="clear | balanced | tinted"`（`0.35 / 0.62 / 0.85`，默认 `balanced`）。
-  - `--frost-opacity` 不是裸背景 alpha，而是统一材质输入：偏 `clear` 时降低覆盖率并增强边缘折射与环境反光，偏 `tinted` 时抬升覆盖率与磨砂权重并收敛折射；`balanced` 对齐既有霜面可读性基线（浅色普通霜 ≥ 0.78、深色 ≥ 0.76，厚霜更高一档）。
+  - `--frost-opacity` 不是裸背景 alpha，而是统一材质输入：偏 `clear` 时降低覆盖率并增强边缘折射与环境反光，偏 `tinted` 时抬升覆盖率与磨砂权重并收敛折射；两主题 CSS 轻量霜 `cssAlpha` 为 `regular = 0.86 + 0.10·t`（`clear / balanced / tinted` 对应 `--frost-bg-clear / --frost-bg / --frost-bg-tinted` 为 `0.895 / 0.922 / 0.945`）、`thick = 0.90 + 0.08·t`（`0.928 / 0.9496 / 0.968`）；WebGL2 液态霜 `tintCover` 为 `regular = 0.80 + 0.12·t`（`0.80–0.92`）、`thick = 0.86 + 0.12·t`（`0.86–0.98`），最终 pass 经 `uTone` 亮度/对比度一次调制与正文区底限保护（浅 `≥ 200/255`、深 `≤ 66/255`），全档位保证正文 ≥ 4.5:1。
 - **三级自动降级阶梯（`data-frost-tier`）**：
-  1. `liquid`（默认高端桌面端）：单实例共享 WebGL2 引擎按面显式注册渲染（绝不盲扫 `.mw-frost` 覆盖最大化实底等例外），首帧落地后挂 `data-mw-frost-ready` 隐藏底层 CSS 背景/模糊，静止零 rAF、滚动同速零快照、大面板双 Pass 低分磨砂（`FROST_PASS`）与预降采样（`BACK_SKIP`）；
-  2. `lightweight`（低性能设备自动降级 / 无 WebGL2 / `webglcontextlost` / `packages/mp`）：退回原有轻量级 CSS 霜，同样响应全局 `--frost-opacity` 与三档预设；
-  3. `solid`（`prefers-reduced-transparency: reduce`、`html.mw-lowfx`、不支持 `backdrop-filter`）：退为不透明 `--frost-fallback` 并移除微光与 WebGL 画布，读感不变。
-- 配方唯一：`.mw-frost`（浮动层）与 `.mw-frost--thick`（覆盖层）。组件加类并按需注册液态表面，不抄配方。
-- **可读性优先**：`.mw-frost` 自带 `color: var(--text-primary)`——霜面文字永远不继承底层内容的颜色；液态霜同时根据底色亮度维护 `data-mw-frost-tone="light|dark"`。霜面上正文用 primary / secondary；tertiary 只给 ≥ 12px 的元信息与快捷键提示；不在霜面上放大段 disabled 级文字。
+  1. `liquid`（默认高端桌面端）：单实例共享 WebGL2 引擎按面显式注册渲染（绝不盲扫 `.mw-frost` 覆盖最大化实底等例外），首帧落地后挂 `data-mw-frost-ready` 隐藏底层 CSS 背景/模糊，静止零 rAF、滚动同速零快照、大面板双 Pass 低分磨砂（`FROST_PASS`）与预降采样（`BACK_SKIP`）；监听系统配色、降透明、`forced-colors` 与局部 `[data-theme]` / `[data-frost-preset]` 动态切换并重绘；
+  2. `lightweight`（低性能设备自动降级 / 无 WebGL2 / `webglcontextlost` / `packages/mp`）：退回轻量级 CSS 霜并停止/清理双画布，同样响应全局 `--frost-opacity` 与三档预设；
+  3. `solid`（`prefers-reduced-transparency: reduce`、`forced-colors: active`、`html.mw-lowfx`、`[data-fx="low"]`、不支持 `backdrop-filter`）：退为不透明 `--frost-fallback`（高对比度模式退系统色 `Canvas`/`CanvasText`/`Highlight`）并停用微光与 WebGL 画布，读感不变。
+- 配方唯一：`.mw-frost`（浮动层，如 Popover / Select / Menu / HoverCard / Tooltip / Toast）与 `.mw-frost--thick`（覆盖层，如 Dialog / ConfirmHost / MpSheet / MpActionSheet / MpConfirmHost）。组件加类并按需注册液态表面，不抄配方；`NotFoundPage` 归于纯抬起纸面（`--bg-raised` + `--shadow-raised`），控件透镜仅用于 `ToggleSwitch` 与可编辑 `Slider`（`Checkbox` / `RadioButton` 走纯 CSS 勾选态）。
+- **可读性优先**：`.mw-frost` 自带 `color: var(--text-primary)`——霜面文字永远不继承底层内容的颜色；霜域内 `--text-tertiary` 同步提至 `--text-secondary`，填充块内非实心文字、状态标签与链接改用 `--text-primary`；不在霜面上放大段 disabled 级文字。
 - **整体性**：霜面内部禁止不透明底色（`--bg-surface / raised / sunken / canvas`），只用 `--fill-*`、`--*-subtle`、`--control-bg` 这类半透明叠层；分隔线用 `--border-subtle`。由门禁 `opaque-in-frost` 检查浮层组件。
 - 遮罩（`--scrim`）只压暗，不模糊——模糊遮罩会让面板底下变成一片灰，霜就失去了意义。
-- 工作台：桌面 + 纸（Desk + Paper）：导航轨直接铺在暖底桌面（`--bg-canvas` + `--gradient-canvas`）之上，无描边无阴影；小芒与文档作为两张纸面（`--bg-surface` 基底 + 环境柔光渐变 `--gradient-surface` + 镜片边缘内高光 `--effect-lens-edge` + 纸面阴影 `--shadow-sheet`）并排放在桌面上。深色下桌面、纸、霜保持同一暖色相且亮度严格单调递增。
+- 工作台：桌面 + 纸（Desk + Paper）：导航轨直接铺在暖底桌面（`--shell-canvas`，即 `--shell-canvas-backdrop`，由 `--shell-canvas-base` 叠加品牌柔光构成）之上，无描边无阴影；小芒与文档作为两张纸面（`--bg-surface` / `--shell-sheet-bg` 基底 + `--shell-sheet-specular` 柔光 + `--shell-sheet-lens` / `--shell-paper-lens` 内高光 + `--shell-sheet-border` 细边 + `--shell-sheet-shadow` 阴影）并排放在桌面上。深色下桌面、纸、霜保持同一暖色相且亮度严格单调递增。
 
 ## 10. 动效
 
@@ -201,8 +202,8 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 | `--ease-apple-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | **Apple Keynote 丝滑揭幕**：零迟滞启动、绵长舒展落位，适合大画幅展开与营销舞台 |
 | `--ease-spring-snap / -pop` | `linear(...)` | 只给小物体归位（位移 < 24px 或缩放），时长 ≤ `--speed-medium` |
 
-- 浮层进入：遵循空间因果（`grow` 定向流淌、`morph` 原位化形、`rise` 厚霜升起），并配合非继承 `@property` 变量驱动内部内容 `clip-path` 与短时柔焦显影（`blur` 低于 `2` 设备像素立即摘除以规避 WebKit 洋红边缺陷）；退出时长恒短于进入，并由浮层宿主保留有限时长退场动画确保 `reka-ui` / `Radix` 焦点与卸载时序稳定。
-- `backdrop-filter` 与 `filter` 永不进 CSS `transition` / `@keyframes`；浮层入场内容短时柔焦显影仅由 JS 物理弹簧经非继承 `--mw-ride-soft` 驱动（并在低于 `2` 设备像素时立即摘除、在 `prefers-reduced-motion` 下自动跳过）。
+- 浮层进入：遵循空间因果（`grow` 定向流淌、`morph` 原位化形、`rise` 厚霜升起），由 `motion-runtime.ts` 在弹簧帧中直接驱动浮层面板的 `translate` / `scale` / `opacity` 与短时内容柔焦 `filter`（`blur` 低于 `2` 设备像素立即摘除以规避 WebKit 洋红边缺陷）；退出时长恒短于进入，并由浮层宿主保留有限时长退场动画确保 `reka-ui` / `Radix` 焦点与卸载时序稳定。
+- `backdrop-filter` 与 `filter` 永不进 CSS `transition` / `@keyframes`；短时内容柔焦仅在 JS 物理弹簧入场期间按设备像素阈值瞬态施加（并在 `prefers-reduced-motion` 下自动跳过）。
 - 主题切换：基于 View Transitions API，以触发点为圆心，按 `--speed-slow`（`760ms`）+ `--ease-apple-out`（`cubic-bezier(0.16, 1, 0.3, 1)`）向外径向揭幕。
 - `prefers-reduced-motion` 下所有弹簧直达终态，只保留透明度变化。
 
@@ -251,7 +252,7 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
 每个交互组件都必须定义并在展示站展示：**默认 / hover / 按下 / 焦点 / 选中 / 禁用 / 只读 / 错误 / 加载 / 空**（不适用的写明不适用）。
 
-- 焦点有两种配方：**环**（按钮、勾选、标签页等可点击物：`outline` `--focus-width` + `--focus-offset`）与**晕**（可输入面：边框转 `--focus-color` + `--focus-shadow`）。
+- 焦点有两种配方：**环**（按钮、勾选、标签页等可点击物：`outline` `--focus-width` + `--focus-offset`，颜色 `--focus-color` 解析为 `--text-accent`）与**晕**（可输入面：边框转 `--focus-color` + `--focus-shadow`）；在 `@media (forced-colors: active)` 下退回系统色 `Canvas` / `CanvasText` / `Highlight` 轮廓并隐藏 WebGL 画布。
 - 禁用 = `--opacity-disabled` 或 `--text-disabled`，并保留原因提示；**只读 ≠ 禁用**：只读是完整可读的内容，底色 `--control-bg-readonly`，文字不降级。
 - 错误：边框 `--danger` + 晕 `--focus-shadow-danger` + 字段下方 `--danger-text` 说明。
 
@@ -326,7 +327,7 @@ primary / secondary / tertiary / accent 在纸面上均 ≥ 4.5:1，由 `var-css
 
 ## 16. 门禁
 
-`scripts/check-tokens.mjs` 對 `packages/core`、`packages/vue` 与 `packages/mp` 统一强制：
+`scripts/check-tokens.mjs` 对 `packages/core`、`packages/vue`、`packages/react` 与 `packages/mp` 统一强制：
 
 | 规则 | 含义 |
 |---|---|

@@ -188,8 +188,8 @@ const s = {
   swapLabel: { zh: "Swap 内容显影", en: "Swap content reveal" },
   revealLabel: { zh: "Reveal 测宽推开", en: "Reveal width push" },
   railLabel: {
-    zh: "M2 · 微透镜交互控件与轨内游走（Switch / Slider / Checkbox / Radio / Tabs）",
-    en: "M2 · Micro-lens tactile controls & rail travel (Switch / Slider / Checkbox / Radio / Tabs)",
+    zh: "M2 · 微透镜交互控件（ToggleSwitch / Slider）、轨内游走（Tabs / SelectButton）与 CSS 勾选控件（Checkbox / RadioButton）",
+    en: "M2 · Micro-lens controls (ToggleSwitch / Slider), rail travel (Tabs / SelectButton), and CSS checks (Checkbox / RadioButton)",
   },
   accLabel: { zh: "M3 · 手风琴块级弹簧（Accordion part）", en: "M3 · Accordion spring part" },
   swapIdle: { zh: "待同步", en: "Ready" },
@@ -276,7 +276,7 @@ const s = {
             <div class="doc-row">
               <SelectButton v-model="segValue" :options="segOptions" option-label="label" option-value="value" :allow-empty="false" />
               <ToggleSwitch v-model="switchOn" />
-              <Checkbox v-model="checkOn" binary size="lg" aria-label="Liquid cap checkbox" />
+              <Checkbox v-model="checkOn" binary size="lg" aria-label="Checkbox" />
               <RadioButton v-model="radioChoice" value="liquid" size="lg" name="motion-lens-radio" aria-label="Liquid" />
               <RadioButton v-model="radioChoice" value="paper" size="lg" name="motion-lens-radio" aria-label="Paper" />
             </div>
