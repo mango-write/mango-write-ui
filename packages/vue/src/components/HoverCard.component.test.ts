@@ -1,3 +1,4 @@
+import { mount } from "@vue/test-utils";
 import { h, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -44,14 +45,31 @@ async function mountCard(interactive: boolean) {
 }
 
 describe("HoverCard", () => {
-  it("非交互内容保持 tooltip 与 describedby", async () => {
+  it("非交互内容保持 tooltip 与 describedby，且使用 regular 霜", async () => {
     const { anchor } = await mountCard(false);
     const panel = document.body.querySelector(".mw-hovercard__panel");
     expect(panel?.classList.contains("mw-frost")).toBe(true);
-    expect(panel?.classList.contains("mw-frost--thick")).toBe(true);
+    expect(panel?.classList.contains("mw-frost--thick")).toBe(false);
     expect(panel?.getAttribute("role")).toBe("tooltip");
     expect(anchor.attributes("aria-describedby")).toBe(panel?.id);
     expect(anchor.attributes("aria-haspopup")).toBeUndefined();
+  });
+
+  it("未传 label 时通过统一词典提供默认无障碍名称（无 vue-i18n 插件亦可运行）", async () => {
+    mounted = mount(HoverCard, {
+      attachTo: document.body,
+      props: { interactive: true, showDelay: 0, hideDelay: 0 },
+      slots: {
+        default: () => "Anchor",
+        content: () => h("button", { type: "button" }, "Action"),
+      },
+      global: { stubs: { transition: false } },
+    });
+    await mounted.get(".mw-hovercard").trigger("mouseenter");
+    await vi.runAllTimersAsync();
+    await nextTick();
+    const panel = document.body.querySelector(".mw-hovercard__panel");
+    expect(panel?.getAttribute("aria-label")).toBe("详情");
   });
 
   it("交互内容使用命名 dialog，Tab 进入且 Escape 归还焦点", async () => {

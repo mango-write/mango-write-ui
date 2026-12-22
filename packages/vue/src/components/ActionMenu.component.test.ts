@@ -5,15 +5,37 @@ import type { ActionMenuItem } from "./action-menu";
 import { mountUiComponent } from "../test-utils/mount";
 import { vTooltip } from "../lib/tooltip";
 
+const mountedWrappers: Array<{ unmount: () => void }> = [];
+
 afterEach(() => {
+  while (mountedWrappers.length > 0) {
+    mountedWrappers.pop()?.unmount();
+  }
   document.body.innerHTML = "";
 });
 
+const PassThroughTransition = {
+  inheritAttrs: false,
+  setup(_: unknown, { slots }: { slots: { default?: () => unknown } }) {
+    return () => slots.default?.();
+  },
+};
+
+function trackWrapper<T extends { unmount: () => void }>(wrapper: T): T {
+  mountedWrappers.push(wrapper);
+  return wrapper;
+}
+
 async function mountMenu(items: ActionMenuItem[]) {
-  const wrapper = mountUiComponent(ActionMenu, {
-    props: { items },
-    global: { directives: { tooltip: vTooltip } },
-  });
+  const wrapper = trackWrapper(
+    mountUiComponent(ActionMenu, {
+      props: { items },
+      global: {
+        directives: { tooltip: vTooltip },
+        stubs: { transition: PassThroughTransition },
+      },
+    }),
+  );
   await (wrapper.vm as unknown as { show(event: Event): void }).show(
     new MouseEvent("contextmenu", { clientX: 80, clientY: 80 }),
   );
@@ -108,6 +130,11 @@ describe("ActionMenu", () => {
 
     const submenu = document.querySelector<HTMLElement>(".mw-action-menu__submenu");
     expect(submenu).not.toBeNull();
+    expect(menu?.contains(submenu)).toBe(false);
+    expect(submenu?.parentElement).toBe(document.body);
+    expect(submenu?.classList.contains("mw-frost")).toBe(true);
+    expect(submenu?.style.left).toMatch(/px$/);
+    expect(submenu?.style.top).toMatch(/px$/);
     const firstSubItem = submenu?.querySelector<HTMLElement>(".mw-action-menu__item");
     expect(document.activeElement).toBe(firstSubItem);
 
@@ -116,6 +143,53 @@ describe("ActionMenu", () => {
 
     expect(subCommand).toHaveBeenCalledTimes(1);
     expect(document.querySelector(".mw-action-menu")).toBeNull();
+  });
+
+  it("A05: 子菜单独立 Teleport 至父菜单同一 appendTo 挂点并保留外部点击隔离", async () => {
+    const portalHost = document.createElement("div");
+    portalHost.id = "custom-menu-host";
+    document.body.appendChild(portalHost);
+
+    const subCommand = vi.fn();
+    const wrapper = mountUiComponent(ActionMenu, {
+      props: {
+        appendTo: "#custom-menu-host",
+        items: [
+          {
+            label: "更多",
+            children: [{ label: "子项一", command: subCommand }],
+          },
+        ],
+      },
+      global: {
+        directives: { tooltip: vTooltip },
+        stubs: { transition: PassThroughTransition },
+      },
+    });
+    await (wrapper.vm as unknown as { show(event: Event): void }).show(
+      new MouseEvent("contextmenu", { clientX: 80, clientY: 80 }),
+    );
+    await nextTick();
+
+    const menu = portalHost.querySelector<HTMLElement>(".mw-action-menu");
+    expect(menu?.parentElement).toBe(portalHost);
+    menu?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await nextTick();
+
+    const submenu = portalHost.querySelector<HTMLElement>(".mw-action-menu__submenu");
+    expect(submenu).not.toBeNull();
+    expect(submenu?.parentElement).toBe(portalHost);
+    expect(menu?.contains(submenu)).toBe(false);
+
+    // 点击子菜单不会误判为点外关闭
+    submenu?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await nextTick();
+    expect(portalHost.querySelector(".mw-action-menu")).not.toBeNull();
+
+    submenu?.querySelector<HTMLButtonElement>(".mw-action-menu__item")?.click();
+    await nextTick();
+    expect(subCommand).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
   });
 
   it("支持键盘 ArrowDown / Enter 触发命令以及 Escape 关闭并派发 hide 事件", async () => {

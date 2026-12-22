@@ -1,10 +1,13 @@
 <script setup lang="ts">
 // 全屏 404 的展示壳：品牌 + 大号状态码 + 文案 + 出错路径 + 两个动作。
 // 文案与跳转全部由宿主注入——两站的鉴权模型和首页落点不同（write 走空间/登录，
-// rewrite 走 locale 裸根），包内不感知路由与 store。卡片用霜（.mw-frost），不自调 blur。
+// rewrite 走 locale 裸根），包内不感知路由与 store。卡片使用纯纸面（--bg-raised）。
 import AppLogo from "./AppLogo.vue";
 import Button from "./Button.vue";
-import { vFrostSurface } from "../lib/frost.js";
+
+defineOptions({
+  name: "MwNotFoundPage",
+});
 
 withDefaults(
   defineProps<{
@@ -34,7 +37,7 @@ const emit = defineEmits<{ (e: "primary"): void; (e: "secondary"): void }>();
     <div class="mw-nf__blob mw-nf__blob--a" aria-hidden="true" />
     <div class="mw-nf__blob mw-nf__blob--b" aria-hidden="true" />
 
-    <div v-frost-surface="{ variant: 'thick', choices: false }" class="mw-nf__card mw-frost mw-frost--thick">
+    <div class="mw-nf__card">
       <header class="mw-nf__brand">
         <AppLogo class="mw-nf__logo" />
         <p v-if="tagline" class="mw-nf__tagline">{{ tagline }}</p>

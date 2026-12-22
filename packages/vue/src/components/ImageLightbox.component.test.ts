@@ -1,3 +1,4 @@
+import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -57,5 +58,17 @@ describe("ImageLightbox", () => {
     await nextTick();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(wrapper.emitted("update:visible")?.at(-1)).toEqual([false]);
+  });
+
+  it("未挂载 vue-i18n 插件时使用统一词典回退不崩溃", async () => {
+    mounted = mount(ImageLightbox, {
+      attachTo: document.body,
+      props: { visible: true, src: "/figure.png" },
+      global: { stubs: { transition: false } },
+    });
+    await nextTick();
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog?.getAttribute("aria-label")).toBe("图片");
+    expect((document.activeElement as HTMLElement).getAttribute("aria-label")).toBe("关闭");
   });
 });

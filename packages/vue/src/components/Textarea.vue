@@ -6,6 +6,8 @@ defineOptions({
   inheritAttrs: false,
 });
 
+export type TextareaSize = "xs" | "sm" | "md" | "lg" | "small" | "large";
+
 export interface TextareaProps {
   modelValue?: string | null;
   inputId?: string;
@@ -19,6 +21,7 @@ export interface TextareaProps {
   invalid?: boolean;
   required?: boolean;
   fluid?: boolean;
+  size?: TextareaSize;
   maxlength?: number | string;
   autocomplete?: string;
   spellcheck?: boolean | "true" | "false";
@@ -37,6 +40,7 @@ const props = withDefaults(defineProps<TextareaProps>(), {
   invalid: false,
   required: false,
   fluid: false,
+  size: undefined,
   maxlength: undefined,
   autocomplete: undefined,
   spellcheck: undefined,
@@ -56,9 +60,17 @@ const attrs = useAttrs();
 const textareaEl = ref<HTMLTextAreaElement | null>(null);
 const isComposing = ref(false);
 
+const resolvedSize = computed(() => {
+  if (props.size === "small" || props.size === "sm") return "sm";
+  if (props.size === "large" || props.size === "lg") return "lg";
+  if (props.size === "xs" || props.size === "md") return props.size;
+  return undefined;
+});
+
 const rootClass = computed(() => [
   "mw-textarea",
   "mw-control",
+  resolvedSize.value ? [`mw-textarea--${resolvedSize.value}`, `mw-size-${resolvedSize.value}`] : undefined,
   {
     "mw-textarea--fluid": props.fluid,
     "mw-textarea--autoresize": props.autoResize,
@@ -144,6 +156,7 @@ defineExpose({
     :data-invalid="invalid ? '' : undefined"
     :data-disabled="disabled ? '' : undefined"
     :data-readonly="readonly ? '' : undefined"
+    :data-size="resolvedSize"
     @compositionstart="onCompositionStart"
     @compositionend="onCompositionEnd"
     @input="onInput"

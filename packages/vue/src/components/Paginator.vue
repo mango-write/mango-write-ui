@@ -7,6 +7,7 @@ import {
   ChevronsRight,
 } from "lucide-vue-next";
 import Select from "./Select.vue";
+import { useUiI18n } from "../lib/i18n.js";
 import type {
   PaginatorEmits,
   PaginatorPageEvent,
@@ -34,11 +35,16 @@ const props = withDefaults(defineProps<PaginatorProps>(), {
   alwaysShow: true,
   pageLinkSize: 5,
   disabled: false,
-  ariaLabel: "Pagination",
+  ariaLabel: undefined,
 });
 
 const emit = defineEmits<PaginatorEmits>();
 const attrs = useAttrs();
+const { t } = useUiI18n();
+
+const resolvedAriaLabel = computed(
+  () => props.ariaLabel ?? t("common.paginator.pagination"),
+);
 
 const internalFirst = ref<number>(Math.max(0, props.first ?? 0));
 const internalRows = ref<number>(
@@ -217,7 +223,7 @@ function onRowsValueChange(nextValue: unknown) {
     v-bind="rootAttrs"
     :class="rootClass"
     :style="rootStyle"
-    :aria-label="ariaLabel"
+    :aria-label="resolvedAriaLabel"
     :data-disabled="disabled ? '' : undefined"
   >
     <div
@@ -241,7 +247,7 @@ function onRowsValueChange(nextValue: unknown) {
         class="mw-paginator__btn mw-paginator__first"
         :disabled="isFirstDisabled"
         :data-disabled="isFirstDisabled ? '' : undefined"
-        aria-label="First Page"
+        :aria-label="t('common.paginator.firstPage')"
         @click="goToPage(0)"
       >
         <ChevronsLeft class="mw-paginator__icon" aria-hidden="true" />
@@ -253,7 +259,7 @@ function onRowsValueChange(nextValue: unknown) {
         class="mw-paginator__btn mw-paginator__prev"
         :disabled="isFirstDisabled"
         :data-disabled="isFirstDisabled ? '' : undefined"
-        aria-label="Previous Page"
+        :aria-label="t('common.paginator.prevPage')"
         @click="goToPage(currentPage - 1)"
       >
         <ChevronLeft class="mw-paginator__icon" aria-hidden="true" />
@@ -278,7 +284,7 @@ function onRowsValueChange(nextValue: unknown) {
           :data-disabled="disabled ? '' : undefined"
           :data-state="pageIdx === currentPage ? 'active' : 'inactive'"
           :aria-current="pageIdx === currentPage ? 'page' : undefined"
-          :aria-label="`Page ${pageIdx + 1}`"
+          :aria-label="t('common.paginator.page', { page: pageIdx + 1 })"
           @click="goToPage(pageIdx)"
         >
           {{ pageIdx + 1 }}
@@ -291,7 +297,7 @@ function onRowsValueChange(nextValue: unknown) {
         class="mw-paginator__btn mw-paginator__next"
         :disabled="isLastDisabled"
         :data-disabled="isLastDisabled ? '' : undefined"
-        aria-label="Next Page"
+        :aria-label="t('common.paginator.nextPage')"
         @click="goToPage(currentPage + 1)"
       >
         <ChevronRight class="mw-paginator__icon" aria-hidden="true" />
@@ -303,7 +309,7 @@ function onRowsValueChange(nextValue: unknown) {
         class="mw-paginator__btn mw-paginator__last"
         :disabled="isLastDisabled"
         :data-disabled="isLastDisabled ? '' : undefined"
-        aria-label="Last Page"
+        :aria-label="t('common.paginator.lastPage')"
         @click="goToPage(pageCount - 1)"
       >
         <ChevronsRight class="mw-paginator__icon" aria-hidden="true" />
@@ -315,7 +321,7 @@ function onRowsValueChange(nextValue: unknown) {
         :model-value="effectiveRows"
         :options="rowsPerPageOptions"
         :disabled="disabled"
-        aria-label="Rows per page"
+        :aria-label="t('common.paginator.rowsPerPage')"
         @update:model-value="onRowsValueChange"
       />
 

@@ -70,7 +70,7 @@ function show(el: HostEl, st: TooltipState) {
   if (st.panel || !st.value) return;
   const panel = document.createElement("div");
   panel.id = st.panelId;
-  panel.className = "mw-hovercard__panel mw-hovercard__panel--static";
+  panel.className = "mw-hovercard__panel mw-hovercard__panel--static mw-frost";
   panel.setAttribute("role", "tooltip");
   panel.textContent = st.value;
   document.body.appendChild(panel);

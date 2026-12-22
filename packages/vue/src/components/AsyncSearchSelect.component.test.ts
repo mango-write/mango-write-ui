@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 
 import { mountUiComponent } from "../test-utils/mount.js";
 import AsyncSearchSelect from "./AsyncSearchSelect.vue";
@@ -250,5 +250,17 @@ describe("AsyncSearchSelect", () => {
     await flushPromises();
     expect((input.element as HTMLInputElement).value).toBe("");
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+  });
+
+  it("未挂载 vue-i18n 插件时使用统一词典回退不崩溃", async () => {
+    const wrapper = mount(AsyncSearchSelect, {
+      attachTo: document.body,
+      props: { modelValue: null, search: async () => [] },
+    });
+    const input = wrapper.get("input");
+    await input.trigger("focus");
+    await flushPromises();
+    expect(document.body.querySelector(".mw-select__empty")?.textContent?.trim()).toBe("无匹配项");
+    wrapper.unmount();
   });
 });

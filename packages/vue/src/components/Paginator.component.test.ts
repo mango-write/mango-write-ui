@@ -1,7 +1,9 @@
+import { createI18n, type I18nOptions } from "vue-i18n";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { describe, expect, it } from "vitest";
 
 import { mountUiComponent } from "../test-utils/mount.js";
+import { uiMessages } from "../locale/index.js";
 import Paginator from "./Paginator.vue";
 import type { PaginatorPageEvent } from "./data-table.js";
 
@@ -44,7 +46,7 @@ describe("Paginator", () => {
     await nextTick();
 
     const root = wrapper.get(".mw-paginator");
-    expect(root.attributes("aria-label")).toBe("Pagination");
+    expect(root.attributes("aria-label")).toBe("分页导航");
     expect(wrapper.get('[data-testid="slot-start"]').text()).toBe("Start");
     expect(wrapper.get('[data-testid="slot-end"]').text()).toBe("End");
 
@@ -142,5 +144,28 @@ describe("Paginator", () => {
     expect(nextBtn.attributes("disabled")).toBeDefined();
     await nextBtn.trigger("click");
     expect(pageEvents).toHaveLength(0);
+  });
+
+  it("分页按钮与每页条数无障碍标签随语言切换", async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: "zh-CN",
+      messages: { "zh-CN": uiMessages["zh-CN"], "en-US": uiMessages["en-US"] },
+    } as unknown as I18nOptions);
+    const { mount } = await import("@vue/test-utils");
+    const wrapper = mount(Paginator, {
+      props: { first: 0, rows: 10, totalRecords: 50, rowsPerPageOptions: [10, 20] },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.get(".mw-paginator").attributes("aria-label")).toBe("分页导航");
+    expect(wrapper.get(".mw-paginator__first").attributes("aria-label")).toBe("第一页");
+    expect(wrapper.get(".mw-paginator__page").attributes("aria-label")).toBe("第 1 页");
+
+    (i18n.global.locale as unknown as { value: string }).value = "en-US";
+    await nextTick();
+    expect(wrapper.get(".mw-paginator").attributes("aria-label")).toBe("Pagination");
+    expect(wrapper.get(".mw-paginator__first").attributes("aria-label")).toBe("First page");
+    expect(wrapper.get(".mw-paginator__page").attributes("aria-label")).toBe("Page 1");
+    expect(wrapper.get(".mw-paginator__rpp").attributes("aria-label")).toBe("Rows per page");
   });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, watch, type CSSProperties } from "vue";
 import { ChevronDown, ChevronUp, Minus, Plus, X } from "lucide-vue-next";
+import { useUiI18n } from "../lib/i18n.js";
 import {
   clampNumberValue,
   countNumberDecimals,
@@ -77,6 +78,7 @@ const props = withDefaults(defineProps<InputNumberProps>(), {
 const emit = defineEmits<InputNumberEmits>();
 
 const attrs = useAttrs();
+const { t } = useUiI18n();
 const inputEl = ref<HTMLInputElement | null>(null);
 const isFocused = ref(false);
 const isComposing = ref(false);
@@ -571,7 +573,7 @@ defineExpose({
       class="mw-input-number__button mw-input-number__button--down"
       :disabled="disabled || readonly || isAtMin"
       tabindex="-1"
-      aria-label="Decrement"
+      :aria-label="t('common.inputNumber.decrement')"
       @click="stepBy(-1, $event)"
     >
       <Minus :size="12" aria-hidden="true" />
@@ -583,7 +585,7 @@ defineExpose({
       class="mw-input-number__button mw-input-number__button--up"
       :disabled="disabled || readonly || isAtMax"
       tabindex="-1"
-      aria-label="Increment"
+      :aria-label="t('common.inputNumber.increment')"
       @click="stepBy(1, $event)"
     >
       <ChevronUp :size="12" aria-hidden="true" />
@@ -632,7 +634,7 @@ defineExpose({
       v-if="showClearButton"
       type="button"
       class="mw-input-number__clear"
-      aria-label="Clear"
+      :aria-label="t('common.inputNumber.clear')"
       tabindex="-1"
       @mousedown.prevent
       @click="onClear"
@@ -649,7 +651,7 @@ defineExpose({
         class="mw-input-number__button mw-input-number__button--up"
         :disabled="disabled || readonly || isAtMax"
         tabindex="-1"
-        aria-label="Increment"
+        :aria-label="t('common.inputNumber.increment')"
         @click="stepBy(1, $event)"
       >
         <ChevronUp :size="12" aria-hidden="true" />
@@ -659,7 +661,7 @@ defineExpose({
         class="mw-input-number__button mw-input-number__button--down"
         :disabled="disabled || readonly || isAtMin"
         tabindex="-1"
-        aria-label="Decrement"
+        :aria-label="t('common.inputNumber.decrement')"
         @click="stepBy(-1, $event)"
       >
         <ChevronDown :size="12" aria-hidden="true" />
@@ -672,7 +674,7 @@ defineExpose({
       class="mw-input-number__button mw-input-number__button--up"
       :disabled="disabled || readonly || isAtMax"
       tabindex="-1"
-      aria-label="Increment"
+      :aria-label="t('common.inputNumber.increment')"
       @click="stepBy(1, $event)"
     >
       <Plus :size="12" aria-hidden="true" />
@@ -684,7 +686,7 @@ defineExpose({
       class="mw-input-number__button mw-input-number__button--down"
       :disabled="disabled || readonly || isAtMin"
       tabindex="-1"
-      aria-label="Decrement"
+      :aria-label="t('common.inputNumber.decrement')"
       @click="stepBy(-1, $event)"
     >
       <ChevronDown :size="12" aria-hidden="true" />

@@ -97,8 +97,13 @@ const rootClass = computed(() => [
 ]);
 
 const restAttrs = computed(() => {
-  const { class: _class, style: _style, onClick: _onClick, ...rest } = attrs;
+  const { class: _class, style: _style, onClick: _onClick, tabindex: _tabindex, ...rest } = attrs;
   return rest;
+});
+
+const resolvedTabindex = computed(() => {
+  if (tag.value === "a" && isBlocked.value) return -1;
+  return attrs.tabindex as string | number | undefined;
 });
 
 function onClick(event: MouseEvent) {
@@ -117,9 +122,10 @@ function onClick(event: MouseEvent) {
     v-button-motion
     v-bind="restAttrs"
     :type="isNativeButton ? type : undefined"
-    :href="href"
+    :href="tag === 'a' && isBlocked ? undefined : href"
     :target="target"
     :rel="rel"
+    :tabindex="resolvedTabindex"
     :class="rootClass"
     :style="($attrs.style as any)"
     :disabled="isNativeButton ? isBlocked : undefined"

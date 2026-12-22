@@ -8,7 +8,6 @@ import {
   ref,
   watch,
 } from "vue";
-import { useI18n } from "vue-i18n";
 import {
   DialogContent,
   DialogDescription,
@@ -26,7 +25,7 @@ import {
 } from "../lib/confirm.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
 import { vFrostSurface } from "../lib/frost.js";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 
 defineOptions({
   name: "MwConfirmHost",
@@ -51,31 +50,11 @@ defineSlots<{
   message?: (props: { message: ConfirmRequest }) => unknown;
 }>();
 
-let i18nT: ((key: string) => string) | null = null;
-try {
-  const i18n = useI18n();
-  i18nT = (key: string) => i18n.t(key);
-} catch {
-  i18nT = null;
-}
+const { t } = useUiI18n();
 
-function translateOrFallback(key: string, fallback: string): string {
-  const translated = i18nT?.(key);
-  if (translated && translated !== key) {
-    return translated;
-  }
-  return fallback;
-}
-
-const defaultTitle = computed(() =>
-  translateOrFallback("common.confirm.title", uiMessages["zh-CN"].common.confirm.title),
-);
-const defaultAcceptLabel = computed(() =>
-  translateOrFallback("common.confirm.accept", uiMessages["zh-CN"].common.confirm.accept),
-);
-const defaultRejectLabel = computed(() =>
-  translateOrFallback("common.confirm.reject", uiMessages["zh-CN"].common.confirm.reject),
-);
+const defaultTitle = computed(() => t("common.confirm.title"));
+const defaultAcceptLabel = computed(() => t("common.confirm.accept"));
+const defaultRejectLabel = computed(() => t("common.confirm.reject"));
 
 const instance = getCurrentInstance();
 const injectedStore = inject(CONFIRM_KEY, null);

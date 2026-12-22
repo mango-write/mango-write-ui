@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, type Component } from "vue";
-import { useI18n } from "vue-i18n";
 import { X } from "lucide-vue-next";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 
 defineOptions({
   name: "MwMessage",
@@ -37,21 +36,9 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const dismissed = ref(false);
 
-let i18nT: ((key: string) => string) | null = null;
-try {
-  const i18n = useI18n();
-  i18nT = (key: string) => i18n.t(key);
-} catch {
-  i18nT = null;
-}
+const { t } = useUiI18n();
 
-const closeLabel = computed(() => {
-  const translated = i18nT?.("common.action.close");
-  if (translated && translated !== "common.action.close") {
-    return translated;
-  }
-  return uiMessages["zh-CN"].common.action.close;
-});
+const closeLabel = computed(() => t("common.action.close"));
 
 const normalizedSeverity = computed(() =>
   props.severity === "warning" ? "warn" : props.severity,

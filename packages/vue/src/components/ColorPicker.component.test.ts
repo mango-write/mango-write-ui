@@ -70,4 +70,30 @@ describe("ColorPicker", () => {
     await input.trigger("input");
     expect(onUpdate).toHaveBeenCalledTimes(2);
   });
+
+  it("readonly 状态保留 Tab 可聚焦能力且拦截修改", async () => {
+    const onUpdate = vi.fn();
+    const wrapper = mountUiComponent(ColorPicker, {
+      props: {
+        modelValue: "ff0000",
+        readonly: true,
+        "onUpdate:modelValue": onUpdate,
+      },
+    });
+    const input = wrapper.get('input[type="color"]');
+    expect(input.attributes("disabled")).toBeUndefined();
+    expect(input.attributes("aria-readonly")).toBe("true");
+    expect(input.attributes("data-readonly")).toBe("");
+
+    const clickEvt = new MouseEvent("click", { bubbles: true, cancelable: true });
+    input.element.dispatchEvent(clickEvt);
+    expect(clickEvt.defaultPrevented).toBe(true);
+
+    const keyEvt = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    input.element.dispatchEvent(keyEvt);
+    expect(keyEvt.defaultPrevented).toBe(true);
+
+    await input.setValue("#0000ff");
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
 });

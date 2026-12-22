@@ -87,4 +87,12 @@ describe("Checkbox", () => {
     await box.trigger("click");
     expect(onUpdate).not.toHaveBeenCalled();
   });
+
+  it("A16: 不挂接 cap-lens WebGL 画布或 ready 属性", () => {
+    const wrapper = mountUiComponent(Checkbox, {
+      props: { modelValue: true, binary: true },
+    });
+    expect(wrapper.attributes("data-mw-lens-ready")).toBeUndefined();
+    expect(wrapper.find(".mw-lens-canvas").exists()).toBe(false);
+  });
 });

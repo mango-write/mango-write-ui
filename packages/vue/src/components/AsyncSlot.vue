@@ -12,11 +12,15 @@
 //     下一步）——空态是邀请不是墓碑；dev 下缺文案给控制台警告；
 //  4. 错误态默认渲染重试按钮（emit retry），#error-action 可覆盖。
 import { CircleAlert, Inbox, RotateCw } from "lucide-vue-next";
-import { useI18n } from "vue-i18n";
 import Button from "./Button.vue";
-import { useSlots } from "vue";
+import { computed, useSlots } from "vue";
+import { useUiI18n } from "../lib/i18n.js";
 
 import { areaDurationMs } from "../lib/area-transition.js";
+
+defineOptions({
+  name: "MwAsyncSlot",
+});
 
 const props = defineProps<{
   status: "loading" | "empty" | "error" | "ready";
@@ -32,7 +36,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: "retry"): void }>();
 
-const { t } = useI18n();
+const { t } = useUiI18n();
 const slots = useSlots();
 
 // 开发期契约检查：空态没标题、也没整块 #empty 覆盖 → 控制台警告。
@@ -44,7 +48,7 @@ if (import.meta.env.DEV) {
 }
 
 /** 骨架行数：list 5 行 / text 3 行 / card 单卡，对应常见列表与正文的真实密度。 */
-const skeletonRows = props.skeleton === "text" ? 3 : 5;
+const skeletonRows = computed(() => (props.skeleton === "text" ? 3 : 5));
 </script>
 
 <template>

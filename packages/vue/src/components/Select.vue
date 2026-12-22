@@ -3,7 +3,6 @@ import { Check, ChevronDown, LoaderCircle, Plus, X } from "lucide-vue-next";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import {
   computed,
-  getCurrentInstance,
   inject,
   nextTick,
   onActivated,
@@ -21,7 +20,7 @@ import {
   type CSSProperties,
   type InjectionKey,
 } from "vue";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import { resolveAnchorOverlayZ, useOverlayLayer } from "../lib/overlay-layer.js";
 import { vFrostSurface } from "../lib/frost.js";
 import { vScrollFade } from "../lib/scroll-fade";
@@ -122,7 +121,7 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 const slots = useSlots();
-const instance = getCurrentInstance();
+const { t } = useUiI18n();
 const SELECT_PANEL_ANCESTORS_KEY: InjectionKey<ComputedRef<readonly string[]>> = Symbol.for(
   "mw.select.panelAncestors",
 );
@@ -131,17 +130,7 @@ function translate(
   key: "noMatch" | "empty" | "clear" | "remove" | "searching",
   params?: Record<string, string>,
 ): string {
-  const globalT = (instance?.appContext.config.globalProperties as Record<string, any> | undefined)?.$t;
-  const fullKey = `common.select.${key}`;
-  if (typeof globalT === "function") {
-    const res = globalT(fullKey, params);
-    if (typeof res === "string" && res !== fullKey) {
-      return res;
-    }
-  }
-  const tpl = uiMessages["zh-CN"].common.select[key];
-  if (!params) return tpl;
-  return tpl.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? "");
+  return t(`common.select.${key}`, params);
 }
 
 function isEmptyValue(val: unknown): boolean {

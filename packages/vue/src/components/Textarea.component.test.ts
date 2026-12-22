@@ -72,4 +72,19 @@ describe("Textarea", () => {
     await wrapper.setProps({ modelValue: "更长的多行内容" });
     expect((textarea.element as HTMLTextAreaElement).style.height).toBe("96px");
   });
+
+  it("支持 size 尺寸轴类与 data-size 属性", async () => {
+    const wrapper = mountUiComponent(Textarea, {
+      props: { modelValue: "", size: "sm" },
+    });
+    const textarea = wrapper.get("textarea");
+    expect(textarea.classes()).toContain("mw-textarea--sm");
+    expect(textarea.classes()).toContain("mw-size-sm");
+    expect(textarea.attributes("data-size")).toBe("sm");
+
+    await wrapper.setProps({ size: "large" });
+    expect(textarea.classes()).toContain("mw-textarea--lg");
+    expect(textarea.classes()).toContain("mw-size-lg");
+    expect(textarea.attributes("data-size")).toBe("lg");
+  });
 });

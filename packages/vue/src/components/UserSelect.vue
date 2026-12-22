@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { X } from "lucide-vue-next";
-import { useI18n } from "vue-i18n";
+import { useUiI18n } from "../lib/i18n.js";
 import Select from "./Select.vue";
 import UserChip from "./UserChip.vue";
 import type { UserSelectOption } from "./user-select";
@@ -18,7 +18,7 @@ const props = defineProps<{
   emptyMessage?: string;
 }>();
 const emit = defineEmits<{ (e: "update:modelValue", value: string[]): void }>();
-const { t } = useI18n();
+const { t } = useUiI18n();
 
 const placeholderText = computed(() => props.placeholder ?? t("common.userSelect.placeholder"));
 const emptyMessageText = computed(() => props.emptyMessage ?? t("common.userSelect.empty"));
@@ -64,14 +64,23 @@ function onUpdate(value: unknown) {
       <span class="mw-user-select__chip">
         <UserChip v-if="isUserOption(option)" :user="option" variant="tag" :show-card="false" />
         <span v-else class="mw-select__chip-label">{{ label || String(option ?? "") }}</span>
-        <X class="mw-user-select__remove" aria-hidden="true" @mousedown.stop.prevent="remove()" />
+        <button
+          v-if="!disabled"
+          type="button"
+          class="mw-user-select__remove"
+          :aria-label="t('common.select.remove', { label: isUserOption(option) ? option.name : label || String(option ?? '') })"
+          @mousedown.stop.prevent
+          @click.stop="remove()"
+        >
+          <X aria-hidden="true" />
+        </button>
       </span>
     </template>
     <template #option="{ option }">
-      <span class="tw:flex tw:items-center tw:gap-2 tw:min-w-0">
-        <UserChip :user="asUser(option)" variant="avatar" :show-card="false" class="tw:shrink-0" />
-        <span class="tw:truncate">{{ asUser(option).name }}</span>
-        <span v-if="asUser(option).email" class="tw:truncate tw:text-muted tw:text-xs">{{ asUser(option).email }}</span>
+      <span class="mw-user-select__option">
+        <UserChip :user="asUser(option)" variant="avatar" :show-card="false" class="mw-user-select__avatar" />
+        <span class="mw-user-select__name">{{ asUser(option).name }}</span>
+        <span v-if="asUser(option).email" class="mw-user-select__email">{{ asUser(option).email }}</span>
       </span>
     </template>
   </Select>

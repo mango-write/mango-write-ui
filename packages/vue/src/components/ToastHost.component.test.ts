@@ -268,6 +268,13 @@ describe("ToastHost & useNotify", () => {
       expect((card.element as HTMLElement).inert).toBe(false);
     }
 
+    const barBtns = wrapper.findAll(".mw-toast-host__bar-btn");
+    expect(barBtns.length).toBeGreaterThan(0);
+    for (const btn of barBtns) {
+      expect(btn.classes()).toContain("mw-frost");
+      expect(btn.attributes("data-mw-frost-host")).toBeUndefined();
+    }
+
     wrapper.unmount();
   });
 });

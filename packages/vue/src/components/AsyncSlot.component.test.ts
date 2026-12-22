@@ -5,6 +5,7 @@
 // 这里也冻结「内容分支即刻挂载」这一默认模式契约。计时器在 nextFrame（双层
 // rAF）后注册，故每步先推进帧再推时间。须真实 Transition：VTU 默认的
 // transition-stub 会把整套机制换掉。
+import { mount } from "@vue/test-utils";
 import { mountUiComponent } from "../test-utils/mount.js";
 import { h } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,5 +128,19 @@ describe("AsyncSlot 四态收敛", () => {
     nextFrame();
     await vi.advanceTimersByTimeAsync(0);
     expect($(".mw-async--loading")).toBeNull();
+  });
+
+  it("无 vue-i18n 插件亦可运行，且 skeletonRows 响应 skeleton prop 变化", async () => {
+    const wrapper = mount(AsyncSlot, {
+      attachTo: document.body,
+      props: { status: "loading", skeleton: "list" },
+      global: { stubs: { transition: false } },
+    });
+    expect($('[role="status"]')?.textContent).toBe("正在加载");
+    expect(document.body.querySelectorAll(".mw-async-skeleton--row")).toHaveLength(5);
+
+    await wrapper.setProps({ skeleton: "text" });
+    expect(document.body.querySelectorAll(".mw-async-skeleton--line")).toHaveLength(3);
+    wrapper.unmount();
   });
 });

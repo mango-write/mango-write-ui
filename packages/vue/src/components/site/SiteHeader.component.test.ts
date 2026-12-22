@@ -99,22 +99,30 @@ describe("SiteHeader mobile navigation", () => {
     await trigger.trigger("click");
     await nextTick();
     expect(trigger.attributes("aria-expanded")).toBe("true");
-    expect(mounted.findAll(".mw-site-header__dropdown-item")).toHaveLength(2);
-    expect(mounted.find(".mw-site-header__dropdown-badge").text()).toBe("免登录");
+    const bridge = document.body.querySelector<HTMLElement>(".mw-site-header__dropdown-bridge");
+    expect(bridge).not.toBeNull();
+    expect(bridge!.parentElement).toBe(document.body);
+    const dropdown = bridge!.querySelector<HTMLElement>(".mw-site-header__dropdown");
+    expect(dropdown?.classList.contains("mw-frost")).toBe(true);
+    expect(dropdown?.classList.contains("mw-frost--thick")).toBe(false);
+    expect(bridge!.querySelectorAll(".mw-site-header__dropdown-item")).toHaveLength(2);
+    expect(bridge!.querySelector(".mw-site-header__dropdown-badge")?.textContent).toBe("免登录");
 
-    await mounted.findAll(".mw-site-header__dropdown-item")[1]!.trigger("click");
+    bridge!.querySelectorAll<HTMLElement>(".mw-site-header__dropdown-item")[1]!.click();
     await nextTick();
     expect(mounted.emitted("nav-select")?.length).toBe(1);
-    expect(mounted.find(".mw-site-header__dropdown").exists()).toBe(false);
+    expect(document.body.querySelector(".mw-site-header__dropdown")).toBeNull();
 
     await trigger.trigger("click");
     await nextTick();
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await nextTick();
-    expect(mounted.find(".mw-site-header__dropdown").exists()).toBe(false);
+    expect(document.body.querySelector(".mw-site-header__dropdown")).toBeNull();
 
     await mounted.get("button.mw-site-header__burger").trigger("click");
     await nextTick();
+    expect(mounted.get(".mw-site-header").classes()).toContain("mw-frost");
+    expect(mounted.get(".mw-site-header__drawer").classes()).not.toContain("mw-frost");
     expect(mounted.findAll(".mw-site-header__drawer-sublink")).toHaveLength(2);
     const groupBtn = mounted.get(".mw-site-header__drawer-group-btn");
     await groupBtn.trigger("click");
@@ -141,10 +149,51 @@ describe("SiteHeader mobile navigation", () => {
 
     await mounted.get(".mw-site-header__dropdown-trigger").trigger("click");
     await nextTick();
-    expect(mounted.find(".mw-site-header__dropdown--mega").exists()).toBe(true);
-    expect(mounted.findAll(".mw-site-header__dropdown-col")).toHaveLength(2);
-    const ext = mounted.findAll(".mw-site-header__dropdown-item")[2]!;
-    expect(ext.attributes("target")).toBe("_blank");
-    expect(ext.attributes("rel")).toContain("noopener");
+    const dropdown = document.body.querySelector(".mw-site-header__dropdown--mega");
+    expect(dropdown).not.toBeNull();
+    expect(document.body.querySelectorAll(".mw-site-header__dropdown-col")).toHaveLength(2);
+    const ext = document.body.querySelectorAll(".mw-site-header__dropdown-item")[2]!;
+    expect(ext.getAttribute("target")).toBe("_blank");
+    expect(ext.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("A10: 顶栏静止无霜、吸顶才挂 CSS regular，且 Teleport 下拉透传宽度、chrome 高与最近 [data-theme]", async () => {
+    const themedHost = document.createElement("div");
+    themedHost.setAttribute("data-theme", "dark");
+    document.body.appendChild(themedHost);
+
+    mounted = mountUiComponent(SiteHeader, {
+      attachTo: themedHost,
+      props: {
+        items: [
+          {
+            label: "产品",
+            children: [{ label: "文献检索", href: "/search" }],
+          },
+        ],
+      },
+    });
+
+    const header = mounted.get("header.mw-site-header");
+    expect(header.classes()).not.toContain("mw-frost");
+    expect(header.attributes("data-mw-frost-host")).toBeUndefined();
+
+    Object.defineProperty(window, "scrollY", { value: 48, configurable: true });
+    document.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(header.classes()).toContain("scrolled");
+    expect(header.classes()).toContain("mw-frost");
+
+    await mounted.get(".mw-site-header__dropdown-trigger").trigger("click");
+    await nextTick();
+    const bridge = document.body.querySelector<HTMLElement>(".mw-site-header__dropdown-bridge");
+    expect(bridge).not.toBeNull();
+    expect(bridge!.getAttribute("data-theme")).toBe("dark");
+    expect(bridge!.style.getPropertyValue("--mw-site-header-h")).toBeTruthy();
+    expect(bridge!.style.getPropertyValue("--mw-site-header-dropdown-w")).toBeTruthy();
+    expect(bridge!.style.left).toMatch(/px$/);
+    expect(bridge!.style.top).toMatch(/px$/);
+
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 });

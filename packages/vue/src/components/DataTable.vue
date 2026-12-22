@@ -20,6 +20,7 @@ import {
 } from "lucide-vue-next";
 import Paginator from "./Paginator.vue";
 import { vScrollFade } from "../lib/scroll-fade";
+import { useUiI18n } from "../lib/i18n.js";
 import {
   ColumnSlotRenderer,
   extractColumnsFromVNodes,
@@ -100,6 +101,7 @@ const props = withDefaults(defineProps<DataTableProps>(), {
 const emit = defineEmits<DataTableEmits>();
 const attrs = useAttrs();
 const slots = useSlots();
+const { t } = useUiI18n();
 
 const internalFirst = ref<number>(Math.max(0, props.first ?? 0));
 const internalRows = ref<number>(
@@ -973,7 +975,7 @@ defineExpose({
                         ? 'checked'
                         : 'unchecked'
                   "
-                  aria-label="Select all rows"
+                  :aria-label="t('common.table.selectAllRows')"
                   @click.stop="onToggleSelectAll($event)"
                 >
                   <Minus
@@ -1089,7 +1091,7 @@ defineExpose({
                       data-row-action
                       :aria-checked="isRowSelected(row) ? 'true' : 'false'"
                       :data-state="isRowSelected(row) ? 'checked' : 'unchecked'"
-                      aria-label="Select row"
+                      :aria-label="t('common.table.selectRow')"
                       @click.stop="
                         toggleRowSelection($event, row, rowIndex, 'checkbox')
                       "
@@ -1110,7 +1112,7 @@ defineExpose({
                       data-row-action
                       :aria-checked="isRowSelected(row) ? 'true' : 'false'"
                       :data-state="isRowSelected(row) ? 'checked' : 'unchecked'"
-                      aria-label="Select row"
+                      :aria-label="t('common.table.selectRow')"
                       @click.stop="
                         toggleRowSelection($event, row, rowIndex, 'radiobutton')
                       "
@@ -1129,7 +1131,7 @@ defineExpose({
                       class="mw-datatable__expander"
                       data-row-action
                       :aria-expanded="isRowExpanded(row) ? 'true' : 'false'"
-                      aria-label="Toggle Row"
+                      :aria-label="t('common.table.toggleRow')"
                       @click.stop="toggleRowExpansion($event, row)"
                     >
                       <ChevronDown
@@ -1187,7 +1189,7 @@ defineExpose({
               class="mw-datatable__empty-cell"
             >
               <slot name="empty">
-                {{ emptyMessage || "暂无数据" }}
+                {{ emptyMessage || t('common.table.empty') }}
               </slot>
             </td>
           </tr>

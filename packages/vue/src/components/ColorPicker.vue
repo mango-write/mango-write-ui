@@ -133,6 +133,20 @@ const controlAttrs = computed(() => {
   return rest;
 });
 
+function onInputClick(event: MouseEvent) {
+  if (props.disabled || props.readonly) {
+    event.preventDefault();
+  }
+}
+
+function onInputKeydown(event: KeyboardEvent) {
+  if (props.disabled || props.readonly) {
+    if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+      event.preventDefault();
+    }
+  }
+}
+
 function handleColorEvent(event: Event) {
   if (props.disabled || props.readonly) return;
   if (emittedInCurrentTurn) return;
@@ -165,7 +179,7 @@ function handleColorEvent(event: Event) {
       :id="inputId ?? id"
       :name="name"
       :value="nativeColorValue"
-      :disabled="disabled || readonly"
+      :disabled="disabled"
       :tabindex="tabindex"
       :aria-label="ariaLabel ?? (attrs['aria-label'] as string | undefined)"
       :aria-labelledby="ariaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
@@ -175,6 +189,8 @@ function handleColorEvent(event: Event) {
       :data-invalid="invalid ? '' : undefined"
       :data-disabled="disabled ? '' : undefined"
       :data-readonly="readonly ? '' : undefined"
+      @click="onInputClick"
+      @keydown="onInputKeydown"
       @input="handleColorEvent"
       @change="handleColorEvent"
     />
