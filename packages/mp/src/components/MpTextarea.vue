@@ -49,10 +49,12 @@ const controlAttrs = computed<Record<string, any>>(() => {
 });
 
 function onInput(event: unknown): void {
+  if (props.disabled || props.readonly) return;
   if (!composing.value) emit("update:modelValue", readMpInputValue(event));
 }
 function onCompositionEnd(event: unknown): void {
   composing.value = false;
+  if (props.disabled || props.readonly) return;
   emit("update:modelValue", readMpInputValue(event));
 }
 function onFocus(event: FocusEvent): void {
@@ -66,7 +68,13 @@ function onBlur(event: FocusEvent): void {
 </script>
 
 <template>
-  <div class="mw-mp-textarea-wrap" :class="$attrs.class" :style="($attrs.style as any)">
+  <div
+    class="mw-mp-textarea-wrap"
+    :class="[$attrs.class, { 'is-readonly': readonly, 'is-disabled': disabled }]"
+    :data-readonly="readonly ? 'true' : undefined"
+    :data-disabled="disabled ? 'true' : undefined"
+    :style="($attrs.style as any)"
+  >
     <textarea
       :name="controlAttrs.name"
       :autocomplete="controlAttrs.autocomplete"
@@ -79,7 +87,7 @@ function onBlur(event: FocusEvent): void {
       :data-testid="dataTestid || controlAttrs['data-testid']"
       :id="inputId"
       class="mw-mp-textarea"
-      :class="{ 'is-focused': focused, 'is-invalid': invalid, 'is-disabled': disabled }"
+      :class="{ 'is-focused': focused && !disabled && !readonly, 'is-invalid': invalid, 'is-disabled': disabled, 'is-readonly': readonly }"
       :value="modelValue"
       :placeholder="placeholder"
       :disabled="disabled"
@@ -88,8 +96,10 @@ function onBlur(event: FocusEvent): void {
       :maxlength="maxlength"
       :aria-label="ariaLabel || placeholder"
       :aria-invalid="invalid ? 'true' : undefined"
+      :aria-readonly="readonly ? 'true' : undefined"
       :data-invalid="invalid ? 'true' : undefined"
       :data-disabled="disabled ? 'true' : undefined"
+      :data-readonly="readonly ? 'true' : undefined"
       @input="onInput"
       @compositionstart="composing = true"
       @compositionend="onCompositionEnd"

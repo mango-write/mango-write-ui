@@ -1,8 +1,10 @@
+import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import UserSelect from "./UserSelect.vue";
 import type { UserSelectOption } from "./user-select";
 import { mountUiComponent } from "../test-utils/mount";
+import { vTooltip } from "../lib/tooltip";
 
 const users: UserSelectOption[] = [
   { id: "u-zhang", name: "张三", email: "zhang.san@mango.write", avatar: null },
@@ -36,22 +38,44 @@ describe("UserSelect", () => {
     expect(chip.text()).toContain("张三");
     expect(chip.find(".mw-user-chip").attributes("tabindex")).toBeUndefined();
 
-    await wrapper.find(".mw-user-select__remove").trigger("mousedown");
+    const removeBtn = wrapper.find("button.mw-user-select__remove");
+    expect(removeBtn.exists()).toBe(true);
+    expect(removeBtn.attributes("type")).toBe("button");
+    expect(removeBtn.attributes("aria-label")).toBe("移除 张三");
+    await removeBtn.trigger("click");
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([[]]);
   });
 
-  it("选项展示头像、名字和邮箱，点选按 id 发值", async () => {
+  it("选项展示头像、名字和邮箱且使用语义类，点选按 id 发值", async () => {
     const wrapper = mountUiComponent(UserSelect, { props: { modelValue: [], users } });
     await openPanel(wrapper);
 
     const options = panelOptions();
     expect(options).toHaveLength(3);
+    expect(options[0].querySelector(".mw-user-select__option")).not.toBeNull();
     expect(options[0].querySelector(".mw-user-chip__avatar-only")).not.toBeNull();
     expect(options[0].textContent).toContain("zhang.san@mango.write");
+    expect(options[0].innerHTML).not.toContain("tw:");
 
     options[1].click();
     await nextTick();
     expect(wrapper.emitted("update:modelValue")?.[0]).toEqual([["u-li"]]);
+  });
+
+  it("未挂载 vue-i18n 插件时使用统一词典回退不崩溃", () => {
+    const emptyWrapper = mount(UserSelect, {
+      props: { modelValue: [], users },
+      global: { directives: { tooltip: vTooltip } },
+    });
+    expect(emptyWrapper.find(".mw-select__inline-input").attributes("placeholder")).toBe("搜索并选择用户");
+    emptyWrapper.unmount();
+
+    const wrapper = mount(UserSelect, {
+      props: { modelValue: ["u-zhang"], users },
+      global: { directives: { tooltip: vTooltip } },
+    });
+    expect(wrapper.find("button.mw-user-select__remove").attributes("aria-label")).toBe("移除 张三");
+    wrapper.unmount();
   });
 
   it("按名字和邮箱过滤，默认空态由 UI 文案提供", async () => {
@@ -120,7 +144,7 @@ describe("UserSelect", () => {
     });
     await nextTick();
     expect(wrapper.find(".mw-user-select__chip").text()).toContain("stale-id");
-    await wrapper.get(".mw-user-select__remove").trigger("mousedown");
+    await wrapper.get("button.mw-user-select__remove").trigger("click");
     expect(wrapper.emitted("update:modelValue")?.at(-1)).toEqual([[]]);
   });
 });

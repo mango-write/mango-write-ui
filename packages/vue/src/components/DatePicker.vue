@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useId, watch } from "vue";
+import { computed, nextTick, ref, useAttrs, useId, watch, type CSSProperties } from "vue";
 import {
   Calendar as CalendarIcon,
   ChevronDown,
@@ -9,7 +9,7 @@ import {
 } from "lucide-vue-next";
 import { useComboPanel } from "../lib/useComboPanel";
 import { vFrostSurface } from "../lib/frost.js";
-import { uiMessages, type UiLocaleSource } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import Calendar from "./Calendar.vue";
 import type {
   DatePickerHourFormat,
@@ -28,7 +28,7 @@ export type {
 };
 
 defineOptions({
-  name: "DatePicker",
+  name: "MwDatePicker",
   inheritAttrs: false,
 });
 
@@ -82,18 +82,7 @@ const panelEl = ref<HTMLElement | null>(null);
 const calendarRef = ref<InstanceType<typeof Calendar> | null>(null);
 const focused = ref(false);
 
-const localeKey = computed<UiLocaleSource>(() => {
-  if (props.locale) {
-    return props.locale.toLowerCase().startsWith("en") ? "en-US" : "zh-CN";
-  }
-  if (typeof document !== "undefined") {
-    const htmlLang = document.documentElement.lang?.toLowerCase() ?? "";
-    if (htmlLang.startsWith("en")) return "en-US";
-  }
-  return "zh-CN";
-});
-
-const copy = computed(() => uiMessages[localeKey.value].common);
+const { t } = useUiI18n(() => props.locale);
 
 const normalizedSize = computed<"sm" | "md" | "lg">(() => {
   if (props.size === "small" || props.size === "sm") return "sm";
@@ -220,13 +209,23 @@ const {
   reposition,
 } = useComboPanel(rootEl, panelEl, { matchTriggerWidth: false });
 
-watch(open, (isOpen, wasOpen) => {
-  if (isOpen && !wasOpen) {
-    emit("show");
-  } else if (!isOpen && wasOpen) {
-    emit("hide");
-  }
-});
+let suppressFocusOpen = false;
+
+watch(
+  open,
+  (isOpen, wasOpen) => {
+    if (isOpen && !wasOpen) {
+      emit("show");
+    } else if (!isOpen && wasOpen) {
+      suppressFocusOpen = true;
+      queueMicrotask(() => {
+        suppressFocusOpen = false;
+      });
+      emit("hide");
+    }
+  },
+  { flush: "sync" },
+);
 
 function closePanel(): void {
   if (!open.value) return;
@@ -509,6 +508,7 @@ function onChange(event: Event): void {
 
 function onFocus(): void {
   focused.value = true;
+  if (suppressFocusOpen) return;
   if (!props.disabled && !props.readonly) {
     openPanel();
   }
@@ -526,8 +526,10 @@ function onBlur(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (event.isComposing || event.keyCode === 229) return;
   if (event.key === "Escape" && open.value) {
     event.preventDefault();
+    event.stopPropagation();
     closePanel();
     return;
   }
@@ -585,28 +587,42 @@ const rootClasses = computed(() => [
   "mw-date-picker",
   "mw-control",
   `mw-date-picker--${normalizedSize.value}`,
+  `mw-size-${normalizedSize.value}`,
   {
     "mw-date-picker--wide": isWideValueMode.value,
     "mw-date-picker--time-only": props.timeOnly,
     "mw-date-picker--fluid": props.fluid,
     "mw-date-picker--disabled": props.disabled,
+    "mw-date-picker--readonly": props.readonly,
     "mw-date-picker--invalid": props.invalid,
     "mw-date-picker--open": open.value,
     "mw-date-picker--filled": hasValue.value,
     "mw-date-picker--focused": focused.value || open.value,
   },
+  attrs.class,
 ]);
+
+const inputAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs;
+  return rest;
+});
 </script>
 
 <template>
   <div
     ref="rootEl"
-    v-bind="attrs"
     :id="id"
     :class="rootClasses"
+    :style="(attrs.style as CSSProperties)"
+    :data-disabled="disabled ? '' : undefined"
+    :data-readonly="readonly ? '' : undefined"
+    :data-invalid="invalid ? '' : undefined"
+    :data-focused="focused || open ? 'true' : undefined"
+    :data-size="normalizedSize"
   >
     <input
       ref="inputEl"
+      v-bind="inputAttrs"
       type="text"
       class="mw-date-picker__input mw-input"
       :id="inputId"
@@ -616,12 +632,18 @@ const rootClasses = computed(() => [
       :readonly="readonly"
       :required="required"
       :title="title"
-      :aria-label="ariaLabel"
-      :aria-labelledby="ariaLabelledby"
-      :aria-describedby="ariaDescribedby"
+      :aria-label="ariaLabel ?? (attrs['aria-label'] as string | undefined)"
+      :aria-labelledby="ariaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
+      :aria-describedby="ariaDescribedby ?? (attrs['aria-describedby'] as string | undefined)"
       :aria-invalid="invalid ? 'true' : undefined"
+      :aria-readonly="readonly ? 'true' : undefined"
+      :aria-required="required ? 'true' : undefined"
       :aria-expanded="open ? 'true' : 'false'"
       :aria-controls="open ? panelId : undefined"
+      :data-disabled="disabled ? '' : undefined"
+      :data-readonly="readonly ? '' : undefined"
+      :data-invalid="invalid ? '' : undefined"
+      :data-size="normalizedSize"
       autocomplete="off"
       @input="onInput"
       @change="onChange"
@@ -634,7 +656,7 @@ const rootClasses = computed(() => [
       v-if="showClear && hasValue && !disabled && !readonly"
       type="button"
       class="mw-date-picker__clear"
-      :aria-label="copy.select.clear"
+      :aria-label="t('common.select.clear')"
       tabindex="-1"
       @click="onClearClick"
     >
@@ -646,7 +668,7 @@ const rootClasses = computed(() => [
       type="button"
       class="mw-date-picker__dropdown"
       :disabled="disabled"
-      :aria-label="copy.calendar.chooseDate"
+      :aria-label="t('common.calendar.chooseDate')"
       :aria-expanded="open ? 'true' : 'false'"
       tabindex="-1"
       @click="togglePanel"
@@ -666,7 +688,7 @@ const rootClasses = computed(() => [
         :style="panelStyle"
         data-dismissable-layer
         role="dialog"
-        :aria-label="ariaLabel || copy.calendar.chooseDate"
+        :aria-label="ariaLabel || t('common.calendar.chooseDate')"
       >
         <Calendar
           v-if="!timeOnly"
@@ -696,7 +718,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Next Hour"
+              :aria-label="t('common.datePicker.nextHour')"
               @click="changeHour(1)"
             >
               <ChevronUp :size="12" aria-hidden="true" />
@@ -705,7 +727,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Previous Hour"
+              :aria-label="t('common.datePicker.prevHour')"
               @click="changeHour(-1)"
             >
               <ChevronDown :size="12" aria-hidden="true" />
@@ -718,7 +740,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Next Minute"
+              :aria-label="t('common.datePicker.nextMinute')"
               @click="changeMinute(1)"
             >
               <ChevronUp :size="12" aria-hidden="true" />
@@ -727,7 +749,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Previous Minute"
+              :aria-label="t('common.datePicker.prevMinute')"
               @click="changeMinute(-1)"
             >
               <ChevronDown :size="12" aria-hidden="true" />
@@ -741,7 +763,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Toggle AM/PM"
+              :aria-label="t('common.datePicker.toggleAmPm')"
               @click="toggleAmPm"
             >
               <ChevronUp :size="12" aria-hidden="true" />
@@ -750,7 +772,7 @@ const rootClasses = computed(() => [
             <button
               type="button"
               class="mw-date-picker__time-btn"
-              aria-label="Toggle AM/PM"
+              :aria-label="t('common.datePicker.toggleAmPm')"
               @click="toggleAmPm"
             >
               <ChevronDown :size="12" aria-hidden="true" />
@@ -767,14 +789,14 @@ const rootClasses = computed(() => [
             class="mw-date-picker__bar-btn"
             @click="onTodayClick"
           >
-            {{ copy.calendar.today }}
+            {{ t('common.calendar.today') }}
           </button>
           <button
             type="button"
             class="mw-date-picker__bar-btn"
             @click="onClearClick"
           >
-            {{ copy.calendar.clear }}
+            {{ t('common.calendar.clear') }}
           </button>
         </div>
       </div>

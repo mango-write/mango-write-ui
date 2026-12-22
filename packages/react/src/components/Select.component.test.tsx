@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormFieldContext } from "./form-field-context";
@@ -535,5 +535,54 @@ describe("Select", () => {
     const panel = document.body.querySelector<HTMLElement>("[data-mw-select-panel]")!;
     expect(Number(panel.style.zIndex)).toBeGreaterThan(5000);
     expect(panel.querySelector(".mw-select__list-wrap > ul.mw-select__list")).not.toBeNull();
+  });
+
+  it("uses Tooltip on +N overflow chip in multiple chip display mode", () => {
+    vi.useFakeTimers();
+    const proto = Element.prototype as unknown as Record<string, unknown>;
+    const rectDesc = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
+    Object.defineProperty(proto, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        width: 80,
+        height: 32,
+        top: 0,
+        left: 0,
+        right: 80,
+        bottom: 32,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    });
+
+    try {
+      const { container } = render(
+        <Select
+          multiple
+          display="chip"
+          value={["a", "b", "c"]}
+          options={defaultOptions}
+          optionLabel="label"
+          optionValue="value"
+        />,
+      );
+      const moreChip = container.querySelector<HTMLElement>(".mw-select__chip--more")!;
+      expect(moreChip).not.toBeNull();
+      const tipText = moreChip.getAttribute("data-tooltip")!;
+      expect(tipText).toContain("Gamma");
+      expect(moreChip.hasAttribute("title")).toBe(false);
+
+      fireEvent.mouseEnter(moreChip);
+      act(() => {
+        vi.advanceTimersByTime(160);
+      });
+      const tooltip = document.body.querySelector('[role="tooltip"]');
+      expect(tooltip?.textContent).toBe(tipText);
+    } finally {
+      if (rectDesc) Object.defineProperty(proto, "getBoundingClientRect", rectDesc);
+      else delete proto.getBoundingClientRect;
+      vi.useRealTimers();
+    }
   });
 });

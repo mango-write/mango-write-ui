@@ -162,7 +162,7 @@ const authorProfile = computed<UserProfile>(() => ({
           {{ t(s.tail) }}
         </p>
 
-        <div class="hovercard-static mw-frost mw-frost--thick">
+        <div class="hovercard-static mw-frost">
           <div class="cite-card">
             <div class="cite-card__meta">
               <Tag severity="info" rounded>{{ t(s.staticTag) }}</Tag>

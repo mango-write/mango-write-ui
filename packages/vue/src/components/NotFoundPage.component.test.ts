@@ -51,4 +51,12 @@ describe("NotFoundPage", () => {
     expect(wrapper.find(".mw-nf__tagline").exists()).toBe(false);
     expect(wrapper.findAll(".mw-nf__actions button")).toHaveLength(1);
   });
+
+  it("A12: 卡片退回纯纸面，不挂 .mw-frost 或 WebGL 霜", () => {
+    const wrapper = mountUiComponent(NotFoundPage, { props: base });
+    const card = wrapper.get(".mw-nf__card");
+    expect(card.classes()).not.toContain("mw-frost");
+    expect(card.classes()).not.toContain("mw-frost--thick");
+    expect(card.attributes("data-mw-frost-host")).toBeUndefined();
+  });
 });

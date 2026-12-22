@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { ref, type Component } from "vue";
 import { X } from "lucide-vue-next";
+import { useUiI18n } from "../lib/i18n.js";
 
 defineOptions({ name: "MwChip" });
+
+const { t } = useUiI18n();
 
 withDefaults(
   defineProps<{
@@ -54,7 +57,7 @@ function keydownCallback(event: KeyboardEvent): void {
       <button
         type="button"
         class="mw-chip__remove"
-        aria-label="Remove"
+        :aria-label="t('common.chip.remove')"
         @click.stop="removeCallback"
         @keydown="keydownCallback"
       >

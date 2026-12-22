@@ -2,11 +2,15 @@
 // 图片灯箱：全屏查看单张图片（缩放 / 旋转 / 拖动）。是媒体查看器而不是表单对话框，
 // 固定暗场（--lightbox-*），不随主题翻转。
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { RotateCw, RotateCcw, X, ZoomIn, ZoomOut, Maximize } from "lucide-vue-next";
+import { useUiI18n } from "../lib/i18n.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
 
-const { t } = useI18n();
+defineOptions({
+  name: "MwImageLightbox",
+});
+
+const { t } = useUiI18n();
 
 const props = defineProps<{
   visible: boolean;

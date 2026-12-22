@@ -1,6 +1,8 @@
+import { createI18n, type I18nOptions } from "vue-i18n";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
+import { uiMessages } from "../locale/index.js";
 import Calendar from "./Calendar.vue";
 
 function toIsoKey(d: Date): string {
@@ -193,5 +195,24 @@ describe("Calendar", () => {
 
     const inRangeDay = wrapper.find('[data-date="2026-05-12"]');
     expect(inRangeDay.classes()).toContain("mw-calendar__day--in-range");
+  });
+
+  it("响应 vue-i18n 动态切换中英文文案与星期标签", async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: "zh-CN",
+      messages: { "zh-CN": uiMessages["zh-CN"], "en-US": uiMessages["en-US"] },
+    } as unknown as I18nOptions);
+    const wrapper = mount(Calendar, {
+      props: { showTodayShortcut: "always" },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.find('button[aria-label="上个月"]').exists()).toBe(true);
+    expect(wrapper.get(".mw-calendar__today-shortcut").text()).toBe("回到今天");
+
+    (i18n.global.locale as unknown as { value: string }).value = "en-US";
+    await nextTick();
+    expect(wrapper.find('button[aria-label="Previous month"]').exists()).toBe(true);
+    expect(wrapper.get(".mw-calendar__today-shortcut").text()).toBe("Back to today");
   });
 });

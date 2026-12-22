@@ -324,4 +324,13 @@ describe("InputNumber", () => {
     expect(onUpdate).not.toHaveBeenCalled();
     await input.trigger("compositionend");
   });
+
+  it("步进与清除按钮使用统一双语无障碍标签", async () => {
+    const wrapper = mountUiComponent(InputNumber, {
+      props: { modelValue: 5, showButtons: true, showClear: true },
+    });
+    expect(wrapper.get(".mw-input-number__button--up").attributes("aria-label")).toBe("增加");
+    expect(wrapper.get(".mw-input-number__button--down").attributes("aria-label")).toBe("减少");
+    expect(wrapper.get(".mw-input-number__clear").attributes("aria-label")).toBe("清空");
+  });
 });

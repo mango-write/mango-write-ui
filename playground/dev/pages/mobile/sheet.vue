@@ -24,7 +24,7 @@ const code = computed(() =>
 
 <template>
   <MpDocPage slug="sheet" :code="code" :api="mobileApi.sheet" :guidelines="[
-    { kind: 'do', zh: '<strong>轻量详情抽屉</strong>（MpSheet）：承载文献详情、快速筛选或短表单；折叠展开态（iPhone Duo）自动居中限宽 480px，短阔屏（Pura X）自动限制 78% 最大高度。', en: '<strong>Lightweight sheet</strong> (MpSheet): for paper details, quick filters, or short forms; auto-centers to 480px on expanded foldables and caps at 78% height on wide-short screens.' },
+    { kind: 'do', zh: '<strong>轻量详情抽屉</strong>（MpSheet）：承载文献详情、快速筛选或短表单；折叠展开态居中限宽 480px，短阔屏限高 78%，条件挂载 #header / #footer 时须配 hasHeader / hasFooter。', en: '<strong>Lightweight sheet</strong> (MpSheet): for details, filters, or short forms; auto-centers to 480px on expanded foldables, caps at 78% height on wide-short screens, and pairs conditional #header / #footer with hasHeader / hasFooter.' },
     { kind: 'do', zh: '<strong>单选抽屉</strong>（MpSelectSheet）：拥有明确的 v-model 单选值与选中勾选态。', en: '<strong>Single-select sheet</strong> (MpSelectSheet): owns an explicit v-model selection state.' },
     { kind: 'dont', zh: '不在 Sheet 中嵌套长篇富文本编辑器；长文写作应进入独立全屏页面。', en: 'Never embed long-form rich-text editors inside a sheet; use a dedicated full-screen page.' },
   ]">

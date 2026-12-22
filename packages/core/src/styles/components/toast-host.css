@@ -42,29 +42,39 @@
 }
 
 .mw-toast-host__bar-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   height: var(--size-xs-h);
   padding-inline: var(--space-2-5);
-  border: var(--border-width) solid var(--frost-border);
   border-radius: var(--radius-full);
-  background-color: var(--frost-bg);
-  -webkit-backdrop-filter: var(--frost-blur);
-  backdrop-filter: var(--frost-blur);
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: var(--type-caption-size);
   font-weight: var(--weight-medium);
   cursor: pointer;
-  box-shadow: var(--shadow-raised);
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
+  box-shadow: var(--frost-highlight), var(--shadow-raised);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-toast-host__bar-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--fill-default);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
 .mw-toast-host__bar-btn:hover {
-  background-color: var(--fill-default);
   color: var(--text-primary);
+}
+
+.mw-toast-host__bar-btn:hover::before {
+  opacity: 1;
 }
 
 .mw-toast-host__bar-btn:focus-visible {
@@ -340,11 +350,25 @@
   }
 }
 
+@media (pointer: coarse) {
+  .mw-toast-host__bar-btn,
+  .mw-toast__action-btn {
+    min-height: var(--hit-min);
+  }
+
+  .mw-toast__close {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-toast {
     animation-name: mw-toast-fade-in;
   }
 
+  .mw-toast-host__bar-btn,
+  .mw-toast-host__bar-btn::before,
   .mw-toast__action-btn,
   .mw-toast__close {
     transition: none;

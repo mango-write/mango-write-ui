@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createRef } from "react";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -264,5 +265,25 @@ describe("ConfirmHost & useConfirm", () => {
     await expect(pReq).resolves.toBe(true);
     expect(onAccept).toHaveBeenCalledTimes(1);
     unmountAB();
+  });
+
+  it("支持 forwardRef 透传 ref 至弹窗内容根节点", async () => {
+    const contentRef = createRef<HTMLDivElement>();
+    const { unmount } = render(<ConfirmHost ref={contentRef} />);
+
+    let p!: Promise<boolean>;
+    act(() => {
+      p = defaultConfirmStore.ask({ message: "检查 ref" });
+    });
+    await flushMicrotasks();
+
+    expect(contentRef.current).toBeInstanceOf(HTMLDivElement);
+    expect(contentRef.current?.classList.contains("mw-confirm")).toBe(true);
+
+    act(() => {
+      document.body.querySelector<HTMLButtonElement>("[data-confirm-reject]")!.click();
+    });
+    await expect(p).resolves.toBe(false);
+    unmount();
   });
 });

@@ -1,6 +1,8 @@
+import { createI18n, type I18nOptions } from "vue-i18n";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { h, nextTick } from "vue";
+import { uiMessages } from "../locale/index.js";
 import DatePicker from "./DatePicker.vue";
 import Dialog from "./Dialog.vue";
 
@@ -169,10 +171,10 @@ describe("DatePicker", () => {
     await nextTick();
 
     const incHour = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="Next Hour"]',
+      'button[aria-label="增加小时"]',
     );
     const incMin = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="Next Minute"]',
+      'button[aria-label="增加分钟"]',
     );
     expect(incHour).not.toBeNull();
     expect(incMin).not.toBeNull();
@@ -262,6 +264,107 @@ describe("DatePicker", () => {
     expect(panel).not.toBeNull();
     expect(panel!.style.minWidth).toBe("");
     expect(panel!.querySelector(".mw-calendar--plain")).not.toBeNull();
+
+    wrapper.unmount();
+  });
+
+  it("接入统一浮层栈、IME 组词期间不抢 Escape，关闭后回焦触发器且不重复弹开", async () => {
+    const wrapper = mount(Dialog, {
+      attachTo: document.body,
+      props: { open: true, title: "日期弹窗", appendTo: "self" },
+      slots: {
+        default: () =>
+          h(DatePicker, {
+            modelValue: new Date(2026, 4, 10),
+            showIcon: true,
+            showTime: true,
+            inputId: "dp-in-dialog",
+          }),
+      },
+    });
+    await nextTick();
+
+    const dialogEl = document.body.querySelector<HTMLElement>(".mw-dialog")!;
+    const dialogZMatch = dialogEl.style.zIndex.match(/calc\(var\(--z-overlay\)\s*\+\s*(\d+)\)/);
+    expect(dialogZMatch).not.toBeNull();
+    const dialogSlot = Number(dialogZMatch![1]);
+
+    await wrapper.find(".mw-date-picker__dropdown").trigger("click");
+    await nextTick();
+
+    const panel = document.body.querySelector<HTMLElement>(".mw-date-picker__panel")!;
+    expect(panel.hasAttribute("data-dismissable-layer")).toBe(true);
+    const panelZMatch = panel.style.zIndex.match(/calc\(var\(--z-overlay\)\s*\+\s*(\d+)\)/);
+    expect(panelZMatch).not.toBeNull();
+    expect(Number(panelZMatch![1])).toBeGreaterThan(dialogSlot);
+
+    // 焦点移入面板内部按钮后，IME 组词期间 Escape 不关闭面板
+    const nextHourBtn = panel.querySelector<HTMLButtonElement>('button[aria-label="增加小时"]')!;
+    nextHourBtn.focus();
+    nextHourBtn.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", isComposing: true, bubbles: true, cancelable: true }),
+    );
+    await nextTick();
+    expect(document.body.querySelector(".mw-date-picker__panel")).not.toBeNull();
+
+    // 非组词期按 Escape：关闭 DatePicker（不穿透关 Dialog），精准回焦 input 且不因 focus 重开面板
+    nextHourBtn.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
+    await nextTick();
+    expect(document.body.querySelector(".mw-date-picker__panel")).toBeNull();
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+    expect(document.activeElement).toBe(document.getElementById("dp-in-dialog"));
+
+    wrapper.unmount();
+  });
+
+  it("分流输入属性至 input 并响应式跟随 locale / vue-i18n 切换", async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: "zh-CN",
+      messages: { "zh-CN": uiMessages["zh-CN"], "en-US": uiMessages["en-US"] },
+    } as unknown as I18nOptions);
+    const wrapper = mount(DatePicker, {
+      attachTo: document.body,
+      props: {
+        modelValue: new Date(2026, 4, 10),
+        showTime: true,
+        showIcon: true,
+        size: "sm",
+        invalid: true,
+        readonly: true,
+      },
+      attrs: {
+        class: "custom-dp-root",
+        style: "width: 260px",
+        name: "publishDate",
+        "data-testid": "dp-input",
+      },
+      global: { plugins: [i18n] },
+    });
+
+    const root = wrapper.get(".mw-date-picker");
+    const input = wrapper.get("input.mw-date-picker__input");
+    expect(root.classes()).toContain("custom-dp-root");
+    expect(root.classes()).toContain("mw-size-sm");
+    expect(root.attributes("name")).toBeUndefined();
+    expect(root.attributes("data-invalid")).toBe("");
+    expect(root.attributes("data-readonly")).toBe("");
+    expect(input.attributes("name")).toBe("publishDate");
+    expect(input.attributes("data-testid")).toBe("dp-input");
+    expect(input.attributes("data-invalid")).toBe("");
+    expect(input.attributes("data-readonly")).toBe("");
+
+    await wrapper.setProps({ readonly: false });
+    await wrapper.find(".mw-date-picker__dropdown").trigger("click");
+    await nextTick();
+    expect(document.body.querySelector('button[aria-label="增加小时"]')).not.toBeNull();
+
+    (i18n.global.locale as unknown as { value: string }).value = "en-US";
+    await nextTick();
+    expect(document.body.querySelector('button[aria-label="Next hour"]')).not.toBeNull();
+    expect(document.body.querySelector('button[aria-label="Previous month"]')).not.toBeNull();
 
     wrapper.unmount();
   });

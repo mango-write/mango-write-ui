@@ -1,6 +1,7 @@
 // SiteFooter 社交号配置面回归：默认三官方号（MangoWrite 运营事实）原样渲染，
 // socials prop 整组覆盖后不再出现默认二维码与文案——第三方宿主不展示不属于
 // 自己的运营信息。
+import { nextTick } from "vue";
 import { mountUiComponent } from "../../test-utils/mount.js";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -47,5 +48,31 @@ describe("SiteFooter socials", () => {
     });
     expect(socialButtons().map((b) => b.getAttribute("aria-label"))).toEqual(["GitHub"]);
     expect(qrImages().map((img) => img.getAttribute("src"))).toEqual(["/brand/github-qr.png"]);
+  });
+
+  it("A11: QR 弹层仅展开态挂 .mw-frost（无 WebGL），links 导航支持双语无障碍名", async () => {
+    mounted = mountUiComponent(SiteFooter, {
+      attachTo: document.body,
+      props: { locale: "en" },
+      slots: { default: '<a href="/privacy">Privacy</a>' },
+    });
+    expect(document.querySelector(".mw-site-footer__links")?.getAttribute("aria-label")).toBe(
+      "Footer links",
+    );
+    const qr = document.querySelector<HTMLElement>(".mw-site-footer__qr")!;
+    expect(qr.classList.contains("mw-frost")).toBe(false);
+    expect(qr.hasAttribute("data-mw-frost-host")).toBe(false);
+
+    const firstBtn = socialButtons()[0]!;
+    firstBtn.click();
+    await nextTick();
+    expect(firstBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(qr.classList.contains("mw-frost")).toBe(true);
+    expect(qr.hasAttribute("data-mw-frost-host")).toBe(false);
+
+    firstBtn.click();
+    await nextTick();
+    expect(firstBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(qr.classList.contains("mw-frost")).toBe(false);
   });
 });

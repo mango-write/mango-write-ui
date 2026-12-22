@@ -14,6 +14,8 @@ function mountField(props: Record<string, unknown> = {}) {
           "aria-describedby": slotProps.describedBy,
           "aria-invalid": slotProps.invalid,
           "aria-required": slotProps.required,
+          disabled: slotProps.disabled,
+          "data-readonly": slotProps.readonly ? "true" : undefined,
         }),
     },
   });
@@ -43,5 +45,12 @@ describe("FormField", () => {
     expect(wrapper.get("input").attributes("aria-describedby")).toBeUndefined();
     expect(wrapper.get("input").attributes("aria-invalid")).toBe("false");
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it("将 disabled 与 readonly 状态透传给默认插槽", () => {
+    const wrapper = mountField({ disabled: true, readonly: true });
+    const input = wrapper.get("input");
+    expect(input.attributes("disabled")).toBeDefined();
+    expect(input.attributes("data-readonly")).toBe("true");
   });
 });

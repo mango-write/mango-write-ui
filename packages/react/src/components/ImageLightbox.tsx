@@ -14,6 +14,7 @@ import {
 } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { Maximize, RotateCcw, RotateCw, X, ZoomIn, ZoomOut } from "lucide-react";
+import { usePresenceTransition } from "../lib/area-transition";
 import { useOverlayZIndex } from "../lib/overlay-layer";
 import { useUiLocale } from "../locale";
 
@@ -44,38 +45,6 @@ function resolvePortalContainer(
     return (document.querySelector(appendTo) as HTMLElement | null) ?? document.body;
   }
   return appendTo;
-}
-
-function LightboxLifecycle({
-  onMount,
-  onUnmountLayout,
-  onUnmountPassive,
-}: {
-  onMount: () => void;
-  onUnmountLayout: () => void;
-  onUnmountPassive: () => void;
-}) {
-  const onMountRef = useRef(onMount);
-  onMountRef.current = onMount;
-  const onUnmountLayoutRef = useRef(onUnmountLayout);
-  onUnmountLayoutRef.current = onUnmountLayout;
-  const onUnmountPassiveRef = useRef(onUnmountPassive);
-  onUnmountPassiveRef.current = onUnmountPassive;
-
-  useIsomorphicLayoutEffect(() => {
-    onMountRef.current();
-    return () => {
-      onUnmountLayoutRef.current();
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      onUnmountPassiveRef.current();
-    };
-  }, []);
-
-  return null;
 }
 
 export interface ImageLightboxProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -184,6 +153,11 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
     const [translate, setTranslate] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
     const dialogNodeRef = useRef<HTMLDivElement | null>(null);
+    const { present, transitionClass, isLeaving } = usePresenceTransition(
+      isOpen,
+      dialogNodeRef,
+      "mw-lightbox",
+    );
     const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
     const closeButtonRef = useRef<HTMLButtonElement | null>(null);
     const dragStartRef = useRef<{
@@ -210,11 +184,12 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
     }, []);
 
     const requestOpenChange = useCallback((next: boolean) => {
+      const prev = isOpenRef.current;
       if (!isControlledRef.current) {
         setUncontrolledOpen(next);
         isOpenRef.current = next;
       }
-      if (next !== isOpenRef.current || isControlledRef.current) {
+      if (next !== prev || isControlledRef.current) {
         onVisibleChangeRef.current?.(next);
         onOpenChangeRef.current?.(next);
       }
@@ -235,33 +210,40 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
     const previousOverflowRef = useRef<string>("");
     const scrollLockedRef = useRef<boolean>(false);
 
-    const handleContentMount = useCallback(() => {
-      resetTransform();
-      if (typeof document !== "undefined") {
-        previousOverflowRef.current = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        scrollLockedRef.current = true;
+    useIsomorphicLayoutEffect(() => {
+      if (isOpen) {
+        resetTransform();
+        if (typeof document !== "undefined") {
+          previousOverflowRef.current = document.body.style.overflow;
+          document.body.style.overflow = "hidden";
+          scrollLockedRef.current = true;
+        }
+        closeButtonRef.current?.focus();
+        return;
       }
-      closeButtonRef.current?.focus();
-    }, [resetTransform]);
-
-    const handleContentUnmountLayout = useCallback(() => {
       if (scrollLockedRef.current && typeof document !== "undefined") {
         document.body.style.overflow = previousOverflowRef.current;
         scrollLockedRef.current = false;
       }
       const restoreEl = previousActiveRef.current;
-      if (restoreEl && typeof document !== "undefined" && document.contains(restoreEl)) {
-        restoreEl.focus();
-      }
-    }, []);
-
-    const handleContentUnmountPassive = useCallback(() => {
-      const restoreEl = previousActiveRef.current;
       previousActiveRef.current = null;
       if (restoreEl && typeof document !== "undefined" && document.contains(restoreEl)) {
         restoreEl.focus();
       }
+    }, [isOpen, resetTransform]);
+
+    useEffect(() => {
+      return () => {
+        if (scrollLockedRef.current && typeof document !== "undefined") {
+          document.body.style.overflow = previousOverflowRef.current;
+          scrollLockedRef.current = false;
+        }
+        const restoreEl = previousActiveRef.current;
+        previousActiveRef.current = null;
+        if (restoreEl && typeof document !== "undefined" && document.contains(restoreEl)) {
+          restoreEl.focus();
+        }
+      };
     }, []);
 
     useIsomorphicLayoutEffect(() => {
@@ -389,15 +371,20 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
         : undefined;
     const resolvedAriaLabel = captionText || alt || defaultImageAlt;
 
-    const lightboxClasses = ["mw-lightbox", className].filter(Boolean).join(" ");
+    const lightboxClasses = ["mw-lightbox", transitionClass, className]
+      .filter(Boolean)
+      .join(" ");
     const lightboxStyle = useMemo<CSSProperties | undefined>(() => {
-      if (!layerZ && !style) return undefined;
+      if (!layerZ && !style && !isLeaving) return undefined;
       const base: CSSProperties = {};
       if (layerZ) {
         base.zIndex = layerZ;
       }
+      if (isLeaving) {
+        base.pointerEvents = "none";
+      }
       return style ? { ...base, ...style } : base;
-    }, [layerZ, style]);
+    }, [layerZ, isLeaving, style]);
 
     const imgTransform = `translate(${translate.x}px, ${translate.y}px) scale(${scale}) rotate(${rotation}deg)`;
 
@@ -407,6 +394,7 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
         ref={setMergedDialogRef}
         className={lightboxClasses}
         style={lightboxStyle}
+        data-state={isOpen ? "open" : "closed"}
         aria-modal="true"
         aria-label={resolvedAriaLabel}
         onOpenAutoFocus={(e) => {
@@ -424,11 +412,6 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
         }}
         onClick={handleBackdropSelfClick}
       >
-        <LightboxLifecycle
-          onMount={handleContentMount}
-          onUnmountLayout={handleContentUnmountLayout}
-          onUnmountPassive={handleContentUnmountPassive}
-        />
         <RadixDialog.Title className="mw-dialog__sr-only">
           {resolvedAriaLabel}
         </RadixDialog.Title>
@@ -513,7 +496,7 @@ export const ImageLightbox = forwardRef<HTMLDivElement, ImageLightboxProps>(
     );
 
     return (
-      <RadixDialog.Root open={isOpen} modal={false} onOpenChange={requestOpenChange}>
+      <RadixDialog.Root open={present} modal={false} onOpenChange={requestOpenChange}>
         {appendTo === "self" ? (
           contentNode
         ) : (

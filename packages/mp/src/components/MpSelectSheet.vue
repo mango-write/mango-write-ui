@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import {
   isSameValue,
   resolveOptionDisabled,
@@ -16,6 +17,7 @@ defineOptions({
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
 const attrs = useAttrs();
+const messages = useMpMessages();
 
 export interface MpSelectSheetProps {
   open?: boolean;
@@ -32,7 +34,7 @@ export interface MpSelectSheetProps {
 
 const props = withDefaults(defineProps<MpSelectSheetProps>(), {
   open: false,
-  title: "请选择",
+  title: undefined,
   subtitle: undefined,
   contained: false,
   optionLabel: "label",
@@ -45,6 +47,7 @@ const emit = defineEmits<{
   "update:modelValue": [value: unknown];
   select: [option: unknown, value: unknown];
 }>();
+const resolvedTitle = computed(() => props.title ?? messages.value.mp.selectSheetTitle);
 const normalizedItems = computed(() =>
   props.options.map((raw, index) => {
     const obj = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
@@ -74,12 +77,12 @@ function pickItem(item: (typeof normalizedItems.value)[number]): void {
   <MpSheet
     :data-testid="(attrs['data-testid'] as string | undefined) || 'mp-select-sheet-inner'"
     :open="open"
-    :title="title"
+    :title="resolvedTitle"
     :subtitle="subtitle"
     :contained="contained"
     @update:open="emit('update:open', $event)"
   >
-    <MpCellGroup flush role="listbox" :aria-label="title">
+    <MpCellGroup flush role="listbox" :aria-label="resolvedTitle">
       <MpCell
         v-for="item in normalizedItems"
         :key="item.key"

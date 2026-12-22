@@ -9,7 +9,7 @@ import {
   type CalendarCell,
 } from "@mango-write/ui-core/headless/calendar-grid";
 import { areaDurationMs } from "../lib/area-transition";
-import { uiMessages, type UiLocaleSource } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import InputNumber from "./InputNumber.vue";
 import Popover from "./Popover.vue";
 import type {
@@ -88,22 +88,21 @@ function parseDateValue(val: unknown): Date | null {
   return parseCoreDateValue(val, props.hours, props.minutes);
 }
 
-const resolvedLocale = computed<string>(() => {
-  if (props.locale) {
-    return props.locale.toLowerCase().startsWith("en") ? "en-US" : "zh-CN";
-  }
-  if (typeof document !== "undefined") {
-    const htmlLang = document.documentElement.lang?.toLowerCase() ?? "";
-    if (htmlLang.startsWith("en")) return "en-US";
-  }
-  return "zh-CN";
-});
+const { t, localeKey } = useUiI18n(() => props.locale);
+const resolvedLocale = computed<string>(() => localeKey.value);
 
-const localeKey = computed<UiLocaleSource>(() =>
-  resolvedLocale.value.startsWith("en") ? "en-US" : "zh-CN",
-);
-
-const copy = computed(() => uiMessages[localeKey.value].common.calendar);
+const copy = computed(() => ({
+  chooseDate: t("common.calendar.chooseDate"),
+  prevMonth: t("common.calendar.prevMonth"),
+  nextMonth: t("common.calendar.nextMonth"),
+  prevYear: t("common.calendar.prevYear"),
+  chooseMonth: t("common.calendar.chooseMonth"),
+  year: t("common.calendar.year"),
+  nextYear: t("common.calendar.nextYear"),
+  today: t("common.calendar.today"),
+  backToToday: t("common.calendar.backToToday"),
+  clear: t("common.calendar.clear"),
+}));
 
 const now = new Date();
 const todayYear = now.getFullYear();

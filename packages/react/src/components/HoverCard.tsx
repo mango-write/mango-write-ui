@@ -14,12 +14,14 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { usePresenceTransition } from "../lib/area-transition";
 import {
   computeHoverCardPosition,
   isRectOutsideViewport,
   type HoverCardPlacement,
 } from "../lib/hover-card";
 import { useFrostSurfaceRef } from "../lib/frost";
+import { useUiLocale } from "../locale";
 
 export type { HoverCardPlacement };
 
@@ -55,7 +57,7 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
     showDelay = 150,
     hideDelay = 150,
     interactive = true,
-    label = "Details",
+    label,
     disabled = false,
     block = false,
     focusable = true,
@@ -81,6 +83,10 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
   },
   forwardedRef,
 ) {
+  const { messages, t } = useUiLocale();
+  const resolvedLabel =
+    label ?? t("common.hoverCard.details", undefined, messages.common.hoverCard.details);
+
   const reactId = useId();
   const panelId = `mw-hovercard-${reactId.replace(/:/g, "")}`;
 
@@ -93,6 +99,11 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
   const isControlled = openProp !== undefined;
   const [uncontrolledOpen, setUncontrolledOpen] = useState<boolean>(defaultOpen);
   const isOpen = !disabled && (isControlled ? Boolean(openProp) : uncontrolledOpen);
+  const { present, transitionClass, isLeaving } = usePresenceTransition(
+    isOpen,
+    panelRef,
+    "mw-hovercard",
+  );
 
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
@@ -379,16 +390,16 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
     "mw-hovercard__panel",
     "mw-hovercard__panel--card",
     "mw-frost",
-    "mw-frost--thick",
     `mw-hovercard__panel--${side}`,
     !interactive ? "mw-hovercard__panel--static" : undefined,
+    transitionClass,
     panelClassName,
   ]
     .filter(Boolean)
     .join(" ");
 
   const hoverFrostRef = useFrostSurfaceRef<HTMLDivElement>(
-    { variant: "thick", motion: "morph", open: isOpen, side },
+    { variant: "regular", motion: "morph", open: isOpen, side },
     panelRef,
   );
 
@@ -414,17 +425,22 @@ export const HoverCard = forwardRef<HTMLSpanElement, HoverCardProps>(function Mw
       >
         {children}
       </span>
-      {isOpen && typeof document !== "undefined"
+      {present && typeof document !== "undefined"
         ? createPortal(
             <div
               id={panelId}
               ref={hoverFrostRef}
               role={interactive ? "dialog" : "tooltip"}
-              aria-label={interactive ? label : undefined}
-              data-state="open"
+              aria-label={interactive ? resolvedLabel : undefined}
+              data-state={isOpen ? "open" : "closed"}
               data-side={side}
               className={panelClasses}
-              style={externalPanelStyle ? { ...coordsStyle, ...externalPanelStyle } : coordsStyle}
+              style={{
+                ...(externalPanelStyle
+                  ? { ...coordsStyle, ...externalPanelStyle }
+                  : coordsStyle),
+                ...(isLeaving ? { pointerEvents: "none" } : undefined),
+              }}
               onMouseEnter={clearTimers}
               onMouseLeave={scheduleHide}
               onFocus={clearTimers}

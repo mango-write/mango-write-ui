@@ -215,12 +215,15 @@ export function compileWxssTokens(
   // Extract mobile tokens (page, .mw-mp-root block) & mobile size-axis remapping (.mw-mp-root block) by CSS selector
   const mobileSpecificTokens = new Map<string, string>();
   const mobileScopeOverrides = new Map<string, string>();
+  const mobileLightOverrides = new Map<string, string>();
   const mobileDarkOverrides = new Map<string, string>();
   if (mobileTokensCssContent) {
     for (const block of extractCssRuleBlocks(mobileTokensCssContent)) {
       const selectors = block.selector.split(",").map((s) => s.trim());
       if (selectors.some((s) => s.includes("mw-theme-dark"))) {
         for (const [k, v] of block.declarations) mobileDarkOverrides.set(k, v);
+      } else if (selectors.some((s) => s.includes("mw-theme-light"))) {
+        for (const [k, v] of block.declarations) mobileLightOverrides.set(k, v);
       } else if (selectors.includes("page") || selectors.includes(":root")) {
         for (const [k, v] of block.declarations) mobileSpecificTokens.set(k, v);
       } else if (selectors.includes(".mw-mp-root")) {
@@ -229,7 +232,10 @@ export function compileWxssTokens(
     }
   }
 
-  const lightSemanticMap = extractDeclarations(withoutLegacy.slice(s3LightIdx, s3DarkIdx));
+  const lightSemanticMap = new Map<string, string>([
+    ...extractDeclarations(withoutLegacy.slice(s3LightIdx, s3DarkIdx)),
+    ...mobileLightOverrides,
+  ]);
 
   const darkSection = withoutLegacy.slice(s3DarkIdx, s4DerivedIdx);
   const darkMediaIdx = darkSection.indexOf("@media");
@@ -311,7 +317,7 @@ export function compileWxssTokens(
       : []),
     "/* ③ Semantic + ④ Derived + ⑤ Domain (Light Default & Explicit Light Scope) */",
     formatBlock(
-      'page,\n.mw-mp-root,\n.mw-mp-root[data-theme="light"],\n.mw-mp-root.mw-theme-light',
+      'page,\n.mw-mp-root,\npage[data-theme="light"],\npage.mw-theme-light,\n.mw-mp-root[data-theme="light"],\n.mw-mp-root.mw-theme-light',
       normalizedLight,
     ),
     "/* ③ Semantic + ④ Derived + ⑤ Domain (Explicit Dark Scope) */",
@@ -337,7 +343,7 @@ export function compileWxssTokens(
     "/* ① Palette · ② Scale · Mobile Touch Size Axis (page, .mw-mp-root) */",
     formatBlock("page,\n.mw-mp-root", wxssBaseAndMobile),
     "/* ③ Semantic + ④ Derived + ⑤ Domain (Light Default & .mw-theme-light) */",
-    formatBlock("page,\n.mw-mp-root,\n.mw-theme-light", normalizedLight),
+    formatBlock("page,\n.mw-mp-root,\npage.mw-theme-light,\n.mw-mp-root.mw-theme-light,\n.mw-theme-light", normalizedLight),
     "/* ③ Semantic + ④ Derived + ⑤ Domain (.mw-theme-dark) */",
     formatBlock("page.mw-theme-dark,\n.mw-mp-root.mw-theme-dark,\n.mw-theme-dark", normalizedDark),
     "/* ③ Semantic + ④ Derived + ⑤ Domain (System Dark Fallback) */",

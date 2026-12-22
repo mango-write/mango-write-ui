@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   computed,
-  getCurrentInstance,
   nextTick,
   onActivated,
   onBeforeUnmount,
@@ -22,7 +21,7 @@ import {
   DialogTitle,
 } from "reka-ui";
 import { ArrowLeft, Maximize2, Minimize2, X } from "lucide-vue-next";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import { useOverlayLayer } from "../lib/overlay-layer.js";
 import { vFrostSurface } from "../lib/frost.js";
 import { vScrollFade } from "../lib/scroll-fade";
@@ -63,7 +62,7 @@ const props = withDefaults(defineProps<DialogProps>(), {
 
 const emit = defineEmits<DialogEmits>();
 const attrs = useAttrs();
-const instance = getCurrentInstance();
+const { t } = useUiI18n();
 
 const SIZE_WIDTH_MAP: Record<DialogSize, string> = {
   sm: "min(27.5rem, calc(100vw - var(--space-8)))",
@@ -72,31 +71,10 @@ const SIZE_WIDTH_MAP: Record<DialogSize, string> = {
   xl: "min(68.75rem, calc(100vw - var(--space-8)))",
 };
 
-function translate(key: string, fallback: string): string {
-  const globalProps = instance?.appContext.config.globalProperties as
-    | { $t?: (k: string) => string }
-    | undefined;
-  if (typeof globalProps?.$t === "function") {
-    const res = globalProps.$t(key);
-    if (res && res !== key) return res;
-  }
-  return fallback;
-}
-
-const closeLabel = computed(() =>
-  translate("common.action.close", uiMessages["zh-CN"].common.action.close),
-);
-const maximizeLabel = computed(() =>
-  translate("common.dialog.maximize", uiMessages["zh-CN"].common.dialog.maximize),
-);
-const restoreLabel = computed(() =>
-  translate("common.dialog.restore", uiMessages["zh-CN"].common.dialog.restore),
-);
-const resolvedBackLabel = computed(
-  () =>
-    props.backLabel ??
-    translate("common.admin.back", uiMessages["zh-CN"].common.admin.back),
-);
+const closeLabel = computed(() => t("common.action.close"));
+const maximizeLabel = computed(() => t("common.dialog.maximize"));
+const restoreLabel = computed(() => t("common.dialog.restore"));
+const resolvedBackLabel = computed(() => props.backLabel ?? t("common.admin.back"));
 
 const deactivated = ref(false);
 const isOpen = computed(() => !deactivated.value && (props.open ?? props.visible ?? false));
@@ -151,14 +129,14 @@ function toggleMaximize(event: MouseEvent) {
 }
 
 function onEscapeKeyDown(event: KeyboardEvent) {
-  if (!props.closeOnEscape) {
+  if (event.isComposing || event.keyCode === 229 || !props.closeOnEscape) {
     event.preventDefault();
   }
 }
 
 function onContentKeydown(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.defaultPrevented) return;
-  if (!props.closeOnEscape) {
+  if (event.isComposing || event.keyCode === 229 || !props.closeOnEscape) {
     event.preventDefault();
     return;
   }

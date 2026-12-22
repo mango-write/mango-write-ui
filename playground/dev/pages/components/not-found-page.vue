@@ -24,8 +24,8 @@ const s = {
   },
   previewTitle: { zh: "深浅主题预览", en: "Light and dark preview" },
   previewDesc: {
-    zh: "卡片使用 .mw-frost--thick 浮于暖色光晕画布之上，路径块使用半透明内凹槽。整页组件按全宽上下堆叠展示。",
-    en: "The card floats on a warm halo canvas using .mw-frost--thick, and the path block uses a translucent inset. The fullscreen component is shown full-width, stacked.",
+    zh: "卡片使用纯抬起纸面（--bg-raised + --shadow-raised）浮于暖色光晕画布之上，路径块使用半透明内凹槽。整页组件按全宽上下堆叠展示。",
+    en: "The card floats on a warm halo canvas using pure raised paper (--bg-raised + --shadow-raised), and the path block uses a translucent inset. The fullscreen component is shown full-width, stacked.",
   },
   labelLight: { zh: "浅色 · 全屏 404 壳", en: "Light · fullscreen 404 shell" },
   labelDark: { zh: "深色 · 全屏 404 壳", en: "Dark · fullscreen 404 shell" },

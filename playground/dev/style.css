@@ -335,7 +335,7 @@ body {
 }
 
 .doc-links a {
-  color: var(--accent);
+  color: var(--text-accent);
   font-weight: var(--weight-medium);
 }
 
@@ -362,7 +362,7 @@ body {
 
 .doc-search__input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--focus-color);
 }
 
 .doc-search__list {
@@ -392,7 +392,7 @@ body {
 }
 
 .doc-search__item.is-active .doc-search__group {
-  color: var(--accent);
+  color: var(--text-accent);
 }
 
 .doc-search__title {

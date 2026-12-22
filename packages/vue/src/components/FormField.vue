@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+defineOptions({
+  name: "MwFormField",
+});
+
 const props = withDefaults(
   defineProps<{
     inputId: string;
@@ -8,11 +12,15 @@ const props = withDefaults(
     hint?: string;
     error?: string;
     required?: boolean;
+    disabled?: boolean;
+    readonly?: boolean;
   }>(),
   {
     hint: undefined,
     error: undefined,
     required: false,
+    disabled: false,
+    readonly: false,
   },
 );
 
@@ -37,6 +45,8 @@ const describedBy = computed(() =>
         :described-by="describedBy"
         :invalid="Boolean(error)"
         :required="required"
+        :disabled="disabled"
+        :readonly="readonly"
       />
     </div>
     <p v-if="hint" :id="hintId" class="mw-form-field__message">{{ hint }}</p>

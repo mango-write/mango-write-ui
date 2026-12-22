@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import MpIcon from "./MpIcon.vue";
 
 defineOptions({
@@ -8,17 +9,19 @@ defineOptions({
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
 const attrs = useAttrs();
+const messages = useMpMessages();
 
 export interface MpLoadingProps {
   label?: string;
 }
 
-withDefaults(defineProps<MpLoadingProps>(), { label: "加载中…" });
+const props = withDefaults(defineProps<MpLoadingProps>(), { label: undefined });
+const resolvedLabel = computed(() => props.label ?? messages.value.mp.loading);
 </script>
 
 <template>
   <div :data-testid="attrs['data-testid']" class="mw-mp-loading" role="status" aria-live="polite">
     <MpIcon name="loading" :size="24" spin />
-    <span>{{ label }}</span>
+    <span>{{ resolvedLabel }}</span>
   </div>
 </template>

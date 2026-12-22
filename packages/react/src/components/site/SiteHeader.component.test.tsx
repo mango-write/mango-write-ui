@@ -134,13 +134,16 @@ describe("SiteHeader", () => {
 
     expect(container.querySelector(".mw-site-header__mobile-bar-actions .mw-btn")).not.toBeNull();
     const trigger = container.querySelector<HTMLButtonElement>(".mw-site-header__dropdown-trigger")!;
+    expect(container.querySelector(".mw-site-header")?.classList.contains("mw-frost")).toBe(false);
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelectorAll(".mw-site-header__dropdown-item")).toHaveLength(2);
+    expect(document.body.querySelectorAll(".mw-site-header__dropdown-item")).toHaveLength(2);
+    expect(document.body.querySelector(".mw-site-header__dropdown")?.classList.contains("mw-frost")).toBe(true);
+    expect(document.body.querySelector(".mw-site-header__dropdown")?.classList.contains("mw-frost--thick")).toBe(false);
 
-    fireEvent.click(container.querySelectorAll(".mw-site-header__dropdown-item")[1]!);
+    fireEvent.click(document.body.querySelectorAll(".mw-site-header__dropdown-item")[1]!);
     expect(onNavSelect).toHaveBeenCalledTimes(1);
-    expect(container.querySelector(".mw-site-header__dropdown")).toBeNull();
+    expect(document.body.querySelector(".mw-site-header__dropdown")).toBeNull();
 
     fireEvent.click(container.querySelector("button.mw-site-header__burger")!);
     expect(container.querySelectorAll(".mw-site-header__drawer-sublink")).toHaveLength(2);
@@ -148,25 +151,30 @@ describe("SiteHeader", () => {
     expect(container.querySelectorAll(".mw-site-header__drawer-sublink")).toHaveLength(0);
   });
 
-  it("含多分组 children 时渲染双栏超级菜单与外链安全属性", () => {
+  it("含多分组 children 时渲染双栏超级菜单至 body、继承 data-theme 与外链安全属性", () => {
     const { container } = render(
-      <SiteHeader
-        items={[
-          {
-            label: "产品",
-            children: [
-              { label: "文献检索与精读", href: "/product/literature", group: "核心工作台" },
-              { label: "芒果降 AI", href: "https://rewrite.example.com", group: "生态与在线体验", external: true },
-            ],
-          },
-        ]}
-      />,
+      <div data-theme="dark">
+        <SiteHeader
+          items={[
+            {
+              label: "产品",
+              children: [
+                { label: "文献检索与精读", href: "/product/literature", group: "核心工作台" },
+                { label: "芒果降 AI", href: "https://rewrite.example.com", group: "生态与在线体验", external: true },
+              ],
+            },
+          ]}
+        />
+      </div>,
     );
 
     fireEvent.click(container.querySelector(".mw-site-header__dropdown-trigger")!);
-    expect(container.querySelector(".mw-site-header__dropdown--mega")).not.toBeNull();
-    expect(container.querySelectorAll(".mw-site-header__dropdown-col")).toHaveLength(2);
-    const ext = container.querySelectorAll(".mw-site-header__dropdown-item")[1]!;
+    const bridge = document.body.querySelector<HTMLElement>(".mw-site-header__dropdown-bridge");
+    expect(bridge).not.toBeNull();
+    expect(bridge?.getAttribute("data-theme")).toBe("dark");
+    expect(document.body.querySelector(".mw-site-header__dropdown--mega")).not.toBeNull();
+    expect(document.body.querySelectorAll(".mw-site-header__dropdown-col")).toHaveLength(2);
+    const ext = document.body.querySelectorAll(".mw-site-header__dropdown-item")[1]!;
     expect(ext.getAttribute("target")).toBe("_blank");
     expect(ext.getAttribute("rel")).toContain("noopener");
   });

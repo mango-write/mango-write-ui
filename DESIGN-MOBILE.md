@@ -1,6 +1,6 @@
 # Mango 移动端与微信小程序设计规范 ·「纸与霜 · 掌上版」
 
-> 适用于 `@mango-write/ui-mp`、`apps/write-mp` 与移动 H5。跨端核心哲学与色彩语义归 [`DESIGN.md`](DESIGN.md)，移动端几何与触控数值唯一真源是 [`packages/core/src/mobile-tokens.css`](packages/core/src/mobile-tokens.css)。
+> 适用于 `@mango-write/ui-mp`（微信小程序 / `uni-app` 与移动 H5 组件库）；主仓原生移动端为 Flutter（`apps/write-mobile`），无 `apps/write-mp` `uni-app` 宿主。跨端核心哲学与色彩语义归 [`DESIGN.md`](DESIGN.md)，移动端几何与触控数值唯一真源是 [`packages/core/src/mobile-tokens.css`](packages/core/src/mobile-tokens.css)。
 
 ## 1. 核心准则：守住「纸与霜」，重塑掌上空间
 
@@ -56,7 +56,7 @@
 
 - **尺寸轴与触控目标**：交互按钮提供 `sm=36px`（行内紧凑辅助）、`md=44px`（默认标准）、`lg=48px`（底轨与主操作）三档，静态标签 `xs=28px`；筛选胶囊视觉高 `32px` 并经伪元素扩展至 `44px` 触控区；左上悬浮返回圆钮 `44×44px`，悬浮底轨净高 `56px`。
 - **图标与按压反馈**：统一使用 `MpIcon` 线性矢量图标（18/20/22/24px 角色尺寸），图标按钮必须声明可访问名称；按压立即触发轻微弹性缩放（`--mp-press-scale: 0.97`）与叠层加深，不依赖 `:hover`，`prefers-reduced-motion` 与 `prefers-reduced-transparency` 均有降级。
-- **双翼语义一致**：动作与状态命名严格对齐桌面端 `@mango-write/ui-vue`——按钮统一采用 `variant="filled | tinted | outlined | text"`（默认 `filled`，支持 `outlined` / `text` 布尔简写）、`severity="primary | secondary | danger | contrast | info | success | warn"`（`filled + secondary` 为纸面有界次按钮，反色深底使用 `contrast`，状态色自动退为 `tinted`）与 `fluid` 撑满宽度；`MpTag` 与 `MpNotice` 统一采用 `severity`。纸面控件专用的 `--control-inset` 严禁叠在实心有色或反色胶囊上。
+- **双翼语义一致**：动作与状态命名严格对齐桌面端 `@mango-write/ui-vue`——按钮统一采用 `variant="filled | tinted | outlined | text"`（默认 `filled`，支持 `outlined` / `text` 布尔简写）、`severity="primary | secondary | danger | contrast | info | success | warn"`（`primary` 实心使用 `--mp-accent-solid*` + `--mp-text-on-accent` 白字，保留 `--mp-accent-ink` 别名；`filled + secondary` 为纸面有界次按钮，反色深底使用 `contrast`，状态色自动退为 `tinted`）与 `fluid` 撑满宽度；`MpTag` 与 `MpNotice` 统一采用 `severity`。纸面控件专用的 `--control-inset` 严禁叠在实心有色或反色胶囊上。
 - **语义边界**：`MpTag` 仅作静态展示，选择走 `MpFilterChip` / `MpFilterBar`，布尔开关走 `MpSwitch`（`role="switch"`）；`MpActionSheet` 只发一次性命令，单选值归 `MpSelectSheet`；`MpEmpty` 与 `MpLoading` 分离。
 
 ## 6. 掌上动效编排（对齐 Core M1–M5）

@@ -12,6 +12,7 @@
 // (decoration widgets whose DOM node is rebuilt on every transaction — the
 // getter re-resolves the live rect on each scroll frame).
 import { onBeforeUnmount, onDeactivated, ref, type Ref } from "vue";
+import { isTopOverlaySlot, resolveAnchorOverlayZ, useOverlayLayer } from "./overlay-layer.js";
 
 export type ComboPanelAnchor = Ref<HTMLElement | null> | (() => DOMRect | null);
 
@@ -19,11 +20,8 @@ export type ComboPanelPlacement = "bottom" | "right";
 
 export interface ComboPanelOptions {
   /**
-   * 面板 z-index 的下限：锚点祖先链上没有更高浮层时用它；函数锚点拿不到
-   * DOM，恒用它。
-   *
-   * 默认 1300：低于它的页面内层级（吸顶栏等）压不住面板，高于它的只剩
-   * 组件浮层——那部分不靠这个常数，见 anchorLayerZ。
+   * 面板 z-index 的回落值：正常打开时由 overlay-layer.ts 统一分配动态层级，
+   * 仅未分配槽位时使用。
    */
   zIndex?: number;
   /**
@@ -51,32 +49,42 @@ export function useComboPanel(
   options: ComboPanelOptions = {},
 ) {
   const open = ref(false);
+  const layer = useOverlayLayer(() => open.value);
   const panelStyle = ref<Record<string, string>>({});
   // 面板相对锚点的实际落位，给进入动效定方向（data-side）。
   const side = ref<"top" | "bottom" | "right">("bottom");
+  let restoreFocusEl: HTMLElement | null = null;
 
   function anchorRect(): DOMRect | null {
     return typeof anchor === "function" ? anchor() : (anchor.value?.getBoundingClientRect() ?? null);
   }
 
-  /**
-   * 锚点所在浮层的最小 z-index：祖先链上出现过的最大 z-index。组件浮层
-   * 层级由浮层栈实际值决定（跨浮层类型跳变可达 +1100+），长会话里 Dialog
-   * 遮罩能越过任何固定常数——触发器在 Dialog 里时面板必须贴着遮罩上面落。
-   */
-  function anchorLayerZ(): number | null {
-    if (typeof anchor === "function") return null;
-    let max: number | null = null;
-    for (let el = anchor.value; el && el !== document.body; el = el.parentElement) {
-      const z = Number.parseInt(getComputedStyle(el).zIndex, 10);
-      if (Number.isFinite(z) && (max === null || z > max)) max = z;
-    }
-    return max;
+  function panelZIndex(): string | undefined {
+    const anchorEl = typeof anchor === "function" ? null : anchor.value;
+    const fallback = options.zIndex !== undefined ? String(options.zIndex) : layer.layerZ.value;
+    return resolveAnchorOverlayZ(anchorEl, layer.slot.value, fallback);
   }
 
-  function panelZIndex(): number {
-    const floor = options.zIndex ?? 1300;
-    return Math.max(floor, (anchorLayerZ() ?? 0) + 1);
+  function captureTrigger() {
+    if (typeof document === "undefined") {
+      restoreFocusEl = null;
+      return;
+    }
+    const active = document.activeElement;
+    const activeEl = active instanceof HTMLElement && active !== document.body ? active : null;
+    if (typeof anchor !== "function" && anchor.value) {
+      const primary = anchor.value.querySelector<HTMLElement>(
+        'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (activeEl && anchor.value.contains(activeEl)) {
+        restoreFocusEl =
+          activeEl.getAttribute("tabindex") === "-1" ? (primary ?? activeEl) : activeEl;
+        return;
+      }
+      restoreFocusEl = primary ?? (anchor.value.tabIndex >= 0 ? anchor.value : activeEl);
+      return;
+    }
+    restoreFocusEl = activeEl;
   }
 
   function reposition() {
@@ -86,6 +94,7 @@ export function useComboPanel(
     const panelW = panel.value?.offsetWidth ?? 0;
     const placement =
       typeof options.placement === "function" ? options.placement() : options.placement;
+    const zIndex = panelZIndex();
     if (placement === "right") {
       side.value = "right";
       // 夹进视口：右侧放不下时往左收（极窄视口下可能回盖锚点列，可接受兜底）。
@@ -101,7 +110,7 @@ export function useComboPanel(
         position: "fixed",
         left: `${Math.round(left)}px`,
         top: `${Math.round(top)}px`,
-        zIndex: String(panelZIndex()),
+        ...(zIndex ? { zIndex } : {}),
         pointerEvents: "auto",
       };
       return;
@@ -119,7 +128,7 @@ export function useComboPanel(
       ...(options.matchTriggerWidth === false
         ? {}
         : { minWidth: `min(${Math.round(r.width)}px, calc(100vw - 16px))` }),
-      zIndex: String(panelZIndex()),
+      ...(zIndex ? { zIndex } : {}),
       ...(flip
         ? { bottom: `${Math.round(window.innerHeight - r.top + 2)}px` }
         : { top: `${Math.round(r.bottom + 2)}px` }),
@@ -134,10 +143,18 @@ export function useComboPanel(
   }
   function onDocKeydown(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (layer.slot.value > 0 && !isTopOverlaySlot(layer.slot.value)) return;
     // Let an open nested popover handle Escape itself.
     if (panel.value?.querySelector('[role="dialog"][data-state="open"]')) return;
+    if (e.isComposing || e.keyCode === 229) {
+      e.stopPropagation();
+      e.stopImmediatePropagation?.();
+      return;
+    }
     e.preventDefault();
-    closePanel();
+    e.stopPropagation();
+    e.stopImmediatePropagation?.();
+    closePanel(true);
   }
   function onScroll() {
     if (open.value) reposition();
@@ -145,32 +162,48 @@ export function useComboPanel(
 
   function bind() {
     document.addEventListener("pointerdown", onDocPointerDown, true);
-    document.addEventListener("keydown", onDocKeydown, true);
+    // window 捕获早于同阶后挂到 document 的祖先浮层监听器（如 Reka Dialog），防止 Escape 穿透。
+    window.addEventListener("keydown", onDocKeydown, true);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onScroll, true);
   }
   function unbind() {
     document.removeEventListener("pointerdown", onDocPointerDown, true);
-    document.removeEventListener("keydown", onDocKeydown, true);
+    window.removeEventListener("keydown", onDocKeydown, true);
     window.removeEventListener("scroll", onScroll, true);
     window.removeEventListener("resize", onScroll, true);
   }
 
   function openPanel() {
     if (open.value) return;
+    captureTrigger();
     open.value = true;
     bind();
     reposition(); // provisional (below) placement so the panel renders in place…
     requestAnimationFrame(reposition); // …then refine once its height is known (flip).
   }
-  function closePanel() {
+  function closePanel(restoreFocus = false) {
     if (!open.value) return;
     open.value = false;
     unbind();
+    const target = restoreFocusEl;
+    restoreFocusEl = null;
+    if (
+      restoreFocus &&
+      target &&
+      typeof document !== "undefined" &&
+      document.contains(target) &&
+      typeof target.focus === "function"
+    ) {
+      target.focus();
+    }
   }
 
-  onDeactivated(closePanel);
-  onBeforeUnmount(unbind);
+  onDeactivated(() => closePanel(false));
+  onBeforeUnmount(() => {
+    unbind();
+    restoreFocusEl = null;
+  });
 
   return { open, panelStyle, side, openPanel, closePanel, reposition };
 }

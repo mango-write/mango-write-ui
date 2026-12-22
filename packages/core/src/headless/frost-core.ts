@@ -60,6 +60,7 @@ export interface FrostCapabilities {
   supportsBackdropFilter: boolean;
   prefersReducedTransparency: boolean;
   lowFxClass: boolean;
+  forcedColors?: boolean;
 }
 
 export interface DeviceSignals {
@@ -103,6 +104,8 @@ export interface ResolvedFrostOptics {
   borderRgb: [number, number, number];
   /** 表面明暗语义（驱动 data-mw-frost-tone） */
   tone: "light" | "dark";
+  /** 着色器背景调制参数：(brightness, contrast, darkFlag) */
+  uTone: [number, number, number];
 }
 
 const SOFTWARE_RENDERER_RE =
@@ -148,26 +151,35 @@ export function detectLowEndDevice(signals: DeviceSignals): boolean {
 
 /**
  * 三级自动降级解析：
- * - 无障碍 `prefers-reduced-transparency` / `html.mw-lowfx` / 不支持 backdrop-filter 优先落入 `solid`；
- * - 显式 `lightweight` / 低性能设备 / 无 WebGL2 落入原有轻量级 CSS 霜；
+ * - 无障碍 `prefers-reduced-transparency` / `forced-colors: active` / `html.mw-lowfx` / `[data-fx="low"]` / 不支持 `backdrop-filter` 一律落入 `solid`；
+ * - 显式 `lightweight` / 低性能设备 / 无 WebGL2 落入轻量级 CSS 霜；
  * - 具备硬件 WebGL2 的高端桌面设备默认启用 `liquid`。
  */
 export function resolveFrostTier(
   preference: FrostTierPreference,
   cap: FrostCapabilities,
 ): ResolvedFrostTier {
-  if (cap.prefersReducedTransparency || cap.lowFxClass) return "solid";
+  if (cap.prefersReducedTransparency || cap.lowFxClass || cap.forcedColors) return "solid";
   if (preference === "solid") return "solid";
-  if (!cap.supportsBackdropFilter && (!cap.hasWebGL2 || preference === "lightweight")) {
-    return "solid";
-  }
+  if (!cap.supportsBackdropFilter) return "solid";
   if (preference === "lightweight") return "lightweight";
   if (preference === "liquid") {
-    return cap.hasWebGL2 ? "liquid" : cap.supportsBackdropFilter ? "lightweight" : "solid";
+    return cap.hasWebGL2 ? "liquid" : "lightweight";
   }
   // preference === "auto"
   if (cap.hasWebGL2 && !cap.isLowEndDevice) return "liquid";
-  return cap.supportsBackdropFilter ? "lightweight" : "solid";
+  return "lightweight";
+}
+
+/** 计算最终 pass 背景调制参数 uTone (brightness, contrast, darkFlag)。 */
+export function resolveFrostTone(
+  isDark: boolean,
+  variant: FrostVariant = "regular",
+): [number, number, number] {
+  if (variant === "thick") {
+    return isDark ? [0.62, 1.06, 1] : [1.07, 1, 0];
+  }
+  return isDark ? [0.68, 1.05, 1] : [1.05, 1, 0];
 }
 
 /**
@@ -185,16 +197,16 @@ export function resolveFrostOptics(
   const thick = variant === "thick";
 
   // 与 base.css 公式完全同步：
-  // regular: clamp(0.54, 0.54 + t * 0.40, 0.95) -> clear 0.68 / balanced 0.788 / tinted 0.88
-  // thick:   clamp(0.68, 0.68 + t * 0.30, 0.97) -> clear 0.785 / balanced 0.866 / tinted 0.935
+  // regular: clamp(0.86, 0.86 + t * 0.10, 0.96) -> clear 0.895 / balanced 0.922 / tinted 0.945
+  // thick:   clamp(0.90, 0.90 + t * 0.08, 0.98) -> clear 0.928 / balanced 0.9496 / tinted 0.968
   const cssAlpha = thick
-    ? clamp(0.68 + t * 0.3, 0.68, 0.97)
-    : clamp(0.54 + t * 0.4, 0.54, 0.95);
+    ? clamp(0.9 + t * 0.08, 0.9, 0.98)
+    : clamp(0.86 + t * 0.1, 0.86, 0.96);
 
-  // WebGL2 液态霜因为自带高饱和磨砂 + 弧面折光 + 暗/亮色自适应底，clear 档可以比纯 CSS 更通透立体
+  // 两主题 WebGL2 底色覆盖率统一锚定：regular 0.80–0.92，thick 0.86–0.98
   const tintCover = thick
-    ? lerp(isDark ? 0.54 : 0.62, isDark ? 0.9 : 0.94, t)
-    : lerp(isDark ? 0.38 : 0.44, isDark ? 0.84 : 0.88, t);
+    ? clamp(0.86 + t * 0.12, 0.86, 0.98)
+    : clamp(0.8 + t * 0.12, 0.8, 0.92);
 
   // 对齐 liquid-glass 面板级柔焦与弧面折光曲线：
   // clear 档更通透、弧面折射与边缘色散更灵动；tinted 档更凝实、阅读零干扰
@@ -240,6 +252,7 @@ export function resolveFrostOptics(
     tintRgb,
     borderRgb,
     tone: isDark ? "dark" : "light",
+    uTone: resolveFrostTone(isDark, variant),
   };
 }
 

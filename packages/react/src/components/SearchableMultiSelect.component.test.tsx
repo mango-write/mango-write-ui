@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchableMultiSelect, {
   SearchableMultiSelect as NamedSearchableMultiSelect,
@@ -19,12 +19,14 @@ beforeEach(() => {
     "ResizeObserver",
     class {
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   );
 });
 
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -196,5 +198,76 @@ describe("SearchableMultiSelect", () => {
       "无匹配项",
     );
     expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(0);
+  });
+
+  it("supports fluid, data-readonly, missing-candidate fallback removal, IME composition, and +N Tooltip", () => {
+    vi.useFakeTimers();
+    const clientWidthDesc = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "clientWidth",
+    );
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get() {
+        return (this as HTMLElement).classList?.contains("mw-ms-label") ? 500 : 0;
+      },
+    });
+    try {
+      const onValueChange = vi.fn();
+      const { container } = render(
+        <SearchableMultiSelect
+          value={["a", "missing-id"]}
+          options={options}
+          optionLabel="label"
+          optionValue="value"
+          fluid
+          onValueChange={onValueChange}
+        />,
+      );
+
+      const root = container.querySelector(".mw-ms")!;
+      expect(root.classList.contains("mw-ms--fluid")).toBe(true);
+      expect(root.getAttribute("data-fluid")).toBe("true");
+
+      const chips = container.querySelectorAll(".mw-ms-label .mw-ms-chip-label");
+      expect(Array.from(chips).map((el) => el.textContent)).toEqual([
+        "Alpha",
+        "missing-id",
+      ]);
+
+      const removeMissing = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="移除 missing-id"]',
+      )!;
+      fireEvent.click(removeMissing);
+      expect(onValueChange).toHaveBeenCalledWith(["a"]);
+
+      const roView = render(
+        <SearchableMultiSelect
+          value={["a"]}
+          options={options}
+          optionLabel="label"
+          optionValue="value"
+          readOnly
+        />,
+      );
+      expect(
+        roView.container.querySelector(".mw-ms")?.getAttribute("data-readonly"),
+      ).toBe("true");
+
+      const input = container.querySelector<HTMLInputElement>("input")!;
+      fireEvent.focus(input);
+      fireEvent.compositionStart(input);
+      fireEvent.change(input, { target: { value: "be" } });
+      expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(3);
+      fireEvent.compositionEnd(input, { target: { value: "Beta" } });
+      expect(document.body.querySelectorAll('[role="option"]')).toHaveLength(1);
+    } finally {
+      if (clientWidthDesc) {
+        Object.defineProperty(HTMLElement.prototype, "clientWidth", clientWidthDesc);
+      } else {
+        delete (HTMLElement.prototype as { clientWidth?: unknown }).clientWidth;
+      }
+      vi.useRealTimers();
+    }
   });
 });

@@ -27,6 +27,7 @@ export interface UserSelectProps
   ariaLabel?: string;
   ariaLabelledby?: string;
   ariaDescribedby?: string;
+  fluid?: boolean;
   size?: SearchableMultiSelectSize;
   emptyMessage?: string;
 }

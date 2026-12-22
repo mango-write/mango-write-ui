@@ -93,4 +93,12 @@ describe("RadioButton", () => {
     await input.trigger("click");
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
+
+  it("A16: 不挂接 cap-lens WebGL 画布或 ready 属性", () => {
+    const wrapper = mountUiComponent(RadioButton, {
+      props: { modelValue: true, binary: true },
+    });
+    expect(wrapper.attributes("data-mw-lens-ready")).toBeUndefined();
+    expect(wrapper.find(".mw-lens-canvas").exists()).toBe(false);
+  });
 });

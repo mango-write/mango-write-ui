@@ -5,6 +5,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { useUiLocale } from "../locale";
 import { Select } from "./Select";
 import {
   computePaginatorModel,
@@ -33,7 +34,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
       alwaysShow = true,
       pageLinkSize = 5,
       disabled = false,
-      ariaLabel = "Pagination",
+      ariaLabel,
       onFirstChange,
       onRowsChange,
       onPage,
@@ -44,6 +45,8 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
     },
     ref,
   ) {
+    const { t } = useUiLocale();
+    const resolvedAriaLabel = ariaLabel ?? t("common.paginator.pagination");
     const isFirstControlled = firstProp !== undefined;
     const isRowsControlled = rowsProp !== undefined;
 
@@ -184,7 +187,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
         {...rest}
         ref={ref}
         className={classes}
-        aria-label={ariaLabel}
+        aria-label={resolvedAriaLabel}
         data-disabled={disabled ? "" : undefined}
       >
         {hasStart ? <div className="mw-paginator__start">{resolvedStart}</div> : null}
@@ -196,7 +199,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
               className="mw-paginator__btn mw-paginator__first"
               disabled={model.isFirstDisabled}
               data-disabled={model.isFirstDisabled ? "" : undefined}
-              aria-label="First Page"
+              aria-label={t("common.paginator.firstPage")}
               onClick={() => goToPage(0)}
             >
               <ChevronsLeft className="mw-paginator__icon" aria-hidden="true" />
@@ -209,7 +212,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
               className="mw-paginator__btn mw-paginator__prev"
               disabled={model.isFirstDisabled}
               data-disabled={model.isFirstDisabled ? "" : undefined}
-              aria-label="Previous Page"
+              aria-label={t("common.paginator.prevPage")}
               onClick={() => goToPage(model.currentPage - 1)}
             >
               <ChevronLeft className="mw-paginator__icon" aria-hidden="true" />
@@ -236,7 +239,9 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
                     data-disabled={disabled ? "" : undefined}
                     data-state={isActive ? "active" : "inactive"}
                     aria-current={isActive ? "page" : undefined}
-                    aria-label={`Page ${pageIdx + 1}`}
+                    aria-label={t("common.paginator.page", {
+                      page: pageIdx + 1,
+                    })}
                     onClick={() => goToPage(pageIdx)}
                   >
                     {pageIdx + 1}
@@ -252,7 +257,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
               className="mw-paginator__btn mw-paginator__next"
               disabled={model.isLastDisabled}
               data-disabled={model.isLastDisabled ? "" : undefined}
-              aria-label="Next Page"
+              aria-label={t("common.paginator.nextPage")}
               onClick={() => goToPage(model.currentPage + 1)}
             >
               <ChevronRight className="mw-paginator__icon" aria-hidden="true" />
@@ -265,7 +270,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
               className="mw-paginator__btn mw-paginator__last"
               disabled={model.isLastDisabled}
               data-disabled={model.isLastDisabled ? "" : undefined}
-              aria-label="Last Page"
+              aria-label={t("common.paginator.lastPage")}
               onClick={() => goToPage(model.pageCount - 1)}
             >
               <ChevronsRight className="mw-paginator__icon" aria-hidden="true" />
@@ -278,7 +283,7 @@ export const Paginator = forwardRef<HTMLElement, PaginatorProps>(
               value={model.effectiveRows}
               options={rowsPerPageOptions}
               disabled={disabled}
-              ariaLabel="Rows per page"
+              ariaLabel={t("common.paginator.rowsPerPage")}
               onValueChange={handleRowsValueChange}
             />
           ) : null}

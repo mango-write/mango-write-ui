@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import MpBadge from "./MpBadge.vue";
 import MpIcon, { type MpIconName } from "./MpIcon.vue";
 
@@ -10,6 +11,7 @@ defineOptions({
 } as any);
 const attrs = useAttrs();
 const slots = useSlots();
+const messages = useMpMessages();
 
 export interface MpTabBarItem {
   id: string;
@@ -35,13 +37,16 @@ const props = withDefaults(defineProps<MpTabBarProps>(), {
   collapsed: false,
   hasAction: undefined,
   hasComposer: undefined,
-  expandAriaLabel: "展开导航",
-  ariaLabel: "主要功能",
+  expandAriaLabel: undefined,
+  ariaLabel: undefined,
 });
 const emit = defineEmits<{
   "update:modelValue": [id: string];
   "update:collapsed": [collapsed: boolean];
 }>();
+
+const resolvedExpandLabel = computed(() => props.expandAriaLabel ?? messages.value.mp.expandNav);
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? messages.value.mp.primaryNav);
 
 const actionPresent = computed(() => props.hasAction ?? Boolean(slots.action));
 const composerPresent = computed(() => props.hasComposer ?? Boolean(slots.composer));
@@ -80,7 +85,7 @@ const indicatorStyle = computed(() => ({
         class="mw-mp-tabbar__nav"
         :class="{ 'mw-mp-tabbar__nav--hidden': collapsed }"
         :style="tabStyle"
-        :aria-label="ariaLabel"
+        :aria-label="resolvedAriaLabel"
         :aria-hidden="collapsed ? 'true' : undefined"
       >
         <span
@@ -115,7 +120,7 @@ const indicatorStyle = computed(() => ({
         hover-class="is-pressed"
         :tabindex="collapsed ? 0 : -1"
         :aria-hidden="collapsed ? undefined : 'true'"
-        :aria-label="expandAriaLabel"
+        :aria-label="resolvedExpandLabel"
         :aria-expanded="collapsed ? 'false' : 'true'"
         data-testid="mp-tabbar-expand"
         @click="emit('update:collapsed', false)"
@@ -143,7 +148,10 @@ const indicatorStyle = computed(() => ({
       <div
         v-if="$slots.composer"
         class="mw-mp-tabbar-rail__composer"
-        :class="{ 'mw-mp-tabbar-rail__slot--hidden': !collapsed || !composerPresent }"
+        :class="{
+          'mw-frost': collapsed && composerPresent,
+          'mw-mp-tabbar-rail__slot--hidden': !collapsed || !composerPresent,
+        }"
         :aria-hidden="!collapsed || !composerPresent ? 'true' : undefined"
       >
         <slot name="composer" />

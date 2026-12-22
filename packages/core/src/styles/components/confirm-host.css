@@ -147,16 +147,16 @@
 }
 
 .mw-confirm__btn--primary {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
 .mw-confirm__btn--primary:hover {
-  background-color: var(--accent-hover);
+  background-color: var(--accent-solid-hover);
 }
 
 .mw-confirm__btn--primary:active {
-  background-color: var(--accent-pressed);
+  background-color: var(--accent-solid-pressed);
 }
 
 .mw-confirm__btn--danger {
@@ -164,7 +164,8 @@
   color: var(--text-on-danger);
 }
 
-.mw-confirm__btn--danger:hover {
+.mw-confirm__btn--danger:hover,
+.mw-confirm__btn--danger:active {
   background-color: var(--danger-hover);
 }
 
@@ -174,7 +175,8 @@
 }
 
 .mw-confirm__btn--warn:hover {
-  background-color: var(--warning-border);
+  background-color: var(--warning-subtle);
+  border-color: var(--warning-border);
 }
 
 .mw-confirm__btn--secondary {
@@ -184,6 +186,33 @@
 
 .mw-confirm__btn--secondary:hover {
   background-color: var(--fill-strong);
+}
+
+@media (pointer: coarse) {
+  .mw-confirm__btn {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-confirm__btn {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .mw-confirm__btn--primary,
+  .mw-confirm__btn--danger {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-confirm__btn:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
 }
 
 @keyframes mw-confirm-enter {

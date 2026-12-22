@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import { useMpNotify, type MpNotifyService } from "../lib/mp-notify.js";
 import MpIcon, { type MpIconName } from "./MpIcon.vue";
 
@@ -8,6 +9,7 @@ defineOptions({
   inheritAttrs: true,
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
+const messages = useMpMessages();
 
 export interface MpToastHostProps {
   contained?: boolean;
@@ -18,11 +20,12 @@ export interface MpToastHostProps {
 
 const props = withDefaults(defineProps<MpToastHostProps>(), {
   contained: false,
-  offsetBottom: "calc(var(--mp-tabbar-h) + var(--mp-float-inset) * 2 + var(--mw-mp-safe-bottom))",
-  closeLabel: "关闭通知",
+  offsetBottom: "calc(var(--mp-tabbar-h) + var(--mp-float-inset) * 2 + var(--mw-mp-safe-bottom) + var(--mw-mp-keyboard-offset, 0px))",
+  closeLabel: undefined,
   service: undefined,
 });
 const notify = props.service ?? useMpNotify();
+const resolvedCloseLabel = computed(() => props.closeLabel ?? messages.value.mp.closeToast);
 const latest = computed(() => notify.items.value[notify.items.value.length - 1]);
 const displayed = ref<(typeof notify.items.value)[number] | undefined>(latest.value);
 const closing = ref(false);
@@ -95,7 +98,13 @@ const icon = computed<MpIconName>(() => {
         <strong>{{ displayed.summary }}</strong>
         <span v-if="displayed.detail" class="mw-mp-toast__detail">{{ displayed.detail }}</span>
       </span>
-      <button type="button" class="mw-mp-toast__close" :aria-label="closeLabel" @click="notify.clear()">
+      <button
+        type="button"
+        class="mw-mp-toast__close"
+        hover-class="is-pressed"
+        :aria-label="resolvedCloseLabel"
+        @click="notify.clear()"
+      >
         <MpIcon name="close" :size="18" />
       </button>
     </div>

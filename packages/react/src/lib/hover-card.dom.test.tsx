@@ -66,6 +66,7 @@ describe("react hover-card, Tooltip, locale, overlay-layer & useComboPanel", () 
     fireEvent.mouseMove(trigger);
     const panel = document.querySelector<HTMLElement>(".mw-hovercard__panel");
     expect(panel).not.toBeNull();
+    expect(panel?.classList.contains("mw-frost")).toBe(true);
     expect(panel?.getAttribute("role")).toBe("tooltip");
     expect(panel?.textContent).toBe("返回上一级");
     expect(trigger.getAttribute("aria-describedby")).toBe(panel?.id);
@@ -99,6 +100,44 @@ describe("react hover-card, Tooltip, locale, overlay-layer & useComboPanel", () 
     );
     expect(getByTestId("locale-probe").getAttribute("data-locale")).toBe("en-US");
     expect(getByTestId("locale-probe").textContent).toBe("Proceed|3 unsaved");
+  });
+
+  it("UiLocaleProvider merges partial overrides for new #28 bilingual aria namespaces", () => {
+    function ExtendedProbe() {
+      const { t } = useUiLocale();
+      return (
+        <div data-testid="extended-probe">
+          {[
+            t("common.table.empty"),
+            t("common.paginator.page", { page: 4 }),
+            t("common.inputNumber.increment"),
+            t("common.datePicker.nextHour"),
+            t("common.chip.remove"),
+            t("common.hoverCard.details"),
+            t("common.site.footerLinks"),
+            t("common.mp.send"),
+          ].join("|")}
+        </div>
+      );
+    }
+
+    const { getByTestId } = render(
+      <UiLocaleProvider
+        locale="en-US"
+        messages={{
+          common: {
+            table: { empty: "Nothing found" },
+            chip: { remove: "Dismiss" },
+          },
+        }}
+      >
+        <ExtendedProbe />
+      </UiLocaleProvider>,
+    );
+
+    expect(getByTestId("extended-probe").textContent).toBe(
+      "Nothing found|Page 4|Increment|Next hour|Dismiss|Details|Footer links|Send",
+    );
   });
 
   it("useOverlayZIndex assigns monotonic dynamic layers and resets to 1 when all overlays close", () => {
@@ -173,5 +212,6 @@ describe("react hover-card, Tooltip, locale, overlay-layer & useComboPanel", () 
     });
     expect(queryByTestId("combo-panel")).toBeNull();
     expect(getByTestId("closed-count").textContent).toBe("1");
+    expect(document.activeElement).toBe(getByTestId("combo-trigger"));
   });
 });

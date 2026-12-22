@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import SiteFooter from "./SiteFooter";
 
@@ -64,5 +64,33 @@ describe("SiteFooter", () => {
     expect(container.querySelector(".mw-site-footer__legal")?.textContent).toBe(
       "© Partner Inc.",
     );
+  });
+
+  it("QR 卡片静态折叠态不挂 .mw-frost 与 WebGL data-mw-frost，仅悬停或聚焦展开态显示 CSS regular .mw-frost", () => {
+    const { container } = render(
+      <SiteFooter>
+        <a href="/privacy">隐私</a>
+      </SiteFooter>,
+    );
+
+    const linksNav = container.querySelector(".mw-site-footer__links")!;
+    expect(linksNav.getAttribute("aria-label")).toBe("页脚链接");
+
+    const socialItem = container.querySelector(".mw-site-footer__social-item")!;
+    const socialBtn = socialItem.querySelector(".mw-site-footer__social-btn")!;
+    const qr = socialItem.querySelector(".mw-site-footer__qr")!;
+
+    expect(qr.classList.contains("mw-frost")).toBe(false);
+    expect(qr.hasAttribute("data-mw-frost")).toBe(false);
+    expect(socialBtn.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.mouseEnter(socialItem);
+    expect(qr.classList.contains("mw-frost")).toBe(true);
+    expect(qr.classList.contains("mw-frost--thick")).toBe(false);
+    expect(qr.hasAttribute("data-mw-frost")).toBe(false);
+    expect(socialBtn.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.mouseLeave(socialItem);
+    expect(qr.classList.contains("mw-frost")).toBe(false);
   });
 });

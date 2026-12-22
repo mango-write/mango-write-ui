@@ -192,4 +192,30 @@ describe("Slider", () => {
     fireEvent.pointerDown(root2, { clientX: 9, clientY: 25, pointerId: 2, pointerType: "mouse", button: 0 });
     expect(onVertical).toHaveBeenLastCalledWith(75);
   });
+
+  it("透传 name/form/tabIndex 到内部 range input 且 readonly 模式禁用交互并暴露状态属性", () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <Slider
+        value={40}
+        name="volume"
+        form="audio-form"
+        tabIndex={3}
+        readonly
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const root = container.querySelector(".mw-slider")!;
+    const input = container.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect(root.getAttribute("data-readonly")).toBe("");
+    expect(input.getAttribute("name")).toBe("volume");
+    expect(input.getAttribute("form")).toBe("audio-form");
+    expect(input.getAttribute("tabindex")).toBe("3");
+    expect(input.getAttribute("aria-readonly")).toBe("true");
+    expect(input.getAttribute("data-readonly")).toBe("");
+
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
 });

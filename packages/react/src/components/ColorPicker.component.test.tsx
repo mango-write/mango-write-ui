@@ -79,5 +79,15 @@ describe("ColorPicker", () => {
     expect(root.getAttribute("data-disabled")).toBe("");
     fireEvent.change(input, { target: { value: "#0000ff" } });
     expect(onValueChange).toHaveBeenCalledTimes(2);
+
+    const roChange = vi.fn();
+    const roView = render(<ColorPicker value="112233" readonly onValueChange={roChange} />);
+    const roRoot = roView.container.querySelector(".mw-color-picker")!;
+    const roInput = roView.container.querySelector<HTMLInputElement>('input[type="color"]')!;
+    expect(roRoot.getAttribute("data-readonly")).toBe("");
+    expect(roInput.disabled).toBe(false);
+    expect(roInput.getAttribute("aria-readonly")).toBe("true");
+    fireEvent.change(roInput, { target: { value: "#445566" } });
+    expect(roChange).not.toHaveBeenCalled();
   });
 });

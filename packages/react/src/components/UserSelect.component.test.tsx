@@ -37,7 +37,13 @@ describe("UserSelect", () => {
       chip.querySelector(".mw-user-chip")?.hasAttribute("tabindex"),
     ).toBe(false);
 
-    fireEvent.mouseDown(container.querySelector(".mw-user-select__remove")!);
+    const removeBtn = container.querySelector<HTMLButtonElement>(
+      "button.mw-user-select__remove",
+    )!;
+    expect(removeBtn).not.toBeNull();
+    expect(removeBtn.getAttribute("aria-label")).toBe("移除 张三");
+
+    fireEvent.click(removeBtn);
     expect(onValueChange).toHaveBeenCalledWith([]);
   });
 
@@ -112,5 +118,36 @@ describe("UserSelect", () => {
     expect(
       container.querySelectorAll(".mw-ms-measure .mw-user-select__chip"),
     ).toHaveLength(2);
+  });
+
+  it("默认 fluid 撑满，移除 tw:* 并使用语义类与非对象候选项回退移除按钮", () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <UserSelect
+        value={["unknown-user"]}
+        users={users}
+        onValueChange={onValueChange}
+      />,
+    );
+
+    const root = container.querySelector(".mw-ms")!;
+    expect(root.classList.contains("mw-ms--fluid")).toBe(true);
+
+    const fallbackLabel = container.querySelector(".mw-select__chip-label")!;
+    expect(fallbackLabel.textContent).toBe("unknown-user");
+    const removeFallbackBtn = container.querySelector<HTMLButtonElement>(
+      'button.mw-user-select__remove[aria-label="移除 unknown-user"]',
+    )!;
+    fireEvent.click(removeFallbackBtn);
+    expect(onValueChange).toHaveBeenCalledWith([]);
+
+    fireEvent.focus(container.querySelector(".mw-ms-input")!);
+    const optionSpan = document.body.querySelector(".mw-user-select__option")!;
+    expect(optionSpan).not.toBeNull();
+    expect(optionSpan.className).not.toContain("tw:");
+    expect(optionSpan.querySelector(".mw-user-select__name")?.textContent).toBe("张三");
+    expect(optionSpan.querySelector(".mw-user-select__email")?.textContent).toBe(
+      "zhang.san@mango.write",
+    );
   });
 });

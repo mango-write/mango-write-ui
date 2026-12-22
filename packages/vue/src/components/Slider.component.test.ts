@@ -228,4 +228,32 @@ describe("Slider", () => {
     await wrapper.trigger("pointermove", { clientX: 190, clientY: 50, pointerId: 1 });
     expect(onUpdate).toHaveBeenLastCalledWith([80, 80]);
   });
+
+  it("readonly 状态下双滑块与单滑块均绑定 aria-readonly / data-readonly 且拦截修改", async () => {
+    const onUpdate = vi.fn();
+    const wrapper = mountUiComponent(Slider, {
+      props: {
+        modelValue: [20, 80],
+        range: true,
+        readonly: true,
+        "onUpdate:modelValue": onUpdate,
+      },
+    });
+    const inputs = wrapper.findAll('input[type="range"]');
+    expect(inputs).toHaveLength(2);
+    for (const inp of inputs) {
+      expect(inp.attributes("aria-readonly")).toBe("true");
+      expect(inp.attributes("data-readonly")).toBe("");
+    }
+    await inputs[0]!.trigger("keydown", { key: "ArrowRight" });
+    await inputs[1]!.setValue("95");
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    await wrapper.setProps({ range: false, modelValue: 40 });
+    const single = wrapper.get('input[type="range"]');
+    expect(single.attributes("aria-readonly")).toBe("true");
+    expect(single.attributes("data-readonly")).toBe("");
+    await single.trigger("keydown", { key: "ArrowRight" });
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
 });

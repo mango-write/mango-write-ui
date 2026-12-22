@@ -1,4 +1,4 @@
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 import { describe, expect, it } from "vitest";
 
 import { mountUiComponent } from "../test-utils/mount.js";
@@ -422,5 +422,22 @@ describe("DataTable & Column", () => {
     // 验证 exportCSV 忽略 expander 列并正确解析点路径字段
     const csv = tableRef.value!.exportCSV();
     expect(csv).toBe("Name,Nested\nAlpha,N-1\nBravo,N-2");
+  });
+
+  it("选择与展开控件无障碍标签走统一双语词典", () => {
+    const wrapper = mountUiComponent({
+      components: { DataTable, Column },
+      setup: () => ({ rows: SAMPLE_ROWS.slice(0, 1) }),
+      template: `
+        <DataTable :value="rows" selection-mode="multiple" data-key="id">
+          <Column selection-mode="multiple" />
+          <Column expander />
+          <Column field="name" header="Name" />
+        </DataTable>
+      `,
+    });
+    expect(wrapper.get('thead [role="checkbox"]').attributes("aria-label")).toBe("全选当前页");
+    expect(wrapper.get('tbody [role="checkbox"]').attributes("aria-label")).toBe("选择行");
+    expect(wrapper.get(".mw-datatable__expander").attributes("aria-label")).toBe("展开或收起行");
   });
 });

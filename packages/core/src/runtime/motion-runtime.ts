@@ -332,8 +332,7 @@ export function attachPopupMotion(
         clearAll();
         return false;
       }
-      const elapsed = now - startedAt;
-      if (elapsed >= deadlineMs) {
+      if (prefersReducedMotion() || now - startedAt >= deadlineMs) {
         openSpring.x = crossSpring.x = calmSpring.x = 1;
         openSpring.v = crossSpring.v = calmSpring.v = 0;
         settleOpen();
@@ -544,6 +543,15 @@ export function attachRailIndicator(
     cancelDrive?.();
     cancelDrive = driveMotion((dt) => {
       if (destroyed || !railEl.isConnected) return false;
+      if (prefersReducedMotion()) {
+        sx.x = target.x;
+        sy.x = target.y;
+        sw.x = target.w;
+        sh.x = target.h;
+        sx.v = sy.v = sw.v = sh.v = 0;
+        applyBox(target.x, target.y, target.w, target.h, vertical);
+        return false;
+      }
       const cfg =
         getFrostConfig().tempo === "quick" ? MOTION_RAIL.moveQuick : MOTION_RAIL.move;
       const m1 = stepSpring(sx, target.x, cfg, dt);
@@ -663,6 +671,10 @@ export function attachAccordionMotion(contentEl: HTMLElement): AccordionMotionHa
     cancelDrive?.();
     cancelDrive = driveMotion((dt) => {
       if (destroyed || !contentEl.isConnected) return false;
+      if (prefersReducedMotion()) {
+        applyInstant(currentOpen);
+        return false;
+      }
       const quick = getFrostConfig().tempo === "quick";
       const cfg = quick
         ? MOTION_SPRINGS.accordionQuickBounce
@@ -778,6 +790,15 @@ export function attachSwitchMotion(
         cancelDrive = null;
         return false;
       }
+      if (prefersReducedMotion()) {
+        pos.x = target;
+        pos.v = 0;
+        press.x = 0;
+        press.v = 0;
+        cancelDrive = null;
+        clearMotion();
+        return false;
+      }
       const quick = getFrostConfig().tempo === "quick";
       const posCfg = quick ? MOTION_SPRINGS.slideQuick : { omega: 16, zeta: 0.72 };
       const travelling = Math.abs(pos.x - target) > 0.08;
@@ -870,6 +891,11 @@ export function attachSliderMotion(rootEl: HTMLElement): () => void {
     cancelDrive = driveMotion((dt) => {
       if (destroyed || !rootEl.isConnected) {
         cancelDrive = null;
+        return false;
+      }
+      if (prefersReducedMotion() || rootEl.hasAttribute("data-mw-lens-ready")) {
+        cancelDrive = null;
+        clear();
         return false;
       }
       const m1 = stepSpring(swell, pressed ? 0.12 : 0, MOTION_SPRINGS.press, dt);
@@ -1095,6 +1121,10 @@ export function attachRevealMotion(
     cancelDrive?.();
     cancelDrive = driveMotion((dt) => {
       if (destroyed || !wrapEl.isConnected) return false;
+      if (prefersReducedMotion()) {
+        applyStatic(currentOpen);
+        return false;
+      }
       const cfg =
         getFrostConfig().tempo === "quick" ? MOTION_REVEAL.openQuick : MOTION_REVEAL.open;
       const moving = stepSpring(sizeSpring, target, cfg, dt);
@@ -1166,7 +1196,7 @@ export function playSwapMotion(
     if (!el.isConnected) return false;
     const quick = getFrostConfig().tempo === "quick";
     const deadline = quick ? 200 : 340;
-    if (now - startedAt >= deadline) {
+    if (prefersReducedMotion() || now - startedAt >= deadline) {
       clear();
       return false;
     }

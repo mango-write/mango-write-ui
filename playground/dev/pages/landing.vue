@@ -37,7 +37,7 @@ import CodeBlock from "../kit/CodeBlock.vue";
 import TopBar from "../kit/TopBar.vue";
 import { docGroups } from "../registry";
 import { apiEntries } from "../api";
-import { alt, locale, t, type Bi } from "../i18n";
+import { alt, locale, t } from "../i18n";
 import { version as uiVersion } from "../../../package.json";
 
 const githubUrl = "https://github.com/mango-write/mango-write-ui";
@@ -1079,16 +1079,16 @@ a.hero__chip:hover {
 }
 
 .hero__cta-primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
 .hero__cta-primary:hover {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
 }
 
 .hero__cta-primary:active {
-  background: var(--accent-pressed);
+  background: var(--accent-solid-pressed);
 }
 
 .hero__cta-ghost {
@@ -1766,7 +1766,7 @@ button.hero__cta-ghost {
   align-items: center;
   height: var(--control-h);
   padding: 0 var(--control-px);
-  border: var(--border-width) solid var(--accent);
+  border: var(--border-width) solid var(--focus-color);
   border-radius: var(--control-radius);
   box-shadow: var(--focus-shadow);
   font-size: var(--control-font);

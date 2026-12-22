@@ -201,4 +201,27 @@ describe("Menu", () => {
     rightWrapper.unmount();
     anchor.remove();
   });
+
+  it("popup 模式外层承接 .mw-menu--popup.mw-frost，内层 .mw-menu__list 独立负责滚动", async () => {
+    const model: MenuItem[] = Array.from({ length: 12 }, (_, idx) => ({
+      label: `Item ${idx + 1}`,
+    }));
+    const wrapper = mountUiComponent(Menu, {
+      props: { model, popup: true, appendTo: "self" },
+      attrs: { style: "max-height: 180px" },
+      attachTo: document.body,
+    });
+
+    const vm = wrapper.vm as unknown as { show: (event?: Event, target?: HTMLElement) => void };
+    vm.show(new MouseEvent("click", { clientX: 20, clientY: 20 }));
+    await nextTick();
+
+    const outer = wrapper.get(".mw-menu--popup");
+    expect(outer.classes()).toContain("mw-frost");
+    expect((outer.element as HTMLElement).style.maxHeight).toBe("180px");
+    const list = outer.find(".mw-menu__list");
+    expect(list.exists()).toBe(true);
+    expect(list.classes()).not.toContain("mw-frost");
+    wrapper.unmount();
+  });
 });

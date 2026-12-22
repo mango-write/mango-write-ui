@@ -109,7 +109,21 @@ describe("Button", () => {
         onClick={onClick}
       />,
     );
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("tabindex")).toBe("-1");
+    expect(link.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(link);
     expect(onClick).not.toHaveBeenCalled();
+
+    rerender(
+      <Button
+        href="https://example.com"
+        label="查看文档"
+        loading
+        onClick={onClick}
+      />,
+    );
+    expect(link.hasAttribute("href")).toBe(false);
+    expect(link.getAttribute("tabindex")).toBe("-1");
   });
 });

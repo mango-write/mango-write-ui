@@ -42,7 +42,7 @@
 
 .mw-filedrop--over,
 .mw-filedrop--framed.mw-filedrop--over:hover {
-  border-color: var(--accent);
+  border-color: var(--focus-color);
   background-color: var(--accent-subtle);
   color: var(--text-primary);
 }
@@ -50,7 +50,7 @@
 /* 无框档没有 border 可换色，over 用内收虚线 outline 亮起（outline 不参与布局）。 */
 .mw-filedrop--bare.mw-filedrop--over,
 .mw-filedrop--plain.mw-filedrop--over {
-  outline: var(--border-width) dashed var(--accent);
+  outline: var(--border-width) dashed var(--focus-color);
   outline-offset: calc(-1 * var(--space-1));
 }
 

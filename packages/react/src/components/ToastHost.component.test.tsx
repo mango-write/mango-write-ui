@@ -238,4 +238,26 @@ describe("ToastHost & useNotify", () => {
     });
     expect(container.querySelectorAll(".mw-toast")).toHaveLength(0);
   });
+
+  it("堆叠胶囊按钮仅挂 CSS regular .mw-frost 且不挂载 WebGL data-mw-frost", () => {
+    const { container } = render(<ToastHost />);
+
+    act(() => {
+      defaultNotifyStore.add({ id: "t1", severity: "info", summary: "通知一", life: 0 });
+      defaultNotifyStore.add({ id: "t2", severity: "info", summary: "通知二", life: 0 });
+    });
+
+    const expandBtn = container.querySelector<HTMLButtonElement>(".mw-toast-host__expand-btn")!;
+    fireEvent.click(expandBtn);
+
+    const barBtns = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".mw-toast-host__bar-btn"),
+    );
+    expect(barBtns.length).toBeGreaterThanOrEqual(2);
+    for (const btn of barBtns) {
+      expect(btn.classList.contains("mw-frost")).toBe(true);
+      expect(btn.classList.contains("mw-frost--thick")).toBe(false);
+      expect(btn.hasAttribute("data-mw-frost")).toBe(false);
+    }
+  });
 });

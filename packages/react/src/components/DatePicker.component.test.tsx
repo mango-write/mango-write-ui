@@ -1,6 +1,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import DatePicker, { DatePicker as NamedDatePicker } from "./DatePicker";
+import Dialog from "./Dialog";
 
 describe("DatePicker", () => {
   it("exports named and default DatePicker with displayName MwDatePicker", () => {
@@ -186,12 +187,13 @@ describe("DatePicker", () => {
       ".mw-date-picker__panel",
     )!;
     expect(panel.style.minWidth).toBe("");
+    expect(panel.hasAttribute("data-dismissable-layer")).toBe(true);
 
     const incHour = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="Next Hour"]',
+      'button[aria-label="增加小时"]',
     )!;
     const incMin = document.body.querySelector<HTMLButtonElement>(
-      'button[aria-label="Next Minute"]',
+      'button[aria-label="增加分钟"]',
     )!;
     fireEvent.click(incHour);
     fireEvent.click(incMin);
@@ -207,5 +209,46 @@ describe("DatePicker", () => {
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(onClearClick).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("supports data-readonly, English time spinner labels, and nested Dialog Escape restoring focus without reopening", () => {
+    const onDialogOpenChange = vi.fn();
+    const { container } = render(
+      <>
+        <DatePicker readOnly ariaLabel="只读日期" />
+        <Dialog open onOpenChange={onDialogOpenChange} title="日程">
+          <DatePicker
+            locale="en"
+            showTime
+            value={new Date(2026, 4, 10, 9, 30, 0, 0)}
+            ariaLabel="Due date"
+          />
+        </Dialog>
+      </>,
+    );
+
+    const readonlyRoot = container.querySelector(".mw-date-picker")!;
+    expect(readonlyRoot.getAttribute("data-readonly")).toBe("true");
+    fireEvent.focus(readonlyRoot.querySelector("input")!);
+    expect(document.body.querySelector(".mw-date-picker__panel")).toBeNull();
+
+    const dialogInput = document.body.querySelector<HTMLInputElement>(
+      'input[aria-label="Due date"]',
+    )!;
+    fireEvent.focus(dialogInput);
+    const panel = document.body.querySelector(".mw-date-picker__panel")!;
+    expect(panel).not.toBeNull();
+    expect(panel.hasAttribute("data-dismissable-layer")).toBe(true);
+    expect(
+      panel.querySelector('button[aria-label="Next hour"]'),
+    ).not.toBeNull();
+    expect(
+      panel.querySelector('button[aria-label="Next minute"]'),
+    ).not.toBeNull();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(document.body.querySelector(".mw-date-picker__panel")).toBeNull();
+    expect(onDialogOpenChange).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(dialogInput);
   });
 });

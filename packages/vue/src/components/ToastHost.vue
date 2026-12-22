@@ -7,7 +7,6 @@ import {
   ref,
   watch,
 } from "vue";
-import { useI18n } from "vue-i18n";
 import {
   AlertCircle,
   AlertTriangle,
@@ -21,7 +20,7 @@ import {
   type NotifyStore,
   type ToastMessage,
 } from "../lib/notify.js";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import { vFrostSurface } from "../lib/frost.js";
 import { vToastSwipe } from "../lib/motion.js";
 
@@ -56,45 +55,12 @@ defineSlots<{
   message?: (props: { message: ToastMessage; close: () => void }) => unknown;
 }>();
 
-let i18nT: ((key: string) => string) | null = null;
-try {
-  const i18n = useI18n();
-  i18nT = (key: string) => i18n.t(key);
-} catch {
-  i18nT = null;
-}
+const { t } = useUiI18n();
 
-const closeLabel = computed(() => {
-  const translated = i18nT?.("common.action.close");
-  if (translated && translated !== "common.action.close") {
-    return translated;
-  }
-  return uiMessages["zh-CN"].common.action.close;
-});
-
-const clearLabel = computed(() => {
-  const translated = i18nT?.("common.action.clear");
-  if (translated && translated !== "common.action.clear") {
-    return translated;
-  }
-  return uiMessages["zh-CN"].common.action.clear;
-});
-
-const collapseLabel = computed(() => {
-  const translated = i18nT?.("common.action.collapse");
-  if (translated && translated !== "common.action.collapse") {
-    return translated;
-  }
-  return uiMessages["zh-CN"].common.action.collapse;
-});
-
-const expandLabel = computed(() => {
-  const translated = i18nT?.("common.action.expand");
-  if (translated && translated !== "common.action.expand") {
-    return translated;
-  }
-  return uiMessages["zh-CN"].common.action.expand;
-});
+const closeLabel = computed(() => t("common.action.close"));
+const clearLabel = computed(() => t("common.action.clear"));
+const collapseLabel = computed(() => t("common.action.collapse"));
+const expandLabel = computed(() => t("common.action.expand"));
 
 const expanded = ref(false);
 let collapseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -441,7 +407,7 @@ onBeforeUnmount(() => {
     <button
       v-if="isStacked"
       type="button"
-      class="mw-toast-host__bar-btn mw-toast-host__expand-btn"
+      class="mw-toast-host__bar-btn mw-toast-host__expand-btn mw-frost"
       aria-expanded="false"
       @click="expandNow"
     >
@@ -450,7 +416,7 @@ onBeforeUnmount(() => {
     <div v-if="showStackBar" class="mw-toast-host__bar">
       <button
         type="button"
-        class="mw-toast-host__bar-btn"
+        class="mw-toast-host__bar-btn mw-frost"
         aria-expanded="true"
         @click="collapseNow"
       >
@@ -458,7 +424,7 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
-        class="mw-toast-host__bar-btn"
+        class="mw-toast-host__bar-btn mw-frost"
         @click="clearAllToasts"
       >
         {{ clearLabel }}

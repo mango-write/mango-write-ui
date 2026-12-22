@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { useState } from "react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImageLightbox } from "./ImageLightbox";
 
@@ -156,5 +157,61 @@ describe("ImageLightbox", () => {
       scale: 1,
       rotate: 0,
     });
+  });
+
+  it("非受控关闭时稳定归还焦点至触发器，退场过渡期间先恢复滚动并待过渡结束后卸载", () => {
+    vi.useFakeTimers();
+    const style = document.createElement("style");
+    style.textContent = ".mw-lightbox-leave-active { transition-duration: 80ms; }";
+    document.head.appendChild(style);
+
+    function Host() {
+      const [visible, setVisible] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="open-lb"
+            onClick={() => setVisible(true)}
+          >
+            查看大图
+          </button>
+          <ImageLightbox
+            visible={visible}
+            onVisibleChange={setVisible}
+            src="/figure.png"
+            alt="实验图"
+          />
+        </>
+      );
+    }
+
+    const { getByTestId, unmount } = render(<Host />);
+    const trigger = getByTestId("open-lb");
+    trigger.focus();
+
+    try {
+      fireEvent.click(trigger);
+      expect(document.body.style.overflow).toBe("hidden");
+      expect(document.body.querySelector(".mw-lightbox")).not.toBeNull();
+
+      const closeBtn = document.body.querySelector<HTMLButtonElement>(
+        '.mw-lightbox [aria-label="关闭"]',
+      )!;
+      fireEvent.click(closeBtn);
+      expect(document.body.style.overflow).toBe("");
+      expect(document.activeElement).toBe(trigger);
+      const leaving = document.body.querySelector(".mw-lightbox");
+      expect(leaving?.classList.contains("mw-lightbox-leave-active")).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(document.body.querySelector(".mw-lightbox")).toBeNull();
+    } finally {
+      unmount();
+      style.remove();
+      vi.useRealTimers();
+    }
   });
 });

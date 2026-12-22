@@ -63,6 +63,10 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
     ariaLabelledby,
     ariaDescribedby,
     showTicks = false,
+    name,
+    form,
+    tabIndex,
+    tabindex,
     className,
     style,
     "aria-label": nativeAriaLabel,
@@ -167,7 +171,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
     startFraction: startPercent / 100,
     range,
     orientation,
-    enabled: true,
+    enabled: !resolvedDisabled && !resolvedReadOnly,
     ticks: tickPositions,
   });
 
@@ -349,6 +353,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
 
   const resolvedAriaLabel = ariaLabel ?? nativeAriaLabel;
   const resolvedAriaLabelledby = ariaLabelledby ?? nativeAriaLabelledby;
+  const resolvedTabIndex = tabIndex ?? tabindex;
 
   return (
     <div
@@ -383,6 +388,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
             type="range"
             className="mw-slider__input mw-slider__input--start"
             id={resolvedId}
+            name={name}
+            form={form}
+            tabIndex={resolvedTabIndex}
             min={min}
             max={max}
             step={nativeStep}
@@ -396,7 +404,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
             aria-labelledby={resolvedAriaLabelledby}
             aria-describedby={resolvedDescribedBy}
             aria-invalid={resolvedInvalid || undefined}
+            aria-readonly={resolvedReadOnly || undefined}
             data-disabled={resolvedDisabled ? "" : undefined}
+            data-readonly={resolvedReadOnly ? "" : undefined}
             data-invalid={resolvedInvalid ? "" : undefined}
             onChange={(e) => handleRangeChange(0, e)}
             onKeyDown={(e) => handleKeyDown(0, e)}
@@ -404,6 +414,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
           <input
             type="range"
             className="mw-slider__input mw-slider__input--end"
+            name={name}
+            form={form}
+            tabIndex={resolvedTabIndex}
             min={min}
             max={max}
             step={nativeStep}
@@ -417,7 +430,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
             aria-labelledby={resolvedAriaLabelledby}
             aria-describedby={resolvedDescribedBy}
             aria-invalid={resolvedInvalid || undefined}
+            aria-readonly={resolvedReadOnly || undefined}
             data-disabled={resolvedDisabled ? "" : undefined}
+            data-readonly={resolvedReadOnly ? "" : undefined}
             data-invalid={resolvedInvalid ? "" : undefined}
             onChange={(e) => handleRangeChange(1, e)}
             onKeyDown={(e) => handleKeyDown(1, e)}
@@ -431,6 +446,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
             type="range"
             className="mw-slider__input"
             id={resolvedId}
+            name={name}
+            form={form}
+            tabIndex={resolvedTabIndex}
             min={min}
             max={max}
             step={nativeStep}
@@ -444,6 +462,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function MwSlider(
             aria-labelledby={resolvedAriaLabelledby}
             aria-describedby={resolvedDescribedBy}
             aria-invalid={resolvedInvalid || undefined}
+            aria-readonly={resolvedReadOnly || undefined}
             data-disabled={resolvedDisabled ? "" : undefined}
             data-readonly={resolvedReadOnly ? "" : undefined}
             data-invalid={resolvedInvalid ? "" : undefined}

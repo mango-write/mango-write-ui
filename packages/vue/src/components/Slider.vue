@@ -326,7 +326,7 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
       startFraction: startPercent / 100,
       range,
       orientation,
-      enabled: true,
+      enabled: !disabled && !readonly,
       ticks: tickPositions,
     }"
     :class="rootClass"
@@ -372,7 +372,9 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
         :aria-labelledby="ariaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
         :aria-describedby="ariaDescribedby ?? (attrs['aria-describedby'] as string | undefined)"
         :aria-invalid="invalid || undefined"
+        :aria-readonly="readonly || undefined"
         :data-disabled="disabled ? '' : undefined"
+        :data-readonly="readonly ? '' : undefined"
         :data-invalid="invalid ? '' : undefined"
         @input="onRangeInput(0, $event)"
         @change="onRangeChange(0, $event)"
@@ -394,7 +396,9 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
         :aria-labelledby="ariaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
         :aria-describedby="ariaDescribedby ?? (attrs['aria-describedby'] as string | undefined)"
         :aria-invalid="invalid || undefined"
+        :aria-readonly="readonly || undefined"
         :data-disabled="disabled ? '' : undefined"
+        :data-readonly="readonly ? '' : undefined"
         :data-invalid="invalid ? '' : undefined"
         @input="onRangeInput(1, $event)"
         @change="onRangeChange(1, $event)"
@@ -431,6 +435,7 @@ function onKeydown(handleIndex: 0 | 1, event: KeyboardEvent) {
         :aria-labelledby="ariaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
         :aria-describedby="ariaDescribedby ?? (attrs['aria-describedby'] as string | undefined)"
         :aria-invalid="invalid || undefined"
+        :aria-readonly="readonly || undefined"
         :data-disabled="disabled ? '' : undefined"
         :data-readonly="readonly ? '' : undefined"
         :data-invalid="invalid ? '' : undefined"

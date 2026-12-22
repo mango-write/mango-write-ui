@@ -49,7 +49,9 @@
   cursor: not-allowed;
 }
 
-.mw-color-picker--readonly .mw-color-picker__input {
+.mw-color-picker--readonly .mw-color-picker__input,
+.mw-color-picker[data-readonly="true"] .mw-color-picker__input,
+.mw-color-picker[data-readonly=""] .mw-color-picker__input {
   border-color: var(--control-border);
   background-color: var(--control-bg-readonly);
   cursor: default;
@@ -57,4 +59,22 @@
 
 .mw-color-picker__input:focus-visible {
   outline: none;
+}
+
+@media (pointer: coarse) {
+  .mw-color-picker__input {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-color-picker__input {
+    border-color: ButtonText;
+  }
+
+  .mw-color-picker__input:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
 }

@@ -74,7 +74,7 @@
 | 卡片 | `.mw-site-card` · `--flat` · `--interactive` · `--highlight` | 抬起纸卡 `--radius-2xl`；可点卡用 `--interactive`；主动作卡用 `--highlight`（顶部强调色光晕） |
 | 卡片内部 | `__icon` · `__title` · `__body` · `__actions` · `__meta` | 图标砖 `44px`、内部纵向 `gap 12px` |
 | 网格 | `.mw-site-grid` · `--2` · `--3` | 卡片网格，`≤960px` 自动单栏 |
-| 按钮 | `Button`（`class="mw-btn--hero"`） | `48px`，只用于 Hero 与居中收尾 CTA；复用 `Button` 组件与 `--text-on-accent` 配色 |
+| 按钮 | `Button`（`class="mw-btn--hero"`） | `48px`，只用于 Hero 与居中收尾 CTA；复用 `Button` 组件与 `--accent-solid*` / `--text-on-accent` 配色 |
 | | `Button`（`size="lg"` / 默认） | `40px` 用于卡片内、页内与 `--inline` 收尾 CTA；默认 `md`（`32px`）用于 Header 与辅助动作 |
 | | `.mw-site-link` · `--muted` | 文字链接 + 右箭头，悬停箭头右移 |
 | 标签 | `Tag`（`rounded`） | 版本号、推荐、最新与状态胶囊；主按钮内短标用 `Button` 的 `badge` prop |
@@ -86,8 +86,8 @@
 
 ## 7. 颜色、面与图标
 
-- **面**：页面底 `--bg-canvas`；卡片 `--bg-raised` + `--border-subtle` + `--shadow-raised`；卡片内凹陷区（代码块、图标砖）`--bg-sunken`。站点不使用霜材质，唯一例外是 `SiteHeader` 吸顶后的霜条。
-- **按钮与基础控件**：全站按钮、标签、分段切换、输入框、状态提示、头像一律复用 `@mango-write/ui` 基础组件（`Button` / `Tag` / `SelectButton` / `InputText` / `Message` / `Avatar`），实心橙色主按钮统一用 `--text-on-accent`（`#ffffff`），不另造平行纯 CSS 控件。
+- **面**：页面底 `--bg-canvas`；卡片 `--bg-raised` + `--border-subtle` + `--shadow-raised`；卡片内凹陷区（代码块、图标砖）`--bg-sunken`；`NotFoundPage` 同样采用纯抬起纸面（`--bg-raised` + `--shadow-raised`）。**站点流内纯纸，吸顶条（CSS regular）与临时浮层例外**：`SiteHeader` 默认静息态为纯纸（`--bg-surface`），仅吸顶滚动（`.scrolled`）或移动抽屉展开时启用 CSS regular 霜（不注册 WebGL 画布）；桌面二级下拉（Portal 至 `body`）与 `SiteFooter` 二维码浮卡展开时显示 CSS regular 霜（`.mw-frost`）。
+- **按钮与基础控件**：全站按钮、标签、分段切换、输入框、状态提示、头像一律复用 `@mango-write/ui` 基础组件（`Button` / `Tag` / `SelectButton` / `InputText` / `Message` / `Avatar`）。深浅实心主操作统一 `Button`，实心主色 `--accent-solid` / `--accent-solid-hover` / `--accent-solid-pressed` 采用品牌亮橙（`#f97316` / `#fb8a3d` / `#ea580c`）配白字 `--text-on-accent`（`#ffffff`，品牌视觉例外），普通链接用 `--text-accent`（浅 `#c2410c` / 深 `#fdba74`）；不另造平行纯 CSS 控件。
 - **强调色出场位置**：主按钮、标题强调词、eyebrow、图标砖前景、`--highlight` 卡的光晕（≤ 14% 混合）。正文链接用 `--text-accent`。
 - **状态色**只出现在 `Message`、`Tag` 与状态圆点里，不给整张卡上色边框。
 - 只引用语义 token（`--bg-*` / `--text-*` / `--accent*` / `--border-*` / `--type-*`）；**禁止旧名 `--color-*`、`--font-family-*`**（⑥ Legacy 层）。

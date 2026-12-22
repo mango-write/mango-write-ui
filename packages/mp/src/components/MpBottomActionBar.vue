@@ -34,7 +34,7 @@ const actionStyle = computed(() =>
     }"
     :style="actionStyle"
   >
-    <div class="mw-mp-bottom-action__inner">
+    <div class="mw-mp-bottom-action__inner mw-frost">
       <slot />
     </div>
   </div>

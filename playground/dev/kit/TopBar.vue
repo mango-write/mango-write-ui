@@ -550,12 +550,12 @@ function toggleLocale() {
 }
 
 .dev-topbar__product--write {
-  background: linear-gradient(135deg, var(--accent-hover), var(--accent));
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 26%, transparent);
+  background: linear-gradient(135deg, var(--accent-solid-hover), var(--accent-solid));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent-solid) 26%, transparent);
 }
 
 .dev-topbar__product--write:hover {
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 34%, transparent);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-solid) 34%, transparent);
 }
 
 @media (max-width: 1080px) {

@@ -18,13 +18,17 @@ describe("ProgressBar", () => {
     expect(root.attributes("aria-valuemin")).toBe("0");
     expect(root.attributes("aria-valuemax")).toBe("100");
     expect(root.attributes("aria-valuenow")).toBe("65");
-    expect(wrapper.get(".mw-progress-bar__indicator").attributes("style")).toContain("width: 65%");
-    expect(wrapper.get(".mw-progress-bar__label").text()).toBe("65%");
+    const indicator = wrapper.get(".mw-progress-bar__indicator");
+    const label = wrapper.get(".mw-progress-bar__label");
+    expect(indicator.attributes("style")).toContain("--mw-progress: 0.65");
+    expect(indicator.attributes("style")).not.toContain("width:");
+    expect(indicator.element.contains(label.element)).toBe(false);
+    expect(label.text()).toBe("65%");
 
     // 边界钳制与 showValue=false
     await wrapper.setProps({ value: 140, showValue: false });
     expect(root.attributes("aria-valuenow")).toBe("100");
-    expect(wrapper.get(".mw-progress-bar__indicator").attributes("style")).toContain("width: 100%");
+    expect(wrapper.get(".mw-progress-bar__indicator").attributes("style")).toContain("--mw-progress: 1");
     expect(wrapper.find(".mw-progress-bar__label").exists()).toBe(false);
 
     // 自定义插槽

@@ -15,11 +15,17 @@ const backdropName: Record<(typeof backdrops)[number], Bi> = {
 };
 const q = ref("");
 
+const frostParams = [
+  { preset: "clear", t: "0.35", regCover: "0.842", thickCover: "0.902", regCss: "0.895", thickCss: "0.928", regToken: "--frost-bg-clear", thickToken: "--frost-bg-thick-clear" },
+  { preset: "balanced", t: "0.62", regCover: "0.874", thickCover: "0.934", regCss: "0.922", thickCss: "0.9496", regToken: "--frost-bg", thickToken: "--frost-bg-thick" },
+  { preset: "tinted", t: "0.85", regCover: "0.902", thickCover: "0.962", regCss: "0.945", thickCss: "0.968", regToken: "--frost-bg-tinted", thickToken: "--frost-bg-thick-tinted" },
+] as const;
+
 const s = {
   thickTitle: { zh: "霜与厚霜", en: "Frost & thick frost" },
   thickDesc: {
-    zh: ".mw-frost 给浮动层（菜单、下拉、Popover、Toast）；.mw-frost--thick 给覆盖层（对话框、确认框）。组件加类，不抄配方。",
-    en: ".mw-frost for floating layers (menus, dropdowns, popovers, toasts); .mw-frost--thick for overlay layers (dialogs, confirms). Add the class to components; never copy the recipe.",
+    zh: ".mw-frost 给浮动层（菜单、下拉、Popover、HoverCard、Tooltip、Toast）；.mw-frost--thick 给覆盖层（对话框、确认框、抽屉）。组件加类，不抄配方；NotFoundPage 与站点流内卡片使用纯纸，不挂霜。",
+    en: ".mw-frost for floating layers (menus, dropdowns, popovers, hover cards, tooltips, toasts); .mw-frost--thick for overlay layers (dialogs, confirms, sheets). Add the class to components; NotFoundPage and site flow cards use pure paper without frost.",
   },
   open: { zh: "打开", en: "Open" },
   copyLink: { zh: "复制链接", en: "Copy link" },
@@ -28,8 +34,8 @@ const s = {
   delete: { zh: "删除", en: "Delete" },
   readTitle: { zh: "可读性", en: "Legibility" },
   readDesc: {
-    zh: "同一块霜压在浅色、深色与鲜艳内容上。正文用 primary / secondary；tertiary 只给 ≥ 12px 的元信息与快捷键。",
-    en: "The same frost sits over light, dark, and vivid content. Body text uses primary / secondary; tertiary is only for ≥ 12px metadata and shortcuts.",
+    zh: "同一块霜压在浅色、深色与鲜艳内容上。霜域内 --text-tertiary 提至 --text-secondary，非实心填充块内文字、状态标签与链接改用 --text-primary。",
+    en: "The same frost sits over light, dark, and vivid content. Inside frost, --text-tertiary elevates to --text-secondary, and text/badges/links inside translucent fills use --text-primary.",
   },
   backdropLine: { zh: "底层内容 Lorem $i · 图片与正文滑过霜面之下", en: "Backdrop content Lorem $i · images and text slide beneath the frost" },
   textPrimary: { zh: "主要文字：文献标题与正文", en: "Primary text: reference titles and body" },
@@ -56,9 +62,18 @@ const s = {
   cancel: { zh: "取消", en: "Cancel" },
   fallbackTitle: { zh: "降级", en: "Fallback" },
   fallbackRule1: {
-    zh: "不支持 backdrop-filter、系统开启「减少透明度」、或低配档 <span class=\"doc-code\">html.mw-lowfx</span> 时，霜退为不透明 <span class=\"doc-code\">--frost-fallback</span>，读感不变。",
-    en: "When backdrop-filter is unsupported, the system turns on “reduce transparency”, or the low-effects tier <span class=\"doc-code\">html.mw-lowfx</span> applies, frost falls back to the opaque <span class=\"doc-code\">--frost-fallback</span> with the same reading feel.",
+    zh: "不支持 backdrop-filter、系统开启「减少透明度」、Windows 高对比度 <span class=\"doc-code\">forced-colors: active</span>、或低配档 <span class=\"doc-code\">html.mw-lowfx</span> / <span class=\"doc-code\">[data-fx=\"low\"]</span> 时，霜退为不透明 <span class=\"doc-code\">--frost-fallback</span>（高对比度下退系统色）并停用双画布。",
+    en: "When backdrop-filter is unsupported, “reduce transparency” is enabled, <span class=\"doc-code\">forced-colors: active</span> matches, or <span class=\"doc-code\">html.mw-lowfx</span> / <span class=\"doc-code\">[data-fx=\"low\"]</span> applies, frost falls back to opaque <span class=\"doc-code\">--frost-fallback</span> (system colors in forced-colors) and stops both WebGL canvases.",
   },
+  paramsTitle: { zh: "霜参数与三档预设（WebGL2 + CSS）", en: "Frost parameters & presets (WebGL2 + CSS)" },
+  paramsDesc: {
+    zh: "WebGL2 液态霜 regular tintCover = 0.80 + 0.12t、thick = 0.86 + 0.12t，经 uTone（浅 1.05/1.07、深 0.68/0.62）一次调制与正文区保护（浅 ≥ 200/255、深 ≤ 66/255）；CSS 轻量霜 cssAlpha regular = 0.86 + 0.10t、thick = 0.90 + 0.08t。",
+    en: "WebGL2 liquid frost uses regular tintCover = 0.80 + 0.12t and thick = 0.86 + 0.12t with single-pass uTone modulation and body-zone floor protection (light ≥ 200/255, dark ≤ 66/255); CSS lightweight frost uses cssAlpha regular = 0.86 + 0.10t and thick = 0.90 + 0.08t.",
+  },
+  colPreset: { zh: "预设 (t)", en: "Preset (t)" },
+  colWebgl: { zh: "WebGL2 tintCover (常规 / 厚)", en: "WebGL2 tintCover (Reg / Thick)" },
+  colCss: { zh: "CSS cssAlpha (常规 / 厚)", en: "CSS cssAlpha (Reg / Thick)" },
+  colTokens: { zh: "对应 Token", en: "Tokens" },
   fallbackRule2: {
     zh: "<span class=\"doc-code\">filter</span> / <span class=\"doc-code\">backdrop-filter</span> 永不进入过渡与关键帧。",
     en: "<span class=\"doc-code\">filter</span> / <span class=\"doc-code\">backdrop-filter</span> never enter transitions or keyframes.",
@@ -144,6 +159,27 @@ function draftLine(i: number): string {
           </div>
         </div>
       </Specimen>
+    </DocSection>
+
+    <DocSection :title="s.paramsTitle" :desc="s.paramsDesc">
+      <table class="doc-table">
+        <thead>
+          <tr>
+            <th>{{ t(s.colPreset) }}</th>
+            <th>{{ t(s.colWebgl) }}</th>
+            <th>{{ t(s.colCss) }}</th>
+            <th>{{ t(s.colTokens) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in frostParams" :key="row.preset">
+            <td><code>{{ row.preset }}</code> ({{ row.t }})</td>
+            <td class="mw-tabular">{{ row.regCover }} / {{ row.thickCover }}</td>
+            <td class="mw-tabular">{{ row.regCss }} / {{ row.thickCss }}</td>
+            <td><code>{{ row.regToken }}</code> · <code>{{ row.thickToken }}</code></td>
+          </tr>
+        </tbody>
+      </table>
     </DocSection>
 
     <DocSection :title="s.fallbackTitle">

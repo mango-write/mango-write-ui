@@ -29,7 +29,7 @@
    - 大屏背光环境下，输入控件与次要按钮依靠 `1px solid var(--control-border)`、微渐变表面 `--control-face` 与顶底内高光 `--control-inset` 界定清晰边界。
 2. **Hover → Active → Focus 三态递进**：
    - **Hover**：鼠标移入时，背景从静息态切换至 `--fill-default` 或 `--control-bg-hover`，边框升为 `--border-strong`（耗时 `--duration-fast: 110ms`）；
-   - **Focus**：按钮、Tab、复选框采用外扩焦点环（`outline: 2px solid var(--focus-color); outline-offset: 2px`）；输入框与选择器采用焦点晕（`border-color: var(--focus-color); box-shadow: var(--focus-shadow)`）。
+   - **Focus**：按钮、Tab、复选框采用外扩焦点环（`outline: 2px solid var(--focus-color); outline-offset: 2px`，其中 `--focus-color` 解析为 `--text-accent`）；输入框与选择器采用焦点晕（`border-color: var(--focus-color); box-shadow: var(--focus-shadow)`）。
 
 ## 4. 空间拓扑：画布多浮岛与边缘渐隐
 
@@ -40,7 +40,7 @@
 
 桌面端空间充裕，遵循**「就近锚定（Anchored to Trigger）」**原则：
 
-1. **轻量选择与菜单（Popover / Select / Menu / HoverCard）**：直接锚定在触发按钮旁弹出（`.mw-frost` + `--shadow-floating`），进场伴随 `4px` 位移与 `0.97` 缩放（`180ms`）。
+1. **轻量选择与菜单（Popover / Select / Menu / HoverCard）**：直接锚定在触发按钮旁弹出（`.mw-frost` 常规霜 + `--shadow-floating`），进场伴随 `4px` 位移与 `0.97` 缩放（`180ms`）。
 2. **居中模态弹窗（Dialog 四档标准宽度）**：
    - `sm (440px)`：单一动作窄表单；
    - `md (640px)`：多分段双栏配置窗（`.mw-dialog-grid`）；

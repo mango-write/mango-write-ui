@@ -17,7 +17,7 @@ export const AppLogo = forwardRef<SVGSVGElement, AppLogoProps>(function MwAppLog
       className={classes}
       viewBox={markOnly ? "0 0 119.8 90.43" : "0 0 367.42 90.43"}
       role={role}
-      aria-label={rest["aria-label"] ?? "MangoWrite"}
+      aria-label={rest["aria-label"] ?? /* i18n-allow */ "MangoWrite"}
     >
       {!markOnly ? (
         <g className="word">

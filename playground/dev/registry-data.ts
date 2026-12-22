@@ -90,8 +90,8 @@ export const docGroups: DocGroup[] = [
         "frost",
         { zh: "霜材质", en: "Frost" },
         {
-          zh: "霜是唯一的浮层材质：高不透明度的底色保证上层文字可读，模糊只负责暗示「底下还有东西」，配以克制的斜向微光与顶缘内高光，不做夸张折射。",
-          en: "Frost is the only overlay material: a high-opacity base keeps text legible, blur merely hints at content beneath, and a restrained sheen with a top inner highlight replaces any exaggerated refraction.",
+          zh: "霜是唯一的浮层材质：WebGL2 液态霜经 uTone 调制与正文区底限保护保证对比度，CSS 轻量霜使用高不透明度 --frost-bg*（0.895–0.968）回退，降透明与高对比度下退回不透明 --frost-fallback。",
+          en: "Frost is the only overlay material: WebGL2 liquid frost uses uTone modulation and body-zone floor protection for legibility, CSS lightweight frost falls back to high-opacity --frost-bg* (0.895–0.968), and reduced-transparency or forced-colors modes fall back to opaque --frost-fallback.",
         },
       ),
       foundation(
@@ -212,8 +212,8 @@ export const docGroups: DocGroup[] = [
         "textarea",
         { zh: "多行文本", en: "Textarea" },
         {
-          zh: "输入多行文本：摘要、批注、给 AI 的指令。与单行输入框共享同一控件面与焦点晕，单行高度与同档控件对齐。",
-          en: "Multi-line input for abstracts, annotations, and AI prompts. Shares the control fill and focus halo with InputText; its single-line height matches the same size tier.",
+          zh: "输入多行文本：摘要、批注、给 AI 的指令。支持 size 档位或继承容器 --control-*，单行高度与同档控件对齐。",
+          en: "Multi-line input for abstracts, annotations, and AI prompts. Supports explicit size tiers or inherited container --control-*, matching same-tier control height on one row.",
         },
       ),
       component(
@@ -244,8 +244,8 @@ export const docGroups: DocGroup[] = [
         "form-field",
         { zh: "表单字段", en: "FormField" },
         {
-          zh: "给控件配上常驻标签、说明与错误：负责 label 关联、aria-describedby 与错误播报，控件只需接住插槽传下来的状态。",
-          en: "Pairs a control with a persistent label, hint, and error: it wires label association, aria-describedby, and error announcements, while the control just consumes the slot-passed state.",
+          zh: "给控件配上常驻标签、说明与错误：负责 label 关联、aria-describedby 与错误播报，插槽统一下发 inputId / describedBy / invalid / required / disabled / readonly。",
+          en: "Pairs a control with a persistent label, hint, and error: wires label association, aria-describedby, and error announcements while forwarding inputId / describedBy / invalid / required / disabled / readonly via the slot.",
         },
       ),
       component(
@@ -524,16 +524,16 @@ export const docGroups: DocGroup[] = [
         "hover-card",
         { zh: "悬停卡片", en: "HoverCard" },
         {
-          zh: "悬停富卡片：指针悬停或键盘聚焦锚点 150ms 后展开厚霜卡片，用于在不离开阅读流的前提下预览引用文献、成员名片或术语释义。不带箭头，靠紧凑间距表达锚定关系。",
-          en: "A hover card that opens thick frost 150ms after pointer hover or keyboard focus, previewing references, member cards, or term definitions without leaving the reading flow. No arrow; anchoring is expressed through tight spacing.",
+          zh: "悬停富卡片：指针悬停或键盘聚焦锚点 150ms 后展开常规霜卡片（.mw-frost），用于在不离开阅读流的前提下预览引用文献、成员名片或术语释义。不带箭头，靠紧凑间距表达锚定关系。",
+          en: "A hover card that opens regular frost (.mw-frost) 150ms after pointer hover or keyboard focus, previewing references, member cards, or term definitions without leaving the reading flow. No arrow; anchoring is expressed through tight spacing.",
         },
       ),
       component(
         "tooltip",
         { zh: "文字提示", en: "Tooltip" },
         {
-          zh: "文字提示指令：通过 v-tooltip 为纯图标按钮或截断文本附加简短说明。与 HoverCard 共用视口系定位算法与厚霜面板（.mw-hovercard__panel），无箭头、悬停 150ms 出场、按 Esc 或滚出视口自动收起。",
-          en: "A tooltip directive via v-tooltip for icon-only buttons and truncated text. Shares HoverCard's viewport-aware positioning and frost panel (.mw-hovercard__panel): no arrow, 150ms hover delay, auto-dismiss on Esc or scroll-out.",
+          zh: "文字提示指令：通过 v-tooltip 为纯图标按钮或截断文本附加简短说明。与 HoverCard 共用视口系定位算法与常规霜面板（.mw-frost / .mw-hovercard__panel），无箭头、悬停 150ms 出场、按 Esc 或滚出视口自动收起。",
+          en: "A tooltip directive via v-tooltip for icon-only buttons and truncated text. Shares HoverCard's viewport-aware positioning and regular-frost panel (.mw-frost / .mw-hovercard__panel): no arrow, 150ms hover delay, auto-dismiss on Esc or scroll-out.",
         },
       ),
       component(
@@ -612,16 +612,16 @@ export const docGroups: DocGroup[] = [
         "not-found-page",
         { zh: "404 页", en: "NotFoundPage" },
         {
-          zh: "404 页面壳：Write 与 Rewrite 双站共用的全屏未找到页面，采用厚霜（.mw-frost--thick）卡片承载品牌、状态码、出错路径与恢复动作。",
-          en: "The 404 shell shared by Write and Rewrite: a full-screen not-found page on a thick-frost (.mw-frost--thick) card holding brand, status code, the missed path, and recovery actions.",
+          zh: "404 页面壳：Write 与 Rewrite 双站共用的全屏未找到页面，采用纯抬起纸面（--bg-raised + --shadow-raised）卡片承载品牌、状态码、出错路径与恢复动作。",
+          en: "The 404 shell shared by Write and Rewrite: a full-screen not-found page on a pure raised-paper (--bg-raised + --shadow-raised) card holding brand, status code, the missed path, and recovery actions.",
         },
       ),
       component(
         "site",
         { zh: "营销站框架", en: "SiteHeader" },
         {
-          zh: "站点顶栏与页脚：Write 与 Rewrite 营销站、法务页共用的顶层导航（SiteHeader）与合规页脚（SiteFooter）。",
-          en: "Site header and footer: the top navigation (SiteHeader) and compliance footer (SiteFooter) shared by the Write and Rewrite marketing and legal pages.",
+          zh: "站点顶栏与页脚：Write 与 Rewrite 营销站、法务页共用的顶层导航（SiteHeader，流内纯纸、吸顶与下拉/抽屉走 CSS regular 霜）与合规页脚（SiteFooter，QR 浮卡展开走 CSS regular 霜）。",
+          en: "Site header and footer: shared top navigation (SiteHeader: paper at rest, CSS regular frost when scrolled or in dropdown/drawer) and compliance footer (SiteFooter: CSS regular frost on expanded QR cards).",
         },
       ),
       component(

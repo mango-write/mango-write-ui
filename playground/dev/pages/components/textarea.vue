@@ -45,10 +45,10 @@ const s = {
     en: "Section 3 lacks a sample size statement in its controlled experiment; add the n and the statistical test.",
   },
   aiPrompt: { zh: "向 AI 描述你想如何改写这一段…", en: "Tell the AI how to rewrite this paragraph…" },
-  density: { zh: "密度", en: "Density" },
+  density: { zh: "尺寸与密度", en: "Size & density" },
   densityDesc: {
-    zh: "Textarea 没有 size 参数，读继承的 --control-*：容器挂 .mw-size-sm 即缩小字号与内距。rows=1 时高度等于同档控件高度。",
-    en: "Textarea has no size prop and reads inherited --control-*: put .mw-size-sm on the container to shrink font and padding. With rows=1 the height matches the same-tier control.",
+    zh: "Textarea 支持 size=\"xs | sm | md | lg\" 直接定档；不传时继承容器 .mw-size-* 的 --control-*。rows=1 时高度等于同档控件高度。",
+    en: "Textarea supports size=\"xs | sm | md | lg\"; when omitted, it inherits --control-* from container .mw-size-*. With rows=1 the height matches the same-tier control.",
   },
   singleLine: { zh: "单行起步", en: "Starts single-line" },
   defaultMd: { zh: "默认 md", en: "Default md" },

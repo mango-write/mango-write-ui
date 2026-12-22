@@ -16,7 +16,7 @@
  * 展示逻辑：hover 进出各带延迟（showDelay 防扫过乱弹，hideDelay 是从锚点
  * 移进面板的指针桥）；`interactive: false` 时面板不吃指针，退化为纯提示。
  */
-import { nextTick, onBeforeUnmount, onDeactivated, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, useId, watch } from "vue";
 
 import {
   computeHoverCardPosition,
@@ -24,6 +24,7 @@ import {
   type HoverCardPlacement,
 } from "../lib/hover-card";
 import { vFrostSurface } from "../lib/frost.js";
+import { useUiI18n } from "../lib/i18n.js";
 
 const props = withDefaults(
   defineProps<{
@@ -54,7 +55,7 @@ const props = withDefaults(
     showDelay: 150,
     hideDelay: 150,
     interactive: true,
-    label: "Details",
+    label: undefined,
     disabled: false,
     block: false,
     focusable: true,
@@ -65,7 +66,10 @@ const emit = defineEmits<{ show: []; hide: [] }>();
 
 // 多根组件（锚点 span + Teleport），attrs 不透传会丢；显式落到锚点上，
 // 调用方可以用 class 控制锚点盒（如 tw:flex-1 tw:min-w-0 嵌进截断行）。
-defineOptions({ inheritAttrs: false });
+defineOptions({ name: "MwHoverCard", inheritAttrs: false });
+
+const { t } = useUiI18n();
+const resolvedLabel = computed(() => props.label ?? t("common.hoverCard.details"));
 
 const anchorRef = ref<HTMLElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
@@ -291,10 +295,10 @@ function cancelHide() {
         v-if="open"
         :id="panelId"
         ref="panelRef"
-        v-frost-surface="{ variant: 'thick', motion: 'morph', open, side }"
+        v-frost-surface="{ variant: 'regular', motion: 'morph', open, side }"
         :role="interactive ? 'dialog' : 'tooltip'"
-        :aria-label="interactive ? label : undefined"
-        class="mw-hovercard__panel mw-hovercard__panel--card mw-frost mw-frost--thick"
+        :aria-label="interactive ? resolvedLabel : undefined"
+        class="mw-hovercard__panel mw-hovercard__panel--card mw-frost"
         :class="[`mw-hovercard__panel--${side}`, { 'mw-hovercard__panel--static': !interactive }]"
         :style="panelStyle"
         @mouseenter="cancelHide"

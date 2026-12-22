@@ -121,7 +121,16 @@ describe("Button", () => {
     expect(wrapper.get(".mw-btn__badge").text()).toBe("3");
 
     await wrapper.setProps({ disabled: true });
+    expect(link.attributes("href")).toBeUndefined();
+    expect(link.attributes("tabindex")).toBe("-1");
     await link.trigger("click");
     expect(onClick).not.toHaveBeenCalled();
+
+    await wrapper.setProps({ disabled: false, loading: true });
+    expect(link.attributes("href")).toBeUndefined();
+    expect(link.attributes("tabindex")).toBe("-1");
+
+    await wrapper.setProps({ loading: false });
+    expect(link.attributes("href")).toBe("https://example.com");
   });
 });

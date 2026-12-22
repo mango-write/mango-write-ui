@@ -25,10 +25,12 @@ defineOptions({
 export interface ActionMenuProps {
   items: ActionMenuItem[];
   open?: boolean;
+  appendTo?: string | HTMLElement;
 }
 
 const props = withDefaults(defineProps<ActionMenuProps>(), {
   open: undefined,
+  appendTo: "body",
 });
 
 const emit = defineEmits<{
@@ -44,8 +46,10 @@ const VIEWPORT_PADDING = 8;
 
 const internalOpen = ref<boolean>(props.open ?? false);
 const menuRef = ref<HTMLElement | null>(null);
+const submenuRef = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLElement | null>(null);
 const position = ref<{ x: number; y: number }>({ x: VIEWPORT_PADDING, y: VIEWPORT_PADDING });
+const submenuPosition = ref<{ x: number; y: number }>({ x: VIEWPORT_PADDING, y: VIEWPORT_PADDING });
 
 const focusedIndex = ref<number>(-1);
 const activeSubmenuIndex = ref<number | null>(null);
@@ -98,11 +102,29 @@ const visibleItems = computed<ActionMenuItem[]>(() =>
   (props.items ?? []).filter(isItemVisible),
 );
 
+const activeParentItem = computed<ActionMenuItem | undefined>(() =>
+  activeSubmenuIndex.value !== null ? visibleItems.value[activeSubmenuIndex.value] : undefined,
+);
+const activeSubItems = computed<ActionMenuItem[]>(() =>
+  activeParentItem.value && hasSubmenu(activeParentItem.value)
+    ? getSubItems(activeParentItem.value)
+    : [],
+);
+
 const deactivated = ref(false);
 const isOpen = computed<boolean>(
   () => !deactivated.value && (props.open !== undefined ? props.open : internalOpen.value),
 );
+const isSubmenuOpen = computed<boolean>(
+  () => isOpen.value && activeSubmenuIndex.value !== null && activeSubItems.value.length > 0,
+);
 const layer = useOverlayLayer(() => isOpen.value);
+const submenuLayer = useOverlayLayer(() => isSubmenuOpen.value);
+
+const teleportDisabled = computed(() => props.appendTo === "self");
+const teleportTarget = computed(() =>
+  props.appendTo && props.appendTo !== "self" ? props.appendTo : "body",
+);
 
 const rootClass = computed(() => ["mw-action-menu", "mw-frost", attrs.class]);
 const rootAttrs = computed(() => {
@@ -117,6 +139,18 @@ const floatingStyle = computed<StyleValue>(() => [
   },
   layer.layerZ.value ? { zIndex: layer.layerZ.value } : undefined,
   attrs.style as StyleValue,
+]);
+
+const submenuFloatingStyle = computed<StyleValue>(() => [
+  {
+    left: `${submenuPosition.value.x}px`,
+    top: `${submenuPosition.value.y}px`,
+  },
+  submenuLayer.layerZ.value
+    ? { zIndex: submenuLayer.layerZ.value }
+    : layer.layerZ.value
+      ? { zIndex: layer.layerZ.value }
+      : undefined,
 ]);
 
 function clampToViewport(x: number, y: number, menuEl?: HTMLElement | null): { x: number; y: number } {
@@ -210,12 +244,62 @@ function removeGlobalListeners() {
 }
 
 function resetMenuState() {
+  cancelSubmenuSwitchTimer();
+  lastPointer = null;
+  prevPointer = null;
   focusedIndex.value = -1;
   activeSubmenuIndex.value = null;
   submenuFocusedIndex.value = -1;
   itemRefs.clear();
   subItemRefs.clear();
 }
+
+function computeSubmenuPosition() {
+  if (activeSubmenuIndex.value === null) return;
+  const parentEl = itemRefs.get(activeSubmenuIndex.value) ?? menuRef.value;
+  if (!parentEl || typeof window === "undefined") return;
+  const parentRect = parentEl.getBoundingClientRect();
+  const subEl = submenuRef.value;
+  const subRect = subEl?.getBoundingClientRect();
+  const subW =
+    subEl && subEl.offsetWidth > 0
+      ? subEl.offsetWidth
+      : subRect && subRect.width > 0
+        ? subRect.width
+        : 200;
+  const subH =
+    subEl && subEl.offsetHeight > 0
+      ? subEl.offsetHeight
+      : subRect && subRect.height > 0
+        ? subRect.height
+        : 0;
+  const vw = window.innerWidth > 0 ? window.innerWidth : 1024;
+  const vh = window.innerHeight > 0 ? window.innerHeight : 768;
+  const gap = 4;
+  const fitsRight = parentRect.right + gap + subW <= vw - VIEWPORT_PADDING;
+  const fitsLeft = parentRect.left - gap - subW >= VIEWPORT_PADDING;
+  const preferredX =
+    fitsRight || !fitsLeft ? parentRect.right + gap : parentRect.left - subW - gap;
+  const preferredY = parentRect.top - 4;
+  const maxX = Math.max(VIEWPORT_PADDING, vw - subW - VIEWPORT_PADDING);
+  const maxY = Math.max(VIEWPORT_PADDING, vh - subH - VIEWPORT_PADDING);
+  submenuPosition.value = {
+    x: Math.round(Math.min(Math.max(VIEWPORT_PADDING, preferredX), maxX)),
+    y: Math.round(Math.min(Math.max(VIEWPORT_PADDING, preferredY), maxY)),
+  };
+}
+
+watch(
+  isSubmenuOpen,
+  (open) => {
+    if (!open) return;
+    computeSubmenuPosition();
+    void nextTick(() => {
+      computeSubmenuPosition();
+    });
+  },
+  { flush: "sync" },
+);
 
 watch(
   () => props.open,
@@ -300,7 +384,52 @@ function activateLeafItem(event: Event, item: ActionMenuItem) {
   hide();
 }
 
-function onRowMouseEnter(index: number, item: ActionMenuItem) {
+let lastPointer: { x: number; y: number } | null = null;
+let prevPointer: { x: number; y: number } | null = null;
+let submenuSwitchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelSubmenuSwitchTimer() {
+  if (submenuSwitchTimer !== null) {
+    clearTimeout(submenuSwitchTimer);
+    submenuSwitchTimer = null;
+  }
+}
+
+function onMenuMouseMove(event: MouseEvent) {
+  prevPointer = lastPointer;
+  lastPointer = { x: event.clientX, y: event.clientY };
+}
+
+function pointInTriangle(
+  p: { x: number; y: number },
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number },
+): boolean {
+  const sign = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }) =>
+    (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+  const d1 = sign(p, a, b);
+  const d2 = sign(p, b, c);
+  const d3 = sign(p, c, a);
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
+function isMovingTowardSubmenu(currentPoint: { x: number; y: number }): boolean {
+  const origin = prevPointer ?? lastPointer;
+  if (!origin || !submenuRef.value) return false;
+  const rect = submenuRef.value.getBoundingClientRect();
+  if (rect.width <= 0 && rect.height <= 0) return false;
+  const pad = 8;
+  const isOnRight = rect.left >= origin.x;
+  const edgeX = isOnRight ? rect.left : rect.right;
+  const topCorner = { x: edgeX, y: rect.top - pad };
+  const bottomCorner = { x: edgeX, y: rect.bottom + pad };
+  return pointInTriangle(currentPoint, origin, topCorner, bottomCorner);
+}
+
+function applyRowHover(index: number, item: ActionMenuItem) {
   focusedIndex.value = index;
   submenuFocusedIndex.value = -1;
   if (hasSubmenu(item)) {
@@ -308,6 +437,22 @@ function onRowMouseEnter(index: number, item: ActionMenuItem) {
   } else {
     activeSubmenuIndex.value = null;
   }
+}
+
+function onRowMouseEnter(event: MouseEvent, index: number, item: ActionMenuItem) {
+  cancelSubmenuSwitchTimer();
+  if (
+    activeSubmenuIndex.value !== null &&
+    activeSubmenuIndex.value !== index &&
+    isMovingTowardSubmenu({ x: event.clientX, y: event.clientY })
+  ) {
+    submenuSwitchTimer = setTimeout(() => {
+      submenuSwitchTimer = null;
+      applyRowHover(index, item);
+    }, 160);
+    return;
+  }
+  applyRowHover(index, item);
 }
 
 function onSubRowMouseEnter(subIndex: number) {
@@ -534,7 +679,10 @@ function onMenuKeydown(event: KeyboardEvent) {
 
 function onDocumentKeydown(event: KeyboardEvent) {
   if (!isOpen.value) return;
-  if (menuRef.value && event.target instanceof Node && menuRef.value.contains(event.target)) {
+  if (
+    event.target instanceof Node &&
+    (menuRef.value?.contains(event.target) || submenuRef.value?.contains(event.target))
+  ) {
     return;
   }
   onMenuKeydown(event);
@@ -543,7 +691,7 @@ function onDocumentKeydown(event: KeyboardEvent) {
 function onDocumentPointerDown(event: Event) {
   if (!isOpen.value) return;
   const target = event.target as Node | null;
-  if (target && menuRef.value?.contains(target)) {
+  if (target && (menuRef.value?.contains(target) || submenuRef.value?.contains(target))) {
     return;
   }
   hide();
@@ -552,7 +700,7 @@ function onDocumentPointerDown(event: Event) {
 function onWindowScroll(event: Event) {
   if (!isOpen.value) return;
   const target = event.target as Node | null;
-  if (target && menuRef.value?.contains(target)) {
+  if (target && (menuRef.value?.contains(target) || submenuRef.value?.contains(target))) {
     return;
   }
   hide();
@@ -589,7 +737,7 @@ defineExpose({
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="teleportTarget" :disabled="teleportDisabled">
     <Transition name="mw-action-menu">
     <div
       v-if="isOpen"
@@ -600,6 +748,7 @@ defineExpose({
       :style="floatingStyle"
       role="menu"
       tabindex="-1"
+      @mousemove="onMenuMouseMove"
       @keydown="onMenuKeydown"
     >
       <template v-for="(item, index) in visibleItems" :key="item.key ?? index">
@@ -617,7 +766,7 @@ defineExpose({
             item.class,
           ]"
           :style="item.style"
-          @mouseenter="onRowMouseEnter(index, item)"
+          @mouseenter="onRowMouseEnter($event, index, item)"
         >
           <button
             :ref="(el) => setItemRef(index, el as HTMLButtonElement | null)"
@@ -661,70 +810,78 @@ defineExpose({
               <ChevronRight aria-hidden="true" />
             </span>
           </button>
-
-          <div
-            v-if="activeSubmenuIndex === index && hasSubmenu(item)"
-            role="menu"
-            v-frost-surface="{ variant: 'regular', motion: 'grow', open: true }"
-            class="mw-action-menu mw-action-menu__submenu mw-frost"
-            tabindex="-1"
-          >
-            <template
-              v-for="(subItem, subIndex) in getSubItems(item)"
-              :key="subItem.key ?? `sub-${subIndex}`"
-            >
-              <div
-                v-if="subItem.separator"
-                role="separator"
-                class="mw-action-menu__separator"
-              />
-              <div
-                v-else
-                class="mw-action-menu__row"
-                :class="[
-                  isItemDisabled(subItem) && 'mw-action-menu__row--disabled',
-                  subItem.class,
-                ]"
-                :style="subItem.style"
-                @mouseenter="onSubRowMouseEnter(subIndex)"
-              >
-                <button
-                  :ref="(el) => setSubItemRef(subIndex, el as HTMLButtonElement | null)"
-                  type="button"
-                  role="menuitem"
-                  class="mw-action-menu__item"
-                  :class="[
-                    subItem.danger && 'mw-action-menu__item--danger',
-                    isItemDisabled(subItem) && 'mw-action-menu__item--disabled',
-                  ]"
-                  :aria-disabled="isItemDisabled(subItem) || undefined"
-                  :data-disabled="isItemDisabled(subItem) ? '' : undefined"
-                  :data-danger="subItem.danger ? '' : undefined"
-                  :data-highlighted="submenuFocusedIndex === subIndex ? '' : undefined"
-                  :tabindex="submenuFocusedIndex === subIndex ? 0 : -1"
-                  v-tooltip.top="subItem.tooltip"
-                  @focus="submenuFocusedIndex = subIndex"
-                  @click="onSubItemClick($event, subItem)"
-                >
-                  <slot name="icon" :item="subItem">
-                    <component
-                      :is="subItem.icon"
-                      v-if="subItem.icon"
-                      class="mw-action-menu__icon"
-                      aria-hidden="true"
-                    />
-                  </slot>
-                  <span class="mw-action-menu__label">{{ resolveLabel(subItem) }}</span>
-                  <span v-if="subItem.shortcut" class="mw-action-menu__shortcut">{{
-                    subItem.shortcut
-                  }}</span>
-                </button>
-              </div>
-            </template>
-          </div>
         </div>
       </template>
     </div>
+    </Transition>
+  </Teleport>
+
+  <Teleport :to="teleportTarget" :disabled="teleportDisabled">
+    <Transition name="mw-action-menu">
+      <div
+        v-if="isSubmenuOpen"
+        ref="submenuRef"
+        role="menu"
+        v-frost-surface="{ variant: 'regular', motion: 'grow', open: isSubmenuOpen }"
+        class="mw-action-menu mw-action-menu__submenu mw-frost"
+        :style="submenuFloatingStyle"
+        tabindex="-1"
+        @mouseenter="cancelSubmenuSwitchTimer()"
+        @keydown="onMenuKeydown"
+      >
+        <template
+          v-for="(subItem, subIndex) in activeSubItems"
+          :key="subItem.key ?? `sub-${subIndex}`"
+        >
+          <div
+            v-if="subItem.separator"
+            role="separator"
+            class="mw-action-menu__separator"
+          />
+          <div
+            v-else
+            class="mw-action-menu__row"
+            :class="[
+              isItemDisabled(subItem) && 'mw-action-menu__row--disabled',
+              subItem.class,
+            ]"
+            :style="subItem.style"
+            @mouseenter="onSubRowMouseEnter(subIndex)"
+          >
+            <button
+              :ref="(el) => setSubItemRef(subIndex, el as HTMLButtonElement | null)"
+              type="button"
+              role="menuitem"
+              class="mw-action-menu__item"
+              :class="[
+                subItem.danger && 'mw-action-menu__item--danger',
+                isItemDisabled(subItem) && 'mw-action-menu__item--disabled',
+              ]"
+              :aria-disabled="isItemDisabled(subItem) || undefined"
+              :data-disabled="isItemDisabled(subItem) ? '' : undefined"
+              :data-danger="subItem.danger ? '' : undefined"
+              :data-highlighted="submenuFocusedIndex === subIndex ? '' : undefined"
+              :tabindex="submenuFocusedIndex === subIndex ? 0 : -1"
+              v-tooltip.top="subItem.tooltip"
+              @focus="submenuFocusedIndex = subIndex"
+              @click="onSubItemClick($event, subItem)"
+            >
+              <slot name="icon" :item="subItem">
+                <component
+                  :is="subItem.icon"
+                  v-if="subItem.icon"
+                  class="mw-action-menu__icon"
+                  aria-hidden="true"
+                />
+              </slot>
+              <span class="mw-action-menu__label">{{ resolveLabel(subItem) }}</span>
+              <span v-if="subItem.shortcut" class="mw-action-menu__shortcut">{{
+                subItem.shortcut
+              }}</span>
+            </button>
+          </div>
+        </template>
+      </div>
     </Transition>
   </Teleport>
 </template>

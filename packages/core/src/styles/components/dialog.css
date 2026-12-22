@@ -335,6 +335,13 @@
   }
 }
 
+@media (pointer: coarse) {
+  .mw-dialog__action-btn {
+    width: var(--hit-min);
+    height: var(--hit-min);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-dialog[data-state="open"] {
     animation-name: mw-dialog-fade-in;

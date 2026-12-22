@@ -87,7 +87,7 @@ const desktopSpecs: SpecRow[] = [
   {
     dim: { zh: "Hover 与焦点环", en: "Hover & Focus Ring" },
     token: ":hover -> --fill-default · :focus-visible -> --focus-shadow",
-    spec: { zh: "鼠标悬停 110ms 变色预演；键盘 Tab 展示 2px 橙色焦点环或 3px 焦点晕", en: "110ms hover preview; keyboard Tab shows 2px orange focus ring or 3px focus halo" },
+    spec: { zh: "鼠标悬停 110ms 变色预演；键盘 Tab 展示 2px 强调色焦点环（--focus-color）或 3px 焦点晕", en: "110ms hover preview; keyboard Tab shows 2px accent focus ring (--focus-color) or 3px focus halo" },
     reason: { zh: "桌面端高频依赖鼠标悬停探索与全键盘导航", en: "Desktop workflows rely heavily on hover discovery and full keyboard navigation" },
   },
   {

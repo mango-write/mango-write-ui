@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs, watch } from "vue";
-import { useI18n } from "vue-i18n";
 import { X } from "lucide-vue-next";
 import { triggerInputShake } from "@mango-write/ui-core/runtime/motion";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import Reveal from "./Reveal.vue";
 
 defineOptions({
@@ -80,20 +79,9 @@ const inputEl = ref<HTMLInputElement | null>(null);
 const wrapEl = ref<HTMLElement | null>(null);
 const isComposing = ref(false);
 
-let i18nT: ((key: string) => string) | null = null;
-try {
-  const i18n = useI18n();
-  i18nT = (key: string) => i18n.t(key);
-} catch {
-  i18nT = null;
-}
+const { t } = useUiI18n();
 
-const resolvedClearLabel = computed(() => {
-  if (props.clearLabel) return props.clearLabel;
-  const translated = i18nT?.("common.action.clear");
-  if (translated && translated !== "common.action.clear") return translated;
-  return uiMessages["zh-CN"].common.action.clear;
-});
+const resolvedClearLabel = computed(() => props.clearLabel || t("common.action.clear"));
 
 const showClear = computed(
   () =>

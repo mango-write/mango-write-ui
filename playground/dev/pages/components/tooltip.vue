@@ -43,8 +43,8 @@ const s = {
   },
   toolbarTitle: { zh: "底面与工具条实景", en: "Surface and toolbar in context" },
   toolbarDesc: {
-    zh: "指令生成的 DOM 挂载在 body 下并复用全局 .mw-hovercard__panel 厚霜样式。下方可悬停体验工具条图标提示，并直接对照静态面板外观。",
-    en: "The directive's DOM mounts under body and reuses the global .mw-hovercard__panel thick-frost styling. Hover the toolbar icons below, and compare the static panels directly.",
+    zh: "指令生成的 DOM 挂载在 body 下并复用全局 .mw-frost / .mw-hovercard__panel 常规霜样式。下方可悬停体验工具条图标提示，并直接对照静态面板外观。",
+    en: "The directive's DOM mounts under body and reuses the global .mw-frost / .mw-hovercard__panel regular-frost styling. Hover the toolbar icons below, and compare the static panels directly.",
   },
   bold: { zh: "加粗", en: "Bold" },
   boldTip: { zh: "加粗 (⌘B)", en: "Bold (⌘B)" },
@@ -173,7 +173,7 @@ const s = {
   display: inline-block;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
-  background-color: var(--frost-bg-thick);
+  background-color: var(--frost-bg);
   -webkit-backdrop-filter: var(--frost-blur);
   backdrop-filter: var(--frost-blur);
   border: var(--border-width) solid var(--frost-border);

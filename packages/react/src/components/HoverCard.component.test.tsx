@@ -24,7 +24,7 @@ describe("HoverCard", () => {
     vi.unstubAllGlobals();
   });
 
-  it("expands .mw-frost--thick panel after 150ms hover and preserves tooltip role + aria-describedby when non-interactive", () => {
+  it("expands regular .mw-frost panel after 150ms hover and preserves tooltip role + aria-describedby when non-interactive", () => {
     render(
       <HoverCard interactive={false} label="详细信息" content="Plain help">
         Anchor
@@ -44,7 +44,8 @@ describe("HoverCard", () => {
     });
     const panel = document.body.querySelector<HTMLElement>(".mw-hovercard__panel");
     expect(panel).not.toBeNull();
-    expect(panel?.classList.contains("mw-frost--thick")).toBe(true);
+    expect(panel?.classList.contains("mw-frost")).toBe(true);
+    expect(panel?.classList.contains("mw-frost--thick")).toBe(false);
     expect(panel?.getAttribute("role")).toBe("tooltip");
     expect(anchor.getAttribute("aria-describedby")).toBe(panel?.id);
     expect(anchor.hasAttribute("aria-haspopup")).toBe(false);

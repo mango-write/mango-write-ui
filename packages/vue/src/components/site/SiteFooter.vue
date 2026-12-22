@@ -5,10 +5,14 @@
 // 链接行（隐私政策 / 用户协议 / 联系我们 / 关于我们等）是各站点单独的，经默认 slot
 // 注入、样式统一；合规行（版权/备案）默认带 MangoWrite 运营事实，第三方宿主
 // 经 #legal slot 覆盖（#brand slot 同理换标）。
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import AppLogo from "../AppLogo.vue";
 import { socialIcons } from "./social-icons";
-import { vFrostSurface } from "../../lib/frost.js";
+import { useUiI18n } from "../../lib/i18n.js";
+
+defineOptions({
+  name: "MwSiteFooter",
+});
 
 const props = withDefaults(
   defineProps<{
@@ -49,6 +53,20 @@ const COPY = {
   }
 } as const;
 
+const { t } = useUiI18n(() => props.locale);
+const activeQrKey = ref<string | null>(null);
+
+function toggleQr(key: string) {
+  activeQrKey.value = activeQrKey.value === key ? null : key;
+}
+
+function onSocialFocusOut(event: FocusEvent, key: string) {
+  const current = event.currentTarget as HTMLElement | null;
+  const next = event.relatedTarget as Node | null;
+  if (current && next && current.contains(next)) return;
+  if (activeQrKey.value === key) activeQrKey.value = null;
+}
+
 const copy = computed(() => COPY[props.locale]);
 
 const socialItems = computed(() =>
@@ -76,18 +94,32 @@ const copyright = computed(() =>
         </a>
 
         <div class="mw-site-footer__social" :aria-label="copy.socialAria">
-          <div v-for="item in socialItems" :key="item.key" class="mw-site-footer__social-item">
+          <div
+            v-for="item in socialItems"
+            :key="item.key"
+            class="mw-site-footer__social-item"
+            @mouseenter="activeQrKey = item.key"
+            @mouseleave="activeQrKey = null"
+            @focusin="activeQrKey = item.key"
+            @focusout="onSocialFocusOut($event, item.key)"
+            @keydown.escape="activeQrKey = null"
+          >
             <button
               type="button"
               class="mw-site-footer__social-btn"
               :aria-label="item.label"
-              :aria-expanded="false"
+              :aria-expanded="activeQrKey === item.key"
+              @click="toggleQr(item.key)"
             >
               <svg class="mw-site-footer__social-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path :d="item.icon" />
               </svg>
             </button>
-            <div v-frost-surface="{ variant: 'regular', choices: false }" class="mw-site-footer__qr mw-frost" role="tooltip">
+            <div
+              class="mw-site-footer__qr"
+              :class="{ 'mw-frost': activeQrKey === item.key, 'is-open': activeQrKey === item.key }"
+              role="tooltip"
+            >
               <img :src="item.qr" :alt="item.label" loading="lazy" />
               <span>{{ item.label }}</span>
             </div>
@@ -95,7 +127,7 @@ const copyright = computed(() =>
         </div>
       </div>
 
-      <nav v-if="$slots.default" class="mw-site-footer__links" aria-label="Footer links">
+      <nav v-if="$slots.default" class="mw-site-footer__links" :aria-label="t('common.site.footerLinks')">
         <slot />
       </nav>
       <div class="mw-site-footer__legal">
@@ -110,7 +142,7 @@ const copyright = computed(() =>
             rel="noopener noreferrer"
             class="mw-site-footer__beian"
           >
-            <img src="https://www.beian.gov.cn/img/ghs.png" alt="公安备案" class="mw-site-footer__beian-icon" />
+            <img src="https://www.beian.gov.cn/img/ghs.png" :alt="t('common.site.beianAlt')" class="mw-site-footer__beian-icon" />
             鄂公网安备42018502009045号
           </a>
         </slot>

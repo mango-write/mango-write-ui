@@ -1,6 +1,11 @@
 .mw-nf {
-  --mw-nf-drift-a: 22s;
-  --mw-nf-drift-b: 26s;
+  --mw-nf-drift-a: calc(var(--speed-slow) * 29);
+  --mw-nf-drift-b: calc(var(--speed-slow) * 34);
+  --mw-nf-dot-gap: calc(var(--space-6) - var(--space-0-5));
+  --mw-nf-blob-a: calc(var(--container-prose) * 0.61);
+  --mw-nf-blob-b: calc(var(--container-prose) * 0.5);
+  --mw-nf-card-w: calc(var(--container-prose) * 0.72);
+  --mw-nf-lead-w: calc(var(--container-prose) * 0.58);
   position: relative;
   min-height: 100vh;
   display: grid;
@@ -13,13 +18,12 @@
     var(--bg-surface);
 }
 
-/* 点阵一直铺到霜卡底下——backdrop blur 需要真实的细节才有「霜化」可读。mask 只取 alpha。 */
 .mw-nf::before {
   content: "";
   position: absolute;
   inset: 0;
   background-image: radial-gradient(circle at 1px 1px, var(--border-strong) 1px, transparent 0);
-  background-size: 22px 22px;
+  background-size: var(--mw-nf-dot-gap) var(--mw-nf-dot-gap);
   opacity: 0.45;
   mask-image: radial-gradient(960px 680px at 50% 46%, currentColor, transparent 75%);
   -webkit-mask-image: radial-gradient(960px 680px at 50% 46%, currentColor, transparent 75%);
@@ -33,32 +37,32 @@
 }
 
 .mw-nf__blob--a {
-  width: 440px;
-  height: 440px;
-  left: calc(50% - 340px);
-  top: calc(50% - 300px);
+  width: var(--mw-nf-blob-a);
+  height: var(--mw-nf-blob-a);
+  left: calc(50% - var(--mw-nf-blob-a) * 0.77);
+  top: calc(50% - var(--mw-nf-blob-a) * 0.68);
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 68%);
   animation: mw-nf-drift-a var(--mw-nf-drift-a) var(--ease-standard) infinite alternate;
 }
 
 .mw-nf__blob--b {
-  width: 360px;
-  height: 360px;
-  right: calc(50% - 380px);
-  bottom: calc(50% - 280px);
+  width: var(--mw-nf-blob-b);
+  height: var(--mw-nf-blob-b);
+  right: calc(50% - var(--mw-nf-blob-b) * 1.05);
+  bottom: calc(50% - var(--mw-nf-blob-b) * 0.78);
   background: radial-gradient(circle, color-mix(in srgb, var(--accent-hover) 26%, transparent), transparent 68%);
   animation: mw-nf-drift-b var(--mw-nf-drift-b) var(--ease-standard) infinite alternate;
 }
 
 @keyframes mw-nf-drift-a {
   to {
-    transform: translate3d(72px, 40px, 0);
+    transform: translate3d(var(--space-16), var(--space-10), 0);
   }
 }
 
 @keyframes mw-nf-drift-b {
   to {
-    transform: translate3d(-64px, -44px, 0);
+    transform: translate3d(calc(var(--space-16) * -1), calc(var(--space-10) * -1), 0);
   }
 }
 
@@ -68,9 +72,12 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 520px;
+  max-width: var(--mw-nf-card-w);
   padding: var(--space-10) var(--space-10) var(--space-8);
   border-radius: var(--radius-2xl);
+  border: var(--border-width) solid var(--border-subtle);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-raised);
   text-align: center;
   animation: mw-nf-enter var(--duration-slower) var(--ease-emphasized) both;
 }
@@ -116,7 +123,7 @@
 }
 
 .mw-nf__code-zero {
-  color: var(--accent);
+  color: var(--text-accent);
 }
 
 .mw-nf__title {
@@ -129,7 +136,7 @@
 }
 
 .mw-nf__lead {
-  max-width: 420px;
+  max-width: var(--mw-nf-lead-w);
   margin: var(--space-2) 0 0;
   color: var(--text-secondary);
   font-size: var(--type-body-size);

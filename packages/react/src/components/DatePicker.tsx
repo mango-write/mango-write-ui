@@ -117,7 +117,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     const timeOnly = Boolean(timeOnlyProp || mode === "time");
     const showTime = Boolean(showTimeProp || mode === "datetime");
 
-    const { locale: contextLocale } = useUiLocale();
+    const { locale: contextLocale, t } = useUiLocale();
 
     const localeKey = useMemo<UiLocaleSource>(() => {
       if (localeProp) {
@@ -378,6 +378,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 
     const onHideRef = useRef(onHide);
     onHideRef.current = onHide;
+    const suppressFocusOpenRef = useRef(false);
 
     const {
       open,
@@ -387,6 +388,13 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
       reposition,
     } = useComboPanel(rootEl, panelEl, {
       matchTriggerWidth: false,
+      restoreFocusEl: inputEl,
+      onRestoreFocus: () => {
+        suppressFocusOpenRef.current = true;
+        queueMicrotask(() => {
+          suppressFocusOpenRef.current = false;
+        });
+      },
       onClose: () => {
         onHideRef.current?.();
       },
@@ -612,7 +620,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
 
     const handleFocus = () => {
       setFocused(true);
-      if (!isBlocked) {
+      if (!isBlocked && !suppressFocusOpenRef.current) {
         openPanel();
       }
     };
@@ -631,7 +639,13 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
     const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Escape" && open) {
         event.preventDefault();
+        event.stopPropagation();
         closePanel();
+        suppressFocusOpenRef.current = true;
+        inputEl.current?.focus();
+        queueMicrotask(() => {
+          suppressFocusOpenRef.current = false;
+        });
         return;
       }
       if (event.key === "ArrowDown" && !open) {
@@ -718,6 +732,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
         style={style}
         data-state={open ? "open" : "closed"}
         data-disabled={disabled ? "true" : undefined}
+        data-readonly={isReadonly ? "true" : undefined}
         data-invalid={invalid ? "true" : undefined}
       >
         <input
@@ -783,6 +798,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
               id={panelId}
               ref={dateFrostRef}
               className="mw-date-picker__panel mw-frost"
+              data-dismissable-layer=""
               style={panelStyle}
               role="dialog"
               aria-label={effectiveAriaLabel || copy.calendar.chooseDate}
@@ -818,7 +834,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     <button
                       type="button"
                       className="mw-date-picker__time-btn"
-                      aria-label="Next Hour"
+                      aria-label={
+                        localeProp
+                          ? copy.datePicker.nextHour
+                          : t("common.datePicker.nextHour")
+                      }
                       onClick={() => changeHour(1)}
                     >
                       <ChevronUp size={12} aria-hidden="true" />
@@ -832,7 +852,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     <button
                       type="button"
                       className="mw-date-picker__time-btn"
-                      aria-label="Previous Hour"
+                      aria-label={
+                        localeProp
+                          ? copy.datePicker.prevHour
+                          : t("common.datePicker.prevHour")
+                      }
                       onClick={() => changeHour(-1)}
                     >
                       <ChevronDown size={12} aria-hidden="true" />
@@ -845,7 +869,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     <button
                       type="button"
                       className="mw-date-picker__time-btn"
-                      aria-label="Next Minute"
+                      aria-label={
+                        localeProp
+                          ? copy.datePicker.nextMinute
+                          : t("common.datePicker.nextMinute")
+                      }
                       onClick={() => changeMinute(1)}
                     >
                       <ChevronUp size={12} aria-hidden="true" />
@@ -859,7 +887,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                     <button
                       type="button"
                       className="mw-date-picker__time-btn"
-                      aria-label="Previous Minute"
+                      aria-label={
+                        localeProp
+                          ? copy.datePicker.prevMinute
+                          : t("common.datePicker.prevMinute")
+                      }
                       onClick={() => changeMinute(-1)}
                     >
                       <ChevronDown size={12} aria-hidden="true" />
@@ -871,7 +903,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                       <button
                         type="button"
                         className="mw-date-picker__time-btn"
-                        aria-label="Toggle AM/PM"
+                        aria-label={
+                          localeProp
+                            ? copy.datePicker.toggleAmPm
+                            : t("common.datePicker.toggleAmPm")
+                        }
                         onClick={toggleAmPm}
                       >
                         <ChevronUp size={12} aria-hidden="true" />
@@ -885,7 +921,11 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(
                       <button
                         type="button"
                         className="mw-date-picker__time-btn"
-                        aria-label="Toggle AM/PM"
+                        aria-label={
+                          localeProp
+                            ? copy.datePicker.toggleAmPm
+                            : t("common.datePicker.toggleAmPm")
+                        }
                         onClick={toggleAmPm}
                       >
                         <ChevronDown size={12} aria-hidden="true" />

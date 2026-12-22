@@ -1,8 +1,9 @@
 import {
   forwardRef,
-  useRef,
   useState,
   type ChangeEvent,
+  type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
 import type { ColorPickerProps } from "./color-picker";
@@ -99,6 +100,8 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
     "aria-label": nativeAriaLabel,
     "aria-labelledby": nativeAriaLabelledby,
     "aria-describedby": nativeAriaDescribedby,
+    onClick,
+    onKeyDown,
     ...restAttrs
   } = props;
 
@@ -157,6 +160,23 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
     onChange?.({ originalEvent: event.nativeEvent, value: formatted });
   }
 
+  function handleColorClick(event: MouseEvent<HTMLInputElement>) {
+    onClick?.(event);
+    if (resolvedDisabled || resolvedReadOnly) {
+      event.preventDefault();
+    }
+  }
+
+  function handleColorKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onKeyDown?.(event);
+    if (
+      (resolvedDisabled || resolvedReadOnly) &&
+      (event.key === " " || event.key === "Spacebar" || event.key === "Enter")
+    ) {
+      event.preventDefault();
+    }
+  }
+
   return (
     <span
       className={rootClass}
@@ -174,7 +194,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
         id={resolvedId}
         name={name}
         value={nativeColorValue}
-        disabled={resolvedDisabled || resolvedReadOnly}
+        disabled={resolvedDisabled}
         tabIndex={tabIndex ?? tabindex}
         aria-label={ariaLabel ?? nativeAriaLabel}
         aria-labelledby={ariaLabelledby ?? nativeAriaLabelledby}
@@ -184,6 +204,8 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
         data-invalid={resolvedInvalid ? "" : undefined}
         data-disabled={resolvedDisabled ? "" : undefined}
         data-readonly={resolvedReadOnly ? "" : undefined}
+        onClick={handleColorClick}
+        onKeyDown={handleColorKeyDown}
         onChange={handleColorChange}
       />
     </span>

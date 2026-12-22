@@ -9,6 +9,23 @@ import {
 
 export { acquireOverlaySlot, releaseOverlaySlot };
 
+const activeSlots: number[] = [];
+
+function pushActiveSlot(slot: number): void {
+  if (slot > 0 && !activeSlots.includes(slot)) {
+    activeSlots.push(slot);
+  }
+}
+
+function removeActiveSlot(slot: number): void {
+  const idx = activeSlots.indexOf(slot);
+  if (idx !== -1) activeSlots.splice(idx, 1);
+}
+
+export function isTopOverlaySlot(slot: number): boolean {
+  return slot > 0 && activeSlots.length > 0 && activeSlots[activeSlots.length - 1] === slot;
+}
+
 export function resolveAnchorOverlayZ(
   anchorEl: HTMLElement | null | undefined,
   slot: number,
@@ -45,17 +62,22 @@ export function useOverlayLayer(isOpen: () => boolean): OverlayLayer {
     isOpen,
     (open) => {
       if (open) {
-        if (!slot.value) slot.value = acquireOverlaySlot();
+        if (!slot.value) {
+          slot.value = acquireOverlaySlot();
+          pushActiveSlot(slot.value);
+        }
       } else if (slot.value) {
+        removeActiveSlot(slot.value);
         releaseOverlaySlot(slot.value);
         slot.value = 0;
       }
     },
-    { immediate: true },
+    { immediate: true, flush: "sync" },
   );
 
   onDeactivated(() => {
     if (slot.value) {
+      removeActiveSlot(slot.value);
       releaseOverlaySlot(slot.value);
       slot.value = 0;
     }
@@ -64,11 +86,15 @@ export function useOverlayLayer(isOpen: () => boolean): OverlayLayer {
   onActivated(() => {
     if (isOpen() && !slot.value) {
       slot.value = acquireOverlaySlot();
+      pushActiveSlot(slot.value);
     }
   });
 
   onBeforeUnmount(() => {
-    if (slot.value) releaseOverlaySlot(slot.value);
+    if (slot.value) {
+      removeActiveSlot(slot.value);
+      releaseOverlaySlot(slot.value);
+    }
   });
 
   const layerSlot = computed(() => slot.value);

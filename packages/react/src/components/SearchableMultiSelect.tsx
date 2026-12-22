@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CompositionEvent as ReactCompositionEvent,
   type CSSProperties,
   type FocusEvent,
   type HTMLAttributes,
@@ -24,6 +25,7 @@ import { isSameValue } from "@mango-write/ui-core/headless/option-accessor";
 import { useScrollFade } from "../lib/scroll-fade";
 import { useFrostSurfaceRef } from "../lib/frost";
 import { measureMaxTextWidth } from "../lib/text-fit";
+import { Tooltip } from "../lib/tooltip";
 import { useComboPanel } from "../lib/useComboPanel";
 import { useUiLocale } from "../locale";
 import { mergeDescribedBy, useFormFieldContext } from "./form-field-context";
@@ -74,6 +76,7 @@ export interface SearchableMultiSelectProps<
   readOnly?: boolean;
   invalid?: boolean;
   required?: boolean;
+  fluid?: boolean;
   size?: SearchableMultiSelectSize;
   emptyMessage?: string;
   renderChip?: (props: SearchableMultiSelectChipProps<TOption>) => ReactNode;
@@ -126,6 +129,7 @@ const SearchableMultiSelectBase = forwardRef<
     readOnly = false,
     invalid: invalidProp,
     required: requiredProp,
+    fluid = false,
     size,
     emptyMessage,
     renderChip,
@@ -164,15 +168,27 @@ const SearchableMultiSelectBase = forwardRef<
   const listScrollRef = useScrollFade<HTMLUListElement>({ size: "sm" });
 
   const [query, setQuery] = useState("");
+  const [composingText, setComposingText] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [fitTextWidth, setFitTextWidth] = useState(0);
   const [visibleCount, setVisibleCount] = useState(currentValues.length);
+  const isComposingRef = useRef(false);
+  const suppressFocusOpenRef = useRef(false);
 
   const { open, panelStyle, openPanel, closePanel, reposition } = useComboPanel(
     rootRef,
     panelRef,
     {
+      restoreFocusEl: inputRef,
+      onRestoreFocus: () => {
+        suppressFocusOpenRef.current = true;
+        queueMicrotask(() => {
+          suppressFocusOpenRef.current = false;
+        });
+      },
       onClose: () => {
+        isComposingRef.current = false;
+        setComposingText(null);
         setQuery("");
         setActiveIndex(-1);
       },
@@ -232,13 +248,28 @@ const SearchableMultiSelectBase = forwardRef<
     return "mw-ms-md";
   }, [size]);
 
-  const selectedOptions = useMemo(
-    () => options.filter((o) => isSelected(o)),
-    [options, isSelected],
+  const selectedItems = useMemo(
+    () =>
+      currentValues.map((val) => {
+        const match = options.find((o) => isSameValue(valueOf(o), val));
+        if (match) {
+          return {
+            option: match as any,
+            label: labelOf(match),
+            value: val,
+          };
+        }
+        return {
+          option: val as any,
+          label: String(val ?? ""),
+          value: val,
+        };
+      }),
+    [currentValues, options, valueOf, labelOf],
   );
   const selectedLabels = useMemo(
-    () => selectedOptions.map((o) => labelOf(o)),
-    [selectedOptions, labelOf],
+    () => selectedItems.map((item) => item.label),
+    [selectedItems],
   );
   const hasSelection = selectedLabels.length > 0;
 
@@ -321,12 +352,20 @@ const SearchableMultiSelectBase = forwardRef<
     };
   }, [recalc]);
 
-  const clampedVisibleCount = Math.min(visibleCount, selectedOptions.length);
-  const visibleOptions = useMemo(
-    () => selectedOptions.slice(0, clampedVisibleCount),
-    [selectedOptions, clampedVisibleCount],
+  const clampedVisibleCount = Math.min(visibleCount, selectedItems.length);
+  const visibleItems = useMemo(
+    () => selectedItems.slice(0, clampedVisibleCount),
+    [selectedItems, clampedVisibleCount],
   );
-  const overflowCount = selectedLabels.length - visibleOptions.length;
+  const overflowItems = useMemo(
+    () => selectedItems.slice(clampedVisibleCount),
+    [selectedItems, clampedVisibleCount],
+  );
+  const overflowCount = overflowItems.length;
+  const overflowTooltip = useMemo(
+    () => overflowItems.map((item) => item.label).join(", "),
+    [overflowItems],
+  );
 
   const filteredOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -368,33 +407,72 @@ const SearchableMultiSelectBase = forwardRef<
 
   const dismiss = useCallback(() => {
     closePanel();
+    isComposingRef.current = false;
+    setComposingText(null);
     setQuery("");
     setActiveIndex(-1);
   }, [closePanel]);
 
+  const handleFocus = () => {
+    if (suppressFocusOpenRef.current) return;
+    reveal();
+  };
+
   const handleBlur = (_event: FocusEvent<HTMLInputElement>) => {
     setQuery("");
+    setComposingText(null);
     if (labelRef.current) {
       labelRef.current.scrollLeft = 0;
     }
     queueMicrotask(() => recalc());
   };
 
+  const commitQueryText = useCallback(
+    (nextQuery: string) => {
+      setComposingText(null);
+      setQuery(nextQuery);
+      if (!open) {
+        onShow?.();
+        openPanel();
+      }
+      const q = nextQuery.trim().toLowerCase();
+      const nextFiltered = !q
+        ? options
+        : optionFilter
+          ? options.filter((o) => optionFilter(o, q))
+          : options.filter((o) => labelOf(o).toLowerCase().includes(q));
+      setActiveIndex(nextFiltered.length ? 0 : -1);
+    },
+    [open, onShow, openPanel, options, optionFilter, labelOf],
+  );
+
+  const handleCompositionStart = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = true;
+    setComposingText(event.currentTarget.value);
+  };
+
+  const handleCompositionEnd = (
+    event: ReactCompositionEvent<HTMLInputElement>,
+  ) => {
+    if (isBlocked) return;
+    isComposingRef.current = false;
+    commitQueryText(event.currentTarget.value);
+  };
+
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (isBlocked) return;
     const nextQuery = event.target.value;
-    setQuery(nextQuery);
-    if (!open) {
-      onShow?.();
-      openPanel();
+    const nativeComposing = Boolean(
+      (event.nativeEvent as { isComposing?: boolean } | undefined)?.isComposing,
+    );
+    if (isComposingRef.current || nativeComposing) {
+      setComposingText(nextQuery);
+      return;
     }
-    const q = nextQuery.trim().toLowerCase();
-    const nextFiltered = !q
-      ? options
-      : optionFilter
-        ? options.filter((o) => optionFilter(o, q))
-        : options.filter((o) => labelOf(o).toLowerCase().includes(q));
-    setActiveIndex(nextFiltered.length ? 0 : -1);
+    commitQueryText(nextQuery);
   };
 
   const handleFieldMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -443,18 +521,25 @@ const SearchableMultiSelectBase = forwardRef<
   const removeAt = useCallback(
     (index: number) => {
       if (isBlocked) return;
-      const option = selectedOptions[index];
-      if (!option) return;
-      const v = valueOf(option);
-      commitValues(currentValues.filter((item) => !isSameValue(item, v)));
+      const item = selectedItems[index];
+      if (!item) return;
+      commitValues(currentValues.filter((val) => !isSameValue(val, item.value)));
     },
-    [isBlocked, selectedOptions, valueOf, commitValues, currentValues],
+    [isBlocked, selectedItems, commitValues, currentValues],
   );
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isBlocked) return;
+    if (
+      isComposingRef.current ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
+    const activeInputText = composingText ?? query;
     if (event.key === "Backspace") {
-      if (query.length === 0 && currentValues.length > 0) {
+      if (activeInputText.length === 0 && currentValues.length > 0) {
         commitValues(currentValues.slice(0, -1));
       }
       return;
@@ -515,6 +600,7 @@ const SearchableMultiSelectBase = forwardRef<
       className={cx(
         "mw-ms",
         sizeClass,
+        fluid && "mw-ms--fluid",
         open && "mw-ms-focus",
         disabled && "mw-ms-disabled",
         invalid && "mw-ms-invalid",
@@ -523,19 +609,21 @@ const SearchableMultiSelectBase = forwardRef<
       style={rootStyle}
       data-state={open ? "open" : "closed"}
       data-disabled={disabled ? "true" : undefined}
+      data-readonly={isReadonly ? "true" : undefined}
       data-invalid={invalid ? "true" : undefined}
+      data-fluid={fluid ? "true" : undefined}
       onMouseDown={handleFieldMouseDown}
       onClick={handleFieldClick}
     >
       <div ref={labelRef} className="mw-ms-label">
-        {visibleOptions.map((o, i) => {
-          const itemLabel = labelOf(o);
-          const key = `${String(valueOf(o))}-${i}`;
+        {visibleItems.map((item, i) => {
+          const itemLabel = item.label;
+          const key = `${String(item.value)}-${i}`;
           if (renderChip) {
             return (
               <Fragment key={key}>
                 {renderChip({
-                  option: o,
+                  option: item.option,
                   label: itemLabel,
                   index: i,
                   remove: () => removeAt(i),
@@ -568,14 +656,21 @@ const SearchableMultiSelectBase = forwardRef<
         })}
 
         {overflowCount > 0 && (
-          <span className="mw-ms-chip mw-ms-chip-more">+{overflowCount}</span>
+          <Tooltip content={overflowTooltip}>
+            <span
+              className="mw-ms-chip mw-ms-chip-more"
+              data-tooltip={overflowTooltip}
+            >
+              +{overflowCount}
+            </span>
+          </Tooltip>
         )}
 
         <input
           id={fieldId}
           ref={inputRef}
           name={name}
-          value={query}
+          value={composingText !== null ? composingText : query}
           className="mw-ms-input"
           placeholder={hasSelection ? "" : placeholder}
           disabled={disabled}
@@ -596,22 +691,24 @@ const SearchableMultiSelectBase = forwardRef<
           type="text"
           autoComplete="off"
           spellCheck={false}
-          onFocus={reveal}
+          onFocus={handleFocus}
           onBlur={handleBlur}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
         />
       </div>
 
       <div ref={measureRef} className="mw-ms-measure" aria-hidden="true">
-        {selectedOptions.map((o, i) => {
-          const itemLabel = labelOf(o);
-          const key = `${String(valueOf(o))}-${i}`;
+        {selectedItems.map((item, i) => {
+          const itemLabel = item.label;
+          const key = `${String(item.value)}-${i}`;
           if (renderChip) {
             return (
               <span key={key} style={{ display: "inline-flex" }}>
                 {renderChip({
-                  option: o,
+                  option: item.option,
                   label: itemLabel,
                   index: i,
                   remove: () => {},

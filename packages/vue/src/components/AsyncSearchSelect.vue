@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /** @deprecated 请直接使用 `<Select filter filter-mode="inline" remote :loading @search ...>`；本组件保留为向后兼容薄壳。 */
 import { computed, onBeforeUnmount, onDeactivated, ref, useAttrs, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { useUiI18n } from "../lib/i18n.js";
 import Select from "./Select.vue";
 import type { AsyncSearchOption } from "./async-search-select";
 
 defineOptions({
-  name: "AsyncSearchSelect",
+  name: "MwAsyncSearchSelect",
   inheritAttrs: false,
 });
 
@@ -47,7 +47,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const { t } = useI18n();
+const { t } = useUiI18n();
 const emptyText = computed(() => props.emptyMessage ?? t("common.select.noMatch"));
 const rawResults = ref<AsyncSearchOption[]>([]);
 const MAX_SEEN_CACHE = 200;

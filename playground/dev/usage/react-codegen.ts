@@ -374,6 +374,8 @@ export function customReactEntryCode(slug: string, v: UsageValues): string | nul
         jsxStringProp("hint", v.hint),
         jsxStringProp("error", v.error),
         v.required ? "required" : "",
+        v.disabled ? "disabled" : "",
+        v.readonly ? "readonly" : "",
       ].filter(Boolean);
       const inputAttrs = [
         "value={value}",
@@ -381,6 +383,8 @@ export function customReactEntryCode(slug: string, v: UsageValues): string | nul
         "id={inputId}",
         "aria-describedby={describedBy}",
         "invalid={invalid}",
+        v.disabled ? "disabled={disabled}" : "",
+        v.readonly ? "readonly={readonly}" : "",
         jsxStringProp("placeholder", v.placeholder),
         "fluid",
       ].filter(Boolean);
@@ -388,7 +392,7 @@ export function customReactEntryCode(slug: string, v: UsageValues): string | nul
         react: ["useState"],
         ui: ["FormField", "InputText"],
         setup: [`const [value, setValue] = useState(${JSON.stringify(String(v.value ?? ""))});`],
-        jsx: `<FormField\n  ${headAttrs.join("\n  ")}\n>\n  {({ inputId, describedBy, invalid }) => (\n    <InputText\n      ${inputAttrs.join("\n      ")}\n    />\n  )}\n</FormField>`,
+        jsx: `<FormField\n  ${headAttrs.join("\n  ")}\n>\n  {({ inputId, describedBy, invalid, disabled, readonly }) => (\n    <InputText\n      ${inputAttrs.join("\n      ")}\n    />\n  )}\n</FormField>`,
       });
     }
 

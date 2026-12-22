@@ -101,7 +101,12 @@ function readCapabilities(): FrostCapabilities {
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
-  const lowFxClass = !!root?.classList.contains("mw-lowfx");
+  const forcedColors =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(forced-colors: active)").matches;
+  const lowFxClass =
+    !!root?.classList.contains("mw-lowfx") || root?.dataset.fx === "low";
 
   if (!cachedCaps) {
     const gpu = probeWebGL2AndGpu();
@@ -125,6 +130,7 @@ function readCapabilities(): FrostCapabilities {
       supportsBackdropFilter,
       prefersReducedTransparency,
       lowFxClass,
+      forcedColors,
     };
   }
 
@@ -134,6 +140,7 @@ function readCapabilities(): FrostCapabilities {
     supportsBackdropFilter,
     prefersReducedTransparency,
     lowFxClass,
+    forcedColors,
   };
 }
 
@@ -171,12 +178,27 @@ function persistState() {
 function applyToDom(snapshot: FrostConfigSnapshot) {
   const root = pickRoot();
   if (!root) return;
-  root.dataset.frostTier = snapshot.resolvedTier;
-  if (snapshot.preset) root.dataset.frostPreset = snapshot.preset;
-  else delete root.dataset.frostPreset;
-  if (snapshot.tempo === "quick") root.dataset.motionTempo = "quick";
-  else delete root.dataset.motionTempo;
-  root.style.setProperty("--frost-opacity", String(snapshot.opacity));
+  if (root.dataset.frostTier !== snapshot.resolvedTier) {
+    root.dataset.frostTier = snapshot.resolvedTier;
+  }
+  if (snapshot.preset) {
+    if (root.dataset.frostPreset !== snapshot.preset) {
+      root.dataset.frostPreset = snapshot.preset;
+    }
+  } else if ("frostPreset" in root.dataset) {
+    delete root.dataset.frostPreset;
+  }
+  if (snapshot.tempo === "quick") {
+    if (root.dataset.motionTempo !== "quick") {
+      root.dataset.motionTempo = "quick";
+    }
+  } else if ("motionTempo" in root.dataset) {
+    delete root.dataset.motionTempo;
+  }
+  const nextOpacity = String(snapshot.opacity);
+  if (root.style.getPropertyValue("--frost-opacity") !== nextOpacity) {
+    root.style.setProperty("--frost-opacity", nextOpacity);
+  }
 }
 
 function emitChange() {
@@ -198,15 +220,22 @@ function ensureWatchers() {
     emitChange();
   };
   if (typeof window.matchMedia === "function") {
-    const rt = window.matchMedia("(prefers-reduced-transparency: reduce)");
-    rt.addEventListener?.("change", onEnvChange, { signal: ac.signal });
+    const queries = [
+      "(prefers-reduced-transparency: reduce)",
+      "(forced-colors: active)",
+      "(prefers-reduced-motion: reduce)",
+      "(prefers-color-scheme: dark)",
+    ];
+    for (const q of queries) {
+      window.matchMedia(q).addEventListener?.("change", onEnvChange, { signal: ac.signal });
+    }
   }
   let mo: MutationObserver | null = null;
   if (root && typeof MutationObserver !== "undefined") {
     mo = new MutationObserver(() => {
       emitChange();
     });
-    mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+    mo.observe(root, { attributes: true, attributeFilter: ["class", "data-fx"] });
   }
   observedRoot = root;
   teardownWatchers = () => {
@@ -246,10 +275,12 @@ export function initFrost(options: FrostInitOptions = {}): FrostConfigSnapshot {
 }
 
 export function getFrostConfig(): FrostConfigSnapshot {
+  const snap = buildSnapshot();
   if (!initialized && typeof document !== "undefined") {
     ensureWatchers();
+    applyToDom(snap);
   }
-  return buildSnapshot();
+  return snap;
 }
 
 /** 全组件库连续调节霜不透明度（0 ~ 1，类 iOS 26 统一调节）。 */

@@ -37,8 +37,8 @@ const s = {
   },
   surfaces: { zh: "底面", en: "Surfaces" },
   surfacesDesc: {
-    zh: "纸面与霜面并排。未选框体复用 --control-bg 与 --border-strong，在半透明霜面上同样清晰。",
-    en: "Paper and frost side by side. The unchecked box reuses --control-bg and --border-strong, equally crisp on translucent frost.",
+    zh: "纸面与霜面并排。未选框体复用 --control-bg 与 --border-strong；选中态走纯 CSS 勾选与 --accent-solid* / --text-on-accent（不挂 WebGL cap 透镜），在半透明霜面上同样清晰。",
+    en: "Paper and frost side by side. Unchecked boxes reuse --control-bg and --border-strong; checked states use pure CSS checkmarks with --accent-solid* / --text-on-accent (no WebGL cap lens), equally crisp on translucent frost.",
   },
   syncMetadata: { zh: "自动同步题录元数据", en: "Auto-sync bibliographic metadata" },
   includeMarginNotes: { zh: "导出时附带页边批注", en: "Include margin notes on export" },

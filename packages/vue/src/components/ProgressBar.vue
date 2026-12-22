@@ -30,7 +30,7 @@ const rootModelValue = computed(() =>
 );
 
 const indicatorStyle = computed(() =>
-  props.mode === "determinate" ? { width: `${clampedValue.value}%` } : undefined,
+  props.mode === "determinate" ? { "--mw-progress": String(clampedValue.value / 100) } : undefined,
 );
 </script>
 
@@ -42,13 +42,12 @@ const indicatorStyle = computed(() =>
     :class="`mw-progress-bar--${mode}`"
     :data-mode="mode"
   >
-    <ProgressIndicator class="mw-progress-bar__indicator" :style="indicatorStyle">
-      <span
-        v-if="mode === 'determinate' && (showValue || $slots.default)"
-        class="mw-progress-bar__label"
-      >
-        <slot :value="clampedValue">{{ `${Math.round(clampedValue)}%` }}</slot>
-      </span>
-    </ProgressIndicator>
+    <ProgressIndicator class="mw-progress-bar__indicator" :style="indicatorStyle" />
+    <span
+      v-if="mode === 'determinate' && (showValue || $slots.default)"
+      class="mw-progress-bar__label"
+    >
+      <slot :value="clampedValue">{{ `${Math.round(clampedValue)}%` }}</slot>
+    </span>
   </ProgressRoot>
 </template>

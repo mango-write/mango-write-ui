@@ -1,5 +1,6 @@
 import {
   createElement,
+  forwardRef,
   isValidElement,
   useCallback,
   useEffect,
@@ -85,13 +86,17 @@ function renderConfirmIcon(icon: ConfirmIcon | undefined, danger: boolean): Reac
   return danger ? <AlertTriangle size={18} /> : <HelpCircle size={18} />;
 }
 
-export function ConfirmHost({
-  group,
-  store,
-  renderMessage,
-  message: messageSlot,
-  children,
-}: ConfirmHostProps) {
+export const ConfirmHost = forwardRef<HTMLDivElement, ConfirmHostProps>(
+  function MwConfirmHost(
+    {
+      group,
+      store,
+      renderMessage,
+      message: messageSlot,
+      children,
+    },
+    forwardedRef,
+  ) {
   const { messages, t } = useUiLocale();
   const defaultTitle = t("common.confirm.title", undefined, messages.common.confirm.title);
   const defaultAcceptLabel = t(
@@ -268,11 +273,14 @@ export function ConfirmHost({
   };
 
   const customMessageRenderer = renderMessage ?? messageSlot;
-  const confirmFrostRef = useFrostSurfaceRef<HTMLDivElement>({
-    variant: "thick",
-    motion: "rise",
-    open: isOpen,
-  });
+  const confirmFrostRef = useFrostSurfaceRef<HTMLDivElement>(
+    {
+      variant: "thick",
+      motion: "rise",
+      open: isOpen,
+    },
+    forwardedRef,
+  );
 
   return (
     <RadixDialog.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -380,7 +388,7 @@ export function ConfirmHost({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
-}
+});
 
 ConfirmHost.displayName = "MwConfirmHost";
 

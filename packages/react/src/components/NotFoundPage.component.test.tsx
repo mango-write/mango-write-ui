@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import NotFoundPage from "./NotFoundPage";
 
 describe("NotFoundPage", () => {
-  it("渲染厚霜 404 壳、AppLogo、标题、路径块并触发主次动作回调", () => {
+  it("渲染纯纸抬起 404 壳、AppLogo、标题、路径块并触发主次动作回调", () => {
     const onPrimary = vi.fn();
     const onSecondary = vi.fn();
 
@@ -23,8 +23,8 @@ describe("NotFoundPage", () => {
 
     expect(container.querySelector(".mw-nf")).not.toBeNull();
     const card = container.querySelector(".mw-nf__card")!;
-    expect(card.classList.contains("mw-frost")).toBe(true);
-    expect(card.classList.contains("mw-frost--thick")).toBe(true);
+    expect(card.classList.contains("mw-frost")).toBe(false);
+    expect(card.classList.contains("mw-frost--thick")).toBe(false);
     expect(container.querySelector("svg.mw-logo.mw-nf__logo")).not.toBeNull();
     expect(container.querySelector(".mw-nf__tagline")?.textContent).toBe(
       "AI，你的科研伙伴",

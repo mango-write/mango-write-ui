@@ -12,7 +12,7 @@ import {
 import Button from "../Button.vue";
 import { vScrollFade } from "../../lib/scroll-fade";
 import { vTooltip } from "../../lib/tooltip";
-import { uiMessages } from "../../locale";
+import { useUiI18n } from "../../lib/i18n.js";
 import {
   ADMIN_HEADER_LEAD_TAKEN,
   type AdminDetailPageEmits,
@@ -36,20 +36,11 @@ const emit = defineEmits<AdminDetailPageEmits>();
 const slots = useSlots();
 const instance = getCurrentInstance();
 const leadTaken = inject(ADMIN_HEADER_LEAD_TAKEN, null);
+const { t } = useUiI18n();
 
 const hasBack = computed(() => Boolean(props.backTo || props.showBack));
 
-const resolvedBackLabel = computed(() => {
-  if (props.backLabel) return props.backLabel;
-  const globalProps = instance?.appContext.config.globalProperties as
-    | { $t?: (k: string) => string }
-    | undefined;
-  if (typeof globalProps?.$t === "function") {
-    const res = globalProps.$t("common.admin.back");
-    if (res && res !== "common.admin.back") return res;
-  }
-  return uiMessages["zh-CN"].common.admin.back;
-});
+const resolvedBackLabel = computed(() => props.backLabel || t("common.admin.back"));
 
 function syncLead() {
   if (leadTaken && props.teleport) {

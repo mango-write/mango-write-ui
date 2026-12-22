@@ -41,8 +41,8 @@ const wings: WingRow[] = [
   {
     wing: { zh: "Mobile · 纸与霜 · 掌上版", en: "Mobile · Paper & Frost Touch" },
     spec: "DESIGN-MOBILE.md · mobile-tokens.css",
-    target: { zh: "微信小程序（@mango-write/ui-mp）/ 移动端伴侣", en: "WeChat Mini Program (@mango-write/ui-mp) / Mobile Companion" },
-    geometry: { zh: "44 / 48 / 52px 交互尺寸 · 默认 16px/17px 字号 · 通栏内容流", en: "44 / 48 / 52px interactive sizes · 16px/17px body type · Flush content feeds" },
+    target: { zh: "微信小程序 / uni-app（@mango-write/ui-mp）/ 移动 H5", en: "WeChat Mini Program / uni-app (@mango-write/ui-mp) / Mobile H5" },
+    geometry: { zh: "36 / 44 / 48px 胶囊尺寸 · 默认 15px/16px 字号 · 通栏内容流", en: "36 / 44 / 48px capsule sizes · 15px/16px body/reading type · Flush content feeds" },
     interaction: { zh: "填充输入 · Press-first 阻尼 · 可访问底部抽屉与真实胶囊避让", en: "Filled fields · Press-first damping · Accessible bottom sheets and real capsule clearance" },
   },
 ];
@@ -50,7 +50,7 @@ const wings: WingRow[] = [
 const layers = [
   ["① Palette", "--palette-*", { zh: "原料色板；只给语义层用，组件禁止引用", en: "Raw palette; for the semantic layer only — components must not reference it" }],
   ["② Scale", "--space-* · --size-* · --mp-size-* · --type-* · --mp-type-* · --radius-*", { zh: "与主题无关的刻度（Desktop 默认 + Mobile 触控作用域覆写）", en: "Theme-independent scales (Desktop default + Mobile touch scope overrides)" }],
-  ["③ Semantic", "--bg-* · --text-* · --accent · --danger …", { zh: "语义色；浅色基值 + 深色覆盖", en: "Semantic colors; light-theme base values plus dark overrides" }],
+  ["③ Semantic", "--bg-* · --text-* · --accent / --accent-solid · --danger …", { zh: "语义色；浅色基值 + 深色覆盖（实心主色白字配 --accent-solid*）", en: "Semantic colors; light base values + dark overrides (solid white text pairs with --accent-solid*)" }],
   ["④ Derived", "--fill-* · --border-* · --*-subtle · --focus-*", { zh: "由语义派生的半透明叠层", en: "Translucent overlays derived from semantics" }],
   ["⑤ Domain", "--color-mark-* · --code-* · --lightbox-* · --site-*", { zh: "业务域专用", en: "Reserved for product domains" }],
   ["⑥ Legacy", "--color-brand-* · --material-* …", { zh: "旧名映射，只给存量 app；冻结", en: "Legacy name mapping for existing apps; frozen" }],

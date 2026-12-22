@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, ref, useAttrs, useId, watch } from "vue";
+import { computed, nextTick, ref, useAttrs, useId, watch } from "vue";
 import { vScrollFade } from "../lib/scroll-fade";
-import { uiMessages } from "../locale/index.js";
+import { useUiI18n } from "../lib/i18n.js";
 import type {
   ListboxChangeEvent,
   ListboxOptionAccessor,
@@ -15,7 +15,7 @@ export type {
 };
 
 defineOptions({
-  name: "Listbox",
+  name: "MwListbox",
   inheritAttrs: false,
 });
 
@@ -48,18 +48,10 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const instance = getCurrentInstance();
+const { t } = useUiI18n();
 
 function translate(key: "noMatch" | "empty"): string {
-  const globalT = (instance?.appContext.config.globalProperties as Record<string, any> | undefined)?.$t;
-  const fullKey = `common.select.${key}`;
-  if (typeof globalT === "function") {
-    const res = globalT(fullKey);
-    if (typeof res === "string" && res !== fullKey) {
-      return res;
-    }
-  }
-  return uiMessages["zh-CN"].common.select[key];
+  return t(`common.select.${key}`);
 }
 
 function isSameValue(a: any, b: any): boolean {

@@ -4,11 +4,13 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type Ref,
 } from "react";
+import { areaDurationMs } from "../lib/area-transition";
 import {
   buildCalendarWeeks,
   getWeekdayLabels,
@@ -60,6 +62,9 @@ function setMergedRef<T>(ref: Ref<T> | undefined, value: T | null): void {
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 function resolvePrimaryDate(
   modelValue: CalendarModelValue | undefined,
@@ -131,7 +136,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
 
     const isReadonly = Boolean(readonlyProp || readOnly);
     const effectiveDays = days ?? counts;
-    const { locale: contextLocale } = useUiLocale();
+    const { locale: contextLocale, messages: contextMessages, t } = useUiLocale();
 
     const isValueControlled =
       valueProp !== undefined || modelValue !== undefined;
@@ -161,7 +166,23 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       return contextLocale;
     }, [localeProp, contextLocale]);
 
-    const copy = uiMessages[resolvedLocale].common.calendar;
+    const copy = useMemo(() => {
+    if (localeProp) {
+      return uiMessages[resolvedLocale].common.calendar;
+    }
+    return {
+      chooseDate: t("common.calendar.chooseDate", undefined, contextMessages.common.calendar.chooseDate),
+      prevMonth: t("common.calendar.prevMonth", undefined, contextMessages.common.calendar.prevMonth),
+      nextMonth: t("common.calendar.nextMonth", undefined, contextMessages.common.calendar.nextMonth),
+      prevYear: t("common.calendar.prevYear", undefined, contextMessages.common.calendar.prevYear),
+      chooseMonth: t("common.calendar.chooseMonth", undefined, contextMessages.common.calendar.chooseMonth),
+      year: t("common.calendar.year", undefined, contextMessages.common.calendar.year),
+      nextYear: t("common.calendar.nextYear", undefined, contextMessages.common.calendar.nextYear),
+      today: t("common.calendar.today", undefined, contextMessages.common.calendar.today),
+      backToToday: t("common.calendar.backToToday", undefined, contextMessages.common.calendar.backToToday),
+      clear: t("common.calendar.clear", undefined, contextMessages.common.calendar.clear),
+    };
+  }, [localeProp, resolvedLocale, t, contextMessages]);
 
     const nowRef = useRef<Date | null>(null);
     if (!nowRef.current) {
@@ -374,7 +395,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
         emitViewRange(y, m);
       }
 
-      if (!isSelectedControlled && selectedProp === undefined && defaultSelected !== null) {
+      if (!isSelectedControlled) {
         setUncontrolledSelected(cell.isoDate);
       }
       onSelectedChange?.(cell.isoDate);
@@ -422,6 +443,124 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       onDateSelect?.(chosen);
     };
 
+    const viewKey = `${viewYear}-${viewMonth}`;
+    const calendarGridSnapshot = useMemo(
+      () => ({
+        viewKey,
+        monthLabel,
+        weeks: calendarWeeks,
+      }),
+      [viewKey, monthLabel, calendarWeeks],
+    );
+    const prevSnapshotRef = useRef(calendarGridSnapshot);
+    const isInitialGridMountRef = useRef(true);
+    const [gridTransition, setGridTransition] = useState<{
+      entering: boolean;
+      enterFrom: boolean;
+      leaving: {
+        viewKey: string;
+        monthLabel: string;
+        weeks: CalendarCell[][];
+      } | null;
+      leaveTo: boolean;
+    }>({
+      entering: false,
+      enterFrom: false,
+      leaving: null,
+      leaveTo: false,
+    });
+
+    useIsomorphicLayoutEffect(() => {
+      if (isInitialGridMountRef.current) {
+        isInitialGridMountRef.current = false;
+        prevSnapshotRef.current = calendarGridSnapshot;
+        return;
+      }
+      const prev = prevSnapshotRef.current;
+      prevSnapshotRef.current = calendarGridSnapshot;
+      if (prev.viewKey === calendarGridSnapshot.viewKey) return;
+
+      const dur = areaDurationMs();
+      if (dur <= 0) {
+        setGridTransition({
+          entering: false,
+          enterFrom: false,
+          leaving: null,
+          leaveTo: false,
+        });
+        return;
+      }
+
+      setGridTransition({
+        entering: true,
+        enterFrom: true,
+        leaving: prev,
+        leaveTo: false,
+      });
+
+      let cancelled = false;
+      let raf1: number | null = null;
+      let raf2: number | null = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+
+      const startEnd = () => {
+        if (cancelled) return;
+        setGridTransition((curr) => ({
+          ...curr,
+          enterFrom: false,
+          leaveTo: true,
+        }));
+        timer = setTimeout(() => {
+          if (cancelled) return;
+          setGridTransition({
+            entering: false,
+            enterFrom: false,
+            leaving: null,
+            leaveTo: false,
+          });
+        }, dur);
+      };
+
+      if (typeof requestAnimationFrame === "function") {
+        raf1 = requestAnimationFrame(() => {
+          raf1 = null;
+          if (cancelled) return;
+          raf2 = requestAnimationFrame(() => {
+            raf2 = null;
+            startEnd();
+          });
+        });
+      } else {
+        startEnd();
+      }
+
+      return () => {
+        cancelled = true;
+        if (raf1 !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(raf1);
+        }
+        if (raf2 !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(raf2);
+        }
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
+      };
+    }, [calendarGridSnapshot]);
+
+    const enterGridClass = gridTransition.entering
+      ? cx(
+          "mw-calendar-fade-enter-active",
+          gridTransition.enterFrom && "mw-calendar-fade-enter-from",
+        )
+      : undefined;
+    const leaveGridClass = gridTransition.leaving
+      ? cx(
+          "mw-calendar-fade-leave-active",
+          gridTransition.leaveTo && "mw-calendar-fade-leave-to",
+        )
+      : undefined;
+
     return (
       <div
         {...restAttrs}
@@ -465,7 +604,125 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
               <div className="mw-calendar__month-grid">
                 {monthNames.map((label, idx) => {
                   const selected = idx === viewMonth && effectivePickerYear === viewYear;
-                  return (
+                  const viewKey = `${viewYear}-${viewMonth}`;
+    const calendarGridSnapshot = useMemo(
+      () => ({
+        viewKey,
+        monthLabel,
+        weeks: calendarWeeks,
+      }),
+      [viewKey, monthLabel, calendarWeeks],
+    );
+    const prevSnapshotRef = useRef(calendarGridSnapshot);
+    const isInitialGridMountRef = useRef(true);
+    const [gridTransition, setGridTransition] = useState<{
+      entering: boolean;
+      enterFrom: boolean;
+      leaving: {
+        viewKey: string;
+        monthLabel: string;
+        weeks: CalendarCell[][];
+      } | null;
+      leaveTo: boolean;
+    }>({
+      entering: false,
+      enterFrom: false,
+      leaving: null,
+      leaveTo: false,
+    });
+
+    useIsomorphicLayoutEffect(() => {
+      if (isInitialGridMountRef.current) {
+        isInitialGridMountRef.current = false;
+        prevSnapshotRef.current = calendarGridSnapshot;
+        return;
+      }
+      const prev = prevSnapshotRef.current;
+      prevSnapshotRef.current = calendarGridSnapshot;
+      if (prev.viewKey === calendarGridSnapshot.viewKey) return;
+
+      const dur = areaDurationMs();
+      if (dur <= 0) {
+        setGridTransition({
+          entering: false,
+          enterFrom: false,
+          leaving: null,
+          leaveTo: false,
+        });
+        return;
+      }
+
+      setGridTransition({
+        entering: true,
+        enterFrom: true,
+        leaving: prev,
+        leaveTo: false,
+      });
+
+      let cancelled = false;
+      let raf1: number | null = null;
+      let raf2: number | null = null;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+
+      const startEnd = () => {
+        if (cancelled) return;
+        setGridTransition((curr) => ({
+          ...curr,
+          enterFrom: false,
+          leaveTo: true,
+        }));
+        timer = setTimeout(() => {
+          if (cancelled) return;
+          setGridTransition({
+            entering: false,
+            enterFrom: false,
+            leaving: null,
+            leaveTo: false,
+          });
+        }, dur);
+      };
+
+      if (typeof requestAnimationFrame === "function") {
+        raf1 = requestAnimationFrame(() => {
+          raf1 = null;
+          if (cancelled) return;
+          raf2 = requestAnimationFrame(() => {
+            raf2 = null;
+            startEnd();
+          });
+        });
+      } else {
+        startEnd();
+      }
+
+      return () => {
+        cancelled = true;
+        if (raf1 !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(raf1);
+        }
+        if (raf2 !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(raf2);
+        }
+        if (timer !== null) {
+          clearTimeout(timer);
+        }
+      };
+    }, [calendarGridSnapshot]);
+
+    const enterGridClass = gridTransition.entering
+      ? cx(
+          "mw-calendar-fade-enter-active",
+          gridTransition.enterFrom && "mw-calendar-fade-enter-from",
+        )
+      : undefined;
+    const leaveGridClass = gridTransition.leaving
+      ? cx(
+          "mw-calendar-fade-leave-active",
+          gridTransition.leaveTo && "mw-calendar-fade-leave-to",
+        )
+      : undefined;
+
+    return (
                     <button key={idx} type="button" className="mw-calendar__month-option" aria-pressed={selected} disabled={disabled} onClick={() => pickMonth(idx)}>
                       {renderMonth ? renderMonth({ label, month: idx + 1, year: effectivePickerYear, selected }) : label}
                     </button>
@@ -503,8 +760,8 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
 
         <div className="mw-calendar__body">
           <div
-            key={`${viewYear}-${viewMonth}`}
-            className="mw-calendar__grid"
+            key={viewKey}
+            className={cx("mw-calendar__grid", enterGridClass)}
             role="grid"
             aria-label={monthLabel}
           >
@@ -558,6 +815,49 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
               )),
             )}
           </div>
+          {gridTransition.leaving ? (
+            <div
+              key={`leave-${gridTransition.leaving.viewKey}`}
+              className={cx("mw-calendar__grid", leaveGridClass)}
+              aria-hidden="true"
+              inert={true}
+            >
+              {gridTransition.leaving.weeks.flatMap((week) =>
+                week.map((cell) => hideOutsideDays && cell.otherMonth ? (
+                  <span key={cell.isoDate} aria-hidden="true" />
+                ) : (
+                  <button
+                    key={cell.isoDate}
+                    type="button"
+                    tabIndex={-1}
+                    className={cx(
+                      "mw-calendar__day",
+                      "mw-date-picker__day",
+                      "mw-tabular",
+                      cell.otherMonth && "mw-calendar__day--other-month",
+                      cell.today && "mw-calendar__day--today",
+                      cell.selected && "mw-calendar__day--selected",
+                      cell.inRange && "mw-calendar__day--in-range",
+                      cell.heat === 1 &&
+                        !cell.selected &&
+                        "mw-calendar__day--heat-1",
+                      cell.heat === 2 &&
+                        !cell.selected &&
+                        "mw-calendar__day--heat-2",
+                      cell.disabled && "mw-calendar__day--disabled",
+                      !cell.otherMonth &&
+                        Boolean(effectiveDays) &&
+                        cell.count === 0 &&
+                        "mw-calendar__day--muted",
+                    )}
+                    disabled={cell.disabled}
+                  >
+                    {renderDay ? renderDay({ cell }) : cell.day}
+                  </button>
+                )),
+              )}
+            </div>
+          ) : null}
         </div>
         {renderFooter?.(titleContext)}
       </div>

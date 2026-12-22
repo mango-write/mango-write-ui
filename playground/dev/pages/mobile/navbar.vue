@@ -37,7 +37,7 @@ const code = computed(() =>
 <template>
   <MpDocPage slug="navbar" :code="code" :api="mobileApi.navbar" :guidelines="[
     { kind: 'do', zh: '<strong>唯一顶部导航原则</strong>：一级页交由微信原生顶栏承载，空间切换放入内容流 MpPageHeader #eyebrow；沉浸式二级页最多在左上角放置一颗 44×44px 霜面返回圆钮（MpBackButton）。', en: '<strong>Single top-nav rule</strong>: top-level pages use the native WeChat bar with space context in MpPageHeader #eyebrow; custom-nav secondary pages place at most one 44×44px frost MpBackButton in the top-left.' },
-    { kind: 'do', zh: '<strong>底部单轨编排</strong>（MpTabBar）：导航、主操作圆钮（#action）与 AI 输入器（collapsed + #composer）共享同一条底部悬浮轨道，绝不垂直叠两层底栏。', en: '<strong>Single bottom rail</strong> (MpTabBar): tabs, trailing action orb (#action), and inline AI composer (collapsed + #composer) share one floating rail—never stack two bottom bars.' },
+    { kind: 'do', zh: '<strong>底部单轨编排</strong>（MpTabBar）：导航、主操作圆钮（#action）与 AI 输入器（collapsed + #composer）共享同一条底部悬浮轨道，绝不垂直叠两层底栏；条件挂载时配 hasAction / hasComposer（MpPageHeader 配 hasEyebrow / hasTrailing）。', en: '<strong>Single bottom rail</strong> (MpTabBar): tabs, trailing action orb (#action), and inline AI composer (collapsed + #composer) share one floating rail—never stack two bottom bars; pair conditional slots with hasAction / hasComposer (and hasEyebrow / hasTrailing on MpPageHeader).' },
     { kind: 'dont', zh: '不自绘与微信胶囊争抢顶栏空间的自建导航条；无真实未读通知时不展示红色数字角标。', en: 'Never build a custom top navbar that competes with the WeChat capsule; only show badges for real unread notifications.' },
   ]">
     <div class="mp-field">
