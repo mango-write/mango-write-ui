@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import { useMpOverlay } from "../lib/use-mp-overlay.js";
 
 defineOptions({
@@ -7,6 +8,7 @@ defineOptions({
   inheritAttrs: true,
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
+const messages = useMpMessages();
 
 export interface MpActionSheetOption {
   label: string;
@@ -27,9 +29,9 @@ export interface MpActionSheetProps {
 
 const props = withDefaults(defineProps<MpActionSheetProps>(), {
   open: false,
-  title: "请选择操作",
+  title: undefined,
   subtitle: undefined,
-  cancelLabel: "取消",
+  cancelLabel: undefined,
   contained: false,
 });
 const emit = defineEmits<{
@@ -38,6 +40,8 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 const panel = ref<HTMLElement | null>(null);
+const resolvedTitle = computed(() => props.title ?? messages.value.mp.actionSheetTitle);
+const resolvedCancelLabel = computed(() => props.cancelLabel ?? messages.value.confirm.reject);
 
 function close(): void {
   emit("update:open", false);
@@ -72,17 +76,17 @@ const { layerZ, rendered, closing } = useMpOverlay({
   >
     <div
       ref="panel"
-      class="mw-mp-action-sheet mw-frost--thick"
+      class="mw-mp-action-sheet mw-frost mw-frost--thick"
       :class="{ 'mw-mp-action-sheet--closing': closing }"
       role="dialog"
       aria-modal="true"
-      :aria-label="title"
+      :aria-label="resolvedTitle"
       tabindex="-1"
       @click.stop
     >
       <div class="mw-mp-sheet__handle-bar" aria-hidden="true"><span class="mw-mp-sheet__handle" /></div>
-      <div v-if="title || subtitle" class="mw-mp-action-sheet__header">
-        <span v-if="title" class="mw-mp-action-sheet__title">{{ title }}</span>
+      <div v-if="resolvedTitle || subtitle" class="mw-mp-action-sheet__header">
+        <span v-if="resolvedTitle" class="mw-mp-action-sheet__title">{{ resolvedTitle }}</span>
         <span v-if="subtitle" class="mw-mp-action-sheet__desc">{{ subtitle }}</span>
       </div>
       <div class="mw-mp-action-sheet__list">
@@ -109,7 +113,7 @@ const { layerZ, rendered, closing } = useMpOverlay({
           data-testid="mp-action-sheet-cancel"
           @click="close"
         >
-          {{ cancelLabel }}
+          {{ resolvedCancelLabel }}
         </button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import MpBadge from "./components/MpBadge.vue";
 import MpBackButton from "./components/MpBackButton.vue";
 import MpButton from "./components/MpButton.vue";
 import MpCell from "./components/MpCell.vue";
@@ -15,6 +16,7 @@ import MpSearchBar from "./components/MpSearchBar.vue";
 import MpSwitch from "./components/MpSwitch.vue";
 import MpTabBar from "./components/MpTabBar.vue";
 import MpTag from "./components/MpTag.vue";
+import MpTextarea from "./components/MpTextarea.vue";
 import MpThemeProvider from "./components/MpThemeProvider.vue";
 
 describe("@mango-write/ui-mp primitives", () => {
@@ -79,6 +81,7 @@ describe("@mango-write/ui-mp primitives", () => {
     expect(tabs.find(".mw-mp-tabbar").classes()).toContain("mw-mp-tabbar--collapsed");
     expect(tabs.find("#inline-composer").exists()).toBe(true);
     expect(tabs.find("#quick-add").exists()).toBe(true);
+    expect(tabs.find(".mw-mp-tabbar-rail__composer").classes()).toContain("mw-frost");
     expect(tabs.find(".mw-mp-tabbar-rail__composer").classes()).not.toContain("mw-mp-tabbar-rail__slot--hidden");
     expect(tabs.find(".mw-mp-tabbar-rail__action").classes()).toContain("mw-mp-tabbar-rail__slot--hidden");
     expect(tabs.find(".mw-mp-tabbar-rail__action").attributes("aria-hidden")).toBe("true");
@@ -99,6 +102,9 @@ describe("@mango-write/ui-mp primitives", () => {
     expect(button.attributes("aria-describedby")).toBe("save-hint");
     expect(button.attributes("aria-busy")).toBe("true");
     expect(button.findComponent(MpIcon).props("name")).toBe("loading");
+    expect(button.findComponent(MpIcon).props("size")).toBe(18);
+    await button.setProps({ size: "lg" });
+    expect(button.findComponent(MpIcon).props("size")).toBe(22);
     await button.trigger("click");
     expect(button.emitted("click")).toBeUndefined();
 
@@ -156,7 +162,7 @@ describe("@mango-write/ui-mp primitives", () => {
     const cell = mount(MpCell, { props: { title: "记录", selectable: true, selected: true } });
     expect(cell.attributes("role")).toBe("option");
     expect(cell.attributes("aria-selected")).toBe("true");
-    await cell.trigger("keyup", { key: " " });
+    await cell.trigger("keydown", { key: " " });
     expect(cell.emitted("click")).toHaveLength(1);
     const group = mount(MpCellGroup, { slots: { default: "<div>内容</div>" } });
     expect(group.classes()).toContain("mw-mp-cell-group--grouped");
@@ -214,5 +220,82 @@ describe("@mango-write/ui-mp primitives", () => {
 
     await provider.setProps({ frostPreset: "solid" });
     expect(provider.classes()).toContain("mw-frost-solid");
+  });
+
+  it("supports MpTextarea, MpBadge, readonly input blocking, @confirm dedupe, has* slots, and en-US locale", async () => {
+    const badge = mount(MpBadge, { props: { value: 120, max: 99, ariaLabel: "未读消息" } });
+    expect(badge.text()).toBe("99+");
+    expect(badge.attributes("aria-label")).toBe("未读消息");
+
+    const textarea = mount(MpTextarea, {
+      props: { modelValue: "初始文本", maxlength: 50, readonly: true },
+    });
+    expect(textarea.classes()).toContain("is-readonly");
+    expect(textarea.attributes("data-readonly")).toBe("true");
+    expect(textarea.find("textarea").classes()).toContain("is-readonly");
+    expect(textarea.find("textarea").attributes("aria-readonly")).toBe("true");
+    expect(textarea.find(".mw-mp-textarea__count").text()).toBe("4 / 50");
+    textarea.find("textarea").element.dispatchEvent(Object.assign(new Event("input"), { detail: { value: "篡改" } }));
+    expect(textarea.emitted("update:modelValue")).toBeUndefined();
+
+    const roInput = mount(MpInput, { props: { modelValue: "只读", readonly: true, clearable: true } });
+    expect(roInput.classes()).toContain("is-readonly");
+    expect(roInput.find("input").classes()).toContain("is-readonly");
+    expect(roInput.find('[data-testid="mp-input-clear"]').exists()).toBe(false);
+    roInput.find("input").element.dispatchEvent(Object.assign(new Event("input"), { detail: { value: "新值" } }));
+    await roInput.find("input").trigger("confirm", { detail: { value: "新值" } });
+    expect(roInput.emitted("update:modelValue")).toBeUndefined();
+    expect(roInput.emitted("enter")).toBeUndefined();
+
+    const confirmInput = mount(MpInput, { props: { modelValue: "检索词" } });
+    await confirmInput.find("input").trigger("keydown", { key: "Enter" });
+    await confirmInput.find("input").trigger("confirm", { detail: { value: "检索词" } });
+    expect(confirmInput.emitted("enter")).toEqual([["检索词"]]);
+
+    const search = mount(MpSearchBar, { props: { modelValue: "RAG" } });
+    await search.find("input").trigger("confirm", { detail: { value: "RAG 2" } });
+    await search.find("input").trigger("keydown", { key: "Enter" });
+    expect(search.emitted("search")).toEqual([["RAG 2"]]);
+
+    const hiddenCell = mount(MpCell, {
+      props: { title: "条目", hasLead: false, hasMeta: false, hasEnd: false },
+      slots: { lead: "<span>L</span>", meta: "<span>M</span>", end: "<span>E</span>" },
+    });
+    expect(hiddenCell.find(".mw-mp-cell__lead").exists()).toBe(false);
+    expect(hiddenCell.find(".mw-mp-cell__meta").exists()).toBe(false);
+    expect(hiddenCell.find(".mw-mp-cell__end").exists()).toBe(false);
+
+    const hiddenGroup = mount(MpCellGroup, {
+      props: { hasHeader: false, hasFooter: false },
+      slots: { header: "<span>H</span>", footer: "<span>F</span>", default: "<div>C</div>" },
+    });
+    expect(hiddenGroup.find(".mw-mp-cell-group__header").exists()).toBe(false);
+    expect(hiddenGroup.find(".mw-mp-cell-group__footer").exists()).toBe(false);
+
+    const hiddenHeader = mount(MpPageHeader, {
+      props: { title: "标题", hasEyebrow: false, hasTrailing: false },
+      slots: { eyebrow: "<span>E</span>", trailing: "<span>T</span>" },
+    });
+    expect(hiddenHeader.find(".mw-mp-page-header__eyebrow").exists()).toBe(false);
+    expect(hiddenHeader.find(".mw-mp-page-header__trailing").exists()).toBe(false);
+
+    const hiddenEmpty = mount(MpEmpty, {
+      props: { hasAction: false },
+      slots: { action: "<button>A</button>" },
+    });
+    expect(hiddenEmpty.find(".mw-mp-empty__action").exists()).toBe(false);
+
+    const enProvider = mount(MpThemeProvider, {
+      props: { locale: "en-US", debugHitArea: true },
+      slots: {
+        default: `<MpBackButton /><MpEmpty status="error" /><MpLoading /><MpSearchBar />`,
+      },
+      global: { components: { MpBackButton, MpEmpty, MpLoading, MpSearchBar } },
+    });
+    expect(enProvider.classes()).toContain("mw-mp-debug-hit");
+    expect(enProvider.find('[data-testid="mp-nav-back"]').attributes("aria-label")).toBe("Back");
+    expect(enProvider.find('[data-testid="mp-empty-retry"]').text()).toBe("Retry");
+    expect(enProvider.find(".mw-mp-loading").text()).toContain("Loading…");
+    expect(enProvider.find('[data-testid="mp-search-input"]').attributes("placeholder")).toBe("Search…");
   });
 });

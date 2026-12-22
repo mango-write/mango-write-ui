@@ -6,6 +6,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from "../lib/mp-theme.js";
+import { provideMpLocale } from "../lib/mp-locale.js";
 
 defineOptions({
   name: "MwMpThemeProvider",
@@ -21,6 +22,7 @@ export interface MpThemeProviderProps {
   theme?: ThemePreference;
   frostPreset?: MpFrostPreset;
   systemDark?: boolean;
+  locale?: string;
   debugHitArea?: boolean;
   safeTop?: string;
   safeBottom?: string;
@@ -33,6 +35,7 @@ const props = withDefaults(defineProps<MpThemeProviderProps>(), {
   theme: "light",
   frostPreset: "balanced",
   systemDark: false,
+  locale: undefined,
   debugHitArea: false,
   safeTop: undefined,
   safeBottom: undefined,
@@ -48,6 +51,7 @@ const emit = defineEmits<{
 }>();
 
 const ctx = provideMpTheme(props.theme, props.frostPreset);
+provideMpLocale(computed(() => props.locale));
 
 const runtimeWidth = ref<number | undefined>(undefined);
 const runtimeHeight = ref<number | undefined>(undefined);
@@ -183,7 +187,7 @@ const rootStyle = computed(() => {
     :data-frost-preset="ctx.frostPreset.value"
     :data-viewport-mode="viewportMode"
     :data-orientation="orientation"
-    :style="[rootStyle, $attrs.style]"
+    :style="rootStyle"
   >
     <slot :theme="ctx.resolved.value" :set-theme="ctx.setTheme" :toggle-theme="ctx.toggleTheme" />
   </div>

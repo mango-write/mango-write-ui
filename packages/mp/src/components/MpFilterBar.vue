@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import MpFilterChip from "./MpFilterChip.vue";
 
 defineOptions({
@@ -8,6 +9,7 @@ defineOptions({
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
 const attrs = useAttrs();
+const messages = useMpMessages();
 
 export interface MpFilterBarItem {
   id: string;
@@ -21,12 +23,13 @@ export interface MpFilterBarProps {
   ariaLabel?: string;
 }
 
-withDefaults(defineProps<MpFilterBarProps>(), { ariaLabel: "筛选内容" });
+const props = withDefaults(defineProps<MpFilterBarProps>(), { ariaLabel: undefined });
 const emit = defineEmits<{ "update:modelValue": [id: string] }>();
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? messages.value.mp.filterAriaLabel);
 </script>
 
 <template>
-  <div :data-testid="attrs['data-testid']" class="mw-mp-filter-bar" role="group" :aria-label="ariaLabel">
+  <div :data-testid="attrs['data-testid']" class="mw-mp-filter-bar" role="group" :aria-label="resolvedAriaLabel">
     <MpFilterChip
       v-for="item in items"
       :key="item.id"

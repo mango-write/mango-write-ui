@@ -10,23 +10,55 @@
   height: var(--mp-back-btn-size);
   margin: 0;
   padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-full);
   color: var(--text-primary);
   cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.mw-mp-back-btn::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: transparent;
+  pointer-events: none;
+  content: "";
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-mp-back-btn::after {
+  border: 0;
+  content: none;
+}
+
+.mw-mp-back-btn .mw-mp-icon {
+  position: relative;
+  z-index: var(--z-raised);
 }
 
 .mw-mp-back-btn--contained {
   position: absolute;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-back-btn:hover::before {
+    background-color: var(--fill-subtle);
+  }
+}
+
 .mw-mp-back-btn:active,
 .mw-mp-back-btn.is-pressed {
-  background-color: var(--fill-default);
   transform: scale(var(--mp-press-scale));
 }
 
+.mw-mp-back-btn:active::before,
+.mw-mp-back-btn.is-pressed::before {
+  background-color: var(--fill-default);
+}
+
 .mw-mp-tabbar-rail {
+  --mw-mp-collapse-scale: 0.75;
   position: fixed;
   top: auto;
   right: var(--mp-float-inset);
@@ -102,9 +134,7 @@
   background-color: var(--accent-subtle);
   pointer-events: none;
   will-change: transform;
-  transition:
-    transform var(--speed-medium) var(--ease-emphasized),
-    width var(--speed-medium) var(--ease-emphasized);
+  transition: transform var(--speed-medium) var(--ease-emphasized);
 }
 
 .mw-mp-tabbar-expand {
@@ -124,7 +154,7 @@
   background-color: transparent;
   color: var(--text-primary);
   opacity: 0;
-  transform: scale(0.75);
+  transform: scale(var(--mw-mp-collapse-scale));
   cursor: pointer;
   pointer-events: none;
   will-change: opacity, transform;
@@ -132,6 +162,12 @@
     opacity var(--duration-fast) var(--ease-exit),
     transform var(--duration-base) var(--ease-exit),
     background-color var(--duration-fast) var(--ease-standard);
+}
+
+.mw-mp-tabbar-expand::after,
+.mw-mp-tabbar__item::after {
+  border: 0;
+  content: none;
 }
 
 .mw-mp-tabbar-expand--visible {
@@ -142,6 +178,12 @@
     opacity var(--duration-base) var(--ease-enter) var(--duration-instant),
     transform var(--speed-medium) var(--ease-emphasized),
     background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-tabbar-expand--visible:hover {
+    background-color: var(--fill-subtle);
+  }
 }
 
 .mw-mp-tabbar-expand--visible:active,
@@ -160,8 +202,6 @@
   pointer-events: none;
   transition:
     flex-grow var(--speed-medium) var(--ease-emphasized),
-    flex-basis var(--speed-medium) var(--ease-emphasized),
-    margin-left var(--speed-medium) var(--ease-emphasized),
     opacity var(--duration-base) var(--ease-standard);
 }
 
@@ -179,10 +219,23 @@
 .mw-mp-tabbar-rail__composer {
   flex: 1;
   min-width: 0;
+  border-radius: var(--radius-full);
   opacity: 1;
   pointer-events: auto;
   will-change: opacity;
   transition: opacity var(--duration-base) var(--ease-enter) var(--duration-instant);
+}
+
+.mw-mp-tabbar-rail__composer > mp-composer,
+.mw-mp-tabbar-rail__composer > view {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.mw-mp-tabbar-rail__composer .mw-mp-composer--inline {
+  border-color: transparent;
+  background-color: transparent;
 }
 
 .mw-mp-tabbar-rail__action {
@@ -198,11 +251,17 @@
     transform var(--speed-medium) var(--ease-emphasized);
 }
 
+.mw-mp-tabbar-rail__action > view {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-rail-gap);
+}
+
 .mw-mp-tabbar-rail__action.mw-mp-tabbar-rail__slot--hidden {
   position: absolute;
   right: 0;
   opacity: 0;
-  transform: scale(0.75);
+  transform: scale(var(--mw-mp-collapse-scale));
   pointer-events: none;
   transition:
     opacity var(--duration-fast) var(--ease-exit),
@@ -263,8 +322,14 @@
 
 .mw-mp-tabbar__item--active,
 .mw-mp-tabbar__item.is-active {
-  color: var(--text-accent);
+  color: var(--mp-text-accent);
   font-weight: var(--weight-semibold);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-tabbar__item:hover {
+    color: var(--text-primary);
+  }
 }
 
 .mw-mp-tabbar__item:active,
@@ -291,6 +356,8 @@
 
 .mw-mp-root--landscape .mw-mp-tabbar__nav {
   min-width: calc(var(--mp-tabbar-h-landscape) * 3);
+  padding-top: calc(var(--space-0-5) - var(--border-width));
+  padding-bottom: calc(var(--space-0-5) - var(--border-width));
 }
 
 .mw-mp-root--landscape .mw-mp-tabbar-rail__side {
@@ -314,12 +381,13 @@
 
 .mw-mp-root--landscape .mw-mp-tabbar__item {
   flex-direction: row;
-  min-height: calc(var(--mp-tabbar-h-landscape) - var(--space-1) * 2);
+  min-height: var(--mp-touch-min);
   gap: var(--space-1-5);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mw-mp-back-btn,
+  .mw-mp-back-btn::before,
   .mw-mp-tabbar,
   .mw-mp-tabbar__nav,
   .mw-mp-tabbar__indicator,

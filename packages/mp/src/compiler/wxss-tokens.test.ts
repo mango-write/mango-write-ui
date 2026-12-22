@@ -24,7 +24,9 @@ describe("compileWxssTokens (var.css + mobile-tokens.css -> mp-tokens.wxss)", ()
   });
 
   it("uses pure WXSS class/tag selectors in .wxss and scopes .css to page / .mw-mp-root without bare :root", () => {
-    expect(result.wxss).toContain("page,\n.mw-mp-root,\n.mw-theme-light {");
+    expect(result.wxss).toContain(
+      "page,\n.mw-mp-root,\npage.mw-theme-light,\n.mw-mp-root.mw-theme-light,\n.mw-theme-light {",
+    );
     expect(result.wxss).toContain(
       "page.mw-theme-dark,\n.mw-mp-root.mw-theme-dark,\n.mw-theme-dark {",
     );
@@ -33,7 +35,20 @@ describe("compileWxssTokens (var.css + mobile-tokens.css -> mp-tokens.wxss)", ()
       "page:not(.mw-theme-light),\n  .mw-mp-root:not(.mw-theme-light) {",
     );
     expect(result.css).not.toMatch(/:root\b/);
+    expect(result.css).toContain('page[data-theme="light"]');
+    expect(result.css).toContain('.mw-mp-root[data-theme="light"]');
     expect(result.css).toContain('.mw-mp-root[data-theme="dark"]');
+  });
+
+  it("emits light-scope --mp-frost-bg* overrides so forced light overrides outer dark scope", () => {
+    const lightIdx = result.wxss.indexOf("page,\n.mw-mp-root,\npage.mw-theme-light,");
+    const darkIdx = result.wxss.indexOf("page.mw-theme-dark,\n.mw-mp-root.mw-theme-dark,");
+    const lightBlock = result.wxss.slice(lightIdx, darkIdx);
+    expect(lightBlock).toContain("--mp-frost-bg: rgba(252, 250, 247, 0.922);");
+    expect(lightBlock).toContain("--mp-frost-bg-thick: rgba(252, 250, 247, 0.9496);");
+    const darkBlock = result.wxss.slice(darkIdx);
+    expect(darkBlock).toContain("--mp-frost-bg: rgba(34, 32, 30, 0.922);");
+    expect(darkBlock).toContain("--mp-frost-specular: none;");
   });
 
   it("bakes color-mix() and rgb(var(--ink-rgb) / alpha) distinctly per light and dark theme", () => {

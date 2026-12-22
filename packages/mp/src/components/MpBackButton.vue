@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import MpIcon, { type MpIconName } from "./MpIcon.vue";
 
 defineOptions({
@@ -8,6 +9,7 @@ defineOptions({
   options: { styleIsolation: "shared", virtualHost: true },
 } as any);
 const attrs = useAttrs();
+const messages = useMpMessages();
 
 export interface MpBackButtonProps {
   contained?: boolean;
@@ -15,12 +17,13 @@ export interface MpBackButtonProps {
   icon?: MpIconName;
 }
 
-withDefaults(defineProps<MpBackButtonProps>(), {
+const props = withDefaults(defineProps<MpBackButtonProps>(), {
   contained: false,
-  ariaLabel: "返回",
+  ariaLabel: undefined,
   icon: "chevron-left",
 });
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const resolvedAriaLabel = computed(() => props.ariaLabel ?? messages.value.mp.back);
 </script>
 
 <template>
@@ -31,7 +34,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
     class="mw-mp-back-btn mw-frost"
     :class="{ 'mw-mp-back-btn--contained': contained }"
     hover-class="is-pressed"
-    :aria-label="ariaLabel"
+    :aria-label="resolvedAriaLabel"
     @click="emit('click', $event)"
   >
     <MpIcon :name="icon" :size="22" />

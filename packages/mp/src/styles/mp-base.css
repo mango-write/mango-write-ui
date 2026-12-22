@@ -90,8 +90,11 @@ page,
 }
 
 .mw-mp-root .mw-frost {
-  background-color: var(--frost-bg);
-  background-image: var(--frost-specular);
+  --text-tertiary: var(--text-secondary);
+  --mp-text-tertiary: var(--text-secondary);
+  --mp-text-meta: var(--text-secondary);
+  background-color: var(--mp-frost-bg);
+  background-image: var(--mp-frost-specular);
   backdrop-filter: var(--frost-blur);
   -webkit-backdrop-filter: var(--frost-blur);
   border: var(--border-width) solid var(--frost-border);
@@ -100,8 +103,11 @@ page,
 }
 
 .mw-mp-root .mw-frost--thick {
-  background-color: var(--frost-bg-thick);
-  background-image: var(--frost-specular);
+  --text-tertiary: var(--text-secondary);
+  --mp-text-tertiary: var(--text-secondary);
+  --mp-text-meta: var(--text-secondary);
+  background-color: var(--mp-frost-bg-thick);
+  background-image: var(--mp-frost-specular);
   backdrop-filter: var(--frost-blur-thick);
   -webkit-backdrop-filter: var(--frost-blur-thick);
   border: var(--border-width) solid var(--frost-border);
@@ -111,19 +117,19 @@ page,
 
 /* 静态烘焙的三档霜不透明度预设与实底降级（全 WXSS / Skyline 兼容，无动态 calc） */
 .mw-mp-root.mw-frost-clear .mw-frost {
-  background-color: var(--frost-bg-clear);
+  background-color: var(--mp-frost-bg-clear);
 }
 
 .mw-mp-root.mw-frost-clear .mw-frost--thick {
-  background-color: var(--frost-bg-thick-clear);
+  background-color: var(--mp-frost-bg-thick-clear);
 }
 
 .mw-mp-root.mw-frost-tinted .mw-frost {
-  background-color: var(--frost-bg-tinted);
+  background-color: var(--mp-frost-bg-tinted);
 }
 
 .mw-mp-root.mw-frost-tinted .mw-frost--thick {
-  background-color: var(--frost-bg-thick-tinted);
+  background-color: var(--mp-frost-bg-thick-tinted);
 }
 
 .mw-mp-root.mw-frost-solid .mw-frost,
@@ -132,6 +138,17 @@ page,
   background-image: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.mw-mp-root.mw-mp-debug-hit .mw-mp-btn,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-filter-chip,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-switch,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-back-btn,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-tabbar__item,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-tabbar-expand,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-sheet__close,
+.mw-mp-root.mw-mp-debug-hit .mw-mp-toast__close {
+  outline: var(--border-width) dashed var(--accent-border);
 }
 
 .mw-mp-field {
@@ -145,8 +162,13 @@ page,
   transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.mw-mp-field.is-focused,
-.mw-mp-field:focus-within {
+.mw-mp-field.is-readonly {
+  background-color: var(--control-bg-readonly);
+  color: var(--text-primary);
+}
+
+.mw-mp-field.is-focused:not(.is-readonly):not(.is-disabled),
+.mw-mp-field:focus-within:not(.is-readonly):not(.is-disabled) {
   outline: none;
   border-color: var(--accent-border);
   background-color: var(--control-bg-hover);
@@ -162,6 +184,18 @@ page,
   background-color: var(--fill-subtle);
   color: var(--text-disabled);
   opacity: var(--opacity-disabled);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mw-mp-root .mw-frost,
+  .mw-mp-root .mw-frost--thick,
+  .mw-mp-root.mw-frost-clear .mw-frost,
+  .mw-mp-root.mw-frost-clear .mw-frost--thick,
+  .mw-mp-root.mw-frost-tinted .mw-frost,
+  .mw-mp-root.mw-frost-tinted .mw-frost--thick {
+    background-color: var(--frost-fallback);
+    background-image: none;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

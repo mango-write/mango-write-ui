@@ -67,6 +67,7 @@ const resolvedVariant = computed<MpButtonVariant>(() => {
 });
 const resolvedSeverity = computed(() => (props.severity === "warn" ? "warning" : props.severity));
 const isFluid = computed(() => Boolean(props.fluid || props.block));
+const loadingIconSize = computed(() => (props.size === "sm" ? 18 : props.size === "lg" ? 22 : 20));
 
 const rootClasses = computed(() => [
   "mw-mp-btn",
@@ -105,7 +106,7 @@ function onClick(event: MouseEvent): void {
     :aria-label="ariaLabel || label"
     @click="onClick"
   >
-    <MpIcon v-if="loading" name="loading" :size="22" spin class="mw-mp-btn__spinner" />
+    <MpIcon v-if="loading" name="loading" :size="loadingIconSize" spin class="mw-mp-btn__spinner" />
     <slot>
       <span v-if="label">{{ label }}</span>
     </slot>

@@ -69,6 +69,14 @@
   gap: var(--space-3);
 }
 
+.mw-mp-sheet__header > view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
 .mw-mp-sheet__title-wrap {
   display: flex;
   flex-direction: column;
@@ -114,6 +122,21 @@
   content: "";
 }
 
+.mw-mp-sheet__close::after,
+.mw-mp-action-sheet__item::after,
+.mw-mp-action-sheet__cancel::after,
+.mw-mp-dialog__btn::after,
+.mw-mp-toast__close::after {
+  border: 0;
+  content: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-sheet__close:hover {
+    background-color: var(--fill-strong);
+  }
+}
+
 .mw-mp-sheet__close:active,
 .mw-mp-sheet__close.is-pressed {
   background-color: var(--fill-strong);
@@ -134,12 +157,23 @@
   gap: var(--space-2-5);
 }
 
-.mw-mp-sheet__footer > .mw-mp-btn,
-.mw-mp-sheet__footer > mp-button {
-  flex: 1;
+.mw-mp-sheet__footer > view {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-2-5);
 }
 
-.mw-mp-sheet__footer > mp-button .mw-mp-btn {
+.mw-mp-sheet__footer > .mw-mp-btn,
+.mw-mp-sheet__footer > mp-button,
+.mw-mp-sheet__footer > view > .mw-mp-btn,
+.mw-mp-sheet__footer > view > mp-button {
+  flex: 1;
+  min-width: 0;
+}
+
+.mw-mp-sheet__footer > mp-button .mw-mp-btn,
+.mw-mp-sheet__footer > view > mp-button .mw-mp-btn {
   display: flex;
   width: 100%;
 }
@@ -197,17 +231,35 @@
   font-weight: var(--weight-medium);
 }
 
-.mw-mp-action-sheet__item:active,
-.mw-mp-action-sheet__item.is-pressed,
-.mw-mp-action-sheet__cancel:active,
-.mw-mp-action-sheet__cancel.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-action-sheet__item:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-action-sheet__cancel:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--fill-default);
+  }
+}
+
+.mw-mp-action-sheet__item:active:not(.is-disabled):not(:disabled),
+.mw-mp-action-sheet__item.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-action-sheet__cancel:active:not(.is-disabled):not(:disabled),
+.mw-mp-action-sheet__cancel.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--fill-strong);
   transform: scale(var(--mp-press-scale-subtle));
 }
 
 .mw-mp-action-sheet__item--danger {
   background-color: var(--danger-subtle);
-  color: var(--danger-text);
+  color: var(--mp-danger-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-action-sheet__item--danger:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--danger-subtle);
+  }
+}
+
+.mw-mp-action-sheet__item--danger:active:not(.is-disabled):not(:disabled),
+.mw-mp-action-sheet__item--danger.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--danger-subtle);
 }
 
 .mw-mp-action-sheet__item.is-disabled {
@@ -301,6 +353,12 @@
   color: var(--text-primary);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-dialog__btn--cancel:hover {
+    background-color: var(--fill-strong);
+  }
+}
+
 .mw-mp-dialog__btn--cancel:active,
 .mw-mp-dialog__btn--cancel.is-pressed {
   background-color: var(--fill-strong);
@@ -308,24 +366,36 @@
 }
 
 .mw-mp-dialog__btn--confirm {
-  background-color: var(--accent);
-  color: var(--mp-accent-ink);
+  background-color: var(--mp-accent-solid);
+  color: var(--mp-text-on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-dialog__btn--confirm:hover {
+    background-color: var(--mp-accent-solid-hover);
+  }
 }
 
 .mw-mp-dialog__btn--confirm:active,
 .mw-mp-dialog__btn--confirm.is-pressed {
-  background-color: var(--accent-pressed);
+  background-color: var(--mp-accent-solid-pressed);
   transform: scale(var(--mp-press-scale));
 }
 
 .mw-mp-dialog__btn--danger {
-  background-color: var(--danger);
-  color: var(--text-on-danger);
+  background-color: var(--mp-danger);
+  color: var(--mp-text-on-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-dialog__btn--danger:hover {
+    background-color: var(--mp-danger-hover);
+  }
 }
 
 .mw-mp-dialog__btn--danger:active,
 .mw-mp-dialog__btn--danger.is-pressed {
-  background-color: var(--danger-hover);
+  background-color: var(--mp-danger-hover);
   transform: scale(var(--mp-press-scale));
 }
 
@@ -398,6 +468,19 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-toast__close:hover {
+    background-color: var(--fill-subtle);
+  }
+}
+
+.mw-mp-toast__close:active,
+.mw-mp-toast__close.is-pressed {
+  background-color: var(--fill-default);
+  transform: scale(var(--mp-press-scale));
 }
 
 .mw-mp-root--expanded .mw-mp-dialog {
@@ -449,7 +532,8 @@
   .mw-mp-sheet__close,
   .mw-mp-action-sheet__item,
   .mw-mp-action-sheet__cancel,
-  .mw-mp-dialog__btn {
+  .mw-mp-dialog__btn,
+  .mw-mp-toast__close {
     transition: none;
   }
 }

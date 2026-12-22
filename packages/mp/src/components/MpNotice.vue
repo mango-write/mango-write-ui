@@ -61,7 +61,7 @@ const resolvedIcon = computed<MpIconName>(() => {
     class="mw-mp-notice"
     :class="`mw-mp-notice--${resolvedSeverity}`"
   >
-    <MpIcon :name="resolvedIcon" :size="22" />
+    <span class="mw-mp-notice__icon"><MpIcon :name="resolvedIcon" :size="22" /></span>
     <div class="mw-mp-notice__body">
       <strong v-if="title" class="mw-mp-notice__title">{{ title }}</strong>
       <div class="mw-mp-notice__content"><slot /></div>

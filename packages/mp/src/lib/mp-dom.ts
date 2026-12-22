@@ -19,3 +19,15 @@ export function readMpInputValue(event: unknown): string {
   }
   return "";
 }
+
+export function readMpConfirmValue(event: unknown, fallback: string): string {
+  if (!event || typeof event !== "object") return fallback;
+  const record = event as { detail?: unknown; target?: unknown };
+  if (record.detail && typeof record.detail === "object" && "value" in record.detail) {
+    return readMpInputValue(event);
+  }
+  if (record.target && typeof record.target === "object" && "value" in record.target) {
+    return readMpInputValue(event);
+  }
+  return fallback;
+}

@@ -6,7 +6,7 @@ import MpConfirmHost from "./components/MpConfirmHost.vue";
 import MpSelectSheet from "./components/MpSelectSheet.vue";
 import MpSheet from "./components/MpSheet.vue";
 import MpToastHost from "./components/MpToastHost.vue";
-import { provideMpConfirm } from "./lib/mp-confirm.js";
+import { createMpConfirmService, provideMpConfirm, useMpConfirm } from "./lib/mp-confirm.js";
 import { createMpNotifyService, provideMpNotify, useMpNotify } from "./lib/mp-notify.js";
 
 describe("@mango-write/ui-mp overlays", () => {
@@ -69,14 +69,18 @@ describe("@mango-write/ui-mp overlays", () => {
     }
   });
 
-  it("renders default and footer slots once in their own regions", () => {
+  it("renders default and footer slots once in their own regions", async () => {
     const sheet = mount(MpSheet, {
       props: { open: true, contained: true, title: "详情" },
       slots: { default: "<p id='sheet-body'>正文</p>", footer: "<button id='sheet-save'>保存</button>" },
     });
+    expect(sheet.find(".mw-mp-sheet").classes()).toContain("mw-frost");
+    expect(sheet.find(".mw-mp-sheet").classes()).toContain("mw-frost--thick");
     expect(sheet.findAll(".mw-mp-sheet__body #sheet-body")).toHaveLength(1);
     expect(sheet.findAll(".mw-mp-sheet__footer #sheet-save")).toHaveLength(1);
     expect(sheet.find(".mw-mp-sheet__footer").text()).not.toContain("正文");
+    await sheet.setProps({ hasFooter: false });
+    expect(sheet.find(".mw-mp-sheet__footer").exists()).toBe(false);
     sheet.unmount();
   });
 
@@ -97,10 +101,14 @@ describe("@mango-write/ui-mp overlays", () => {
       props: {
         open: true,
         contained: true,
+        title: "选择空间",
         modelValue: 0,
         options: [{ value: 0, label: "零" }, { value: false, label: "否" }],
       },
     });
+    const listbox = select.find('[role="listbox"]');
+    expect(listbox.attributes("aria-label")).toBe("选择空间");
+    expect(select.find(".mw-mp-cell-group").attributes("aria-label")).toBeUndefined();
     const options = select.findAll('[role="option"]');
     expect(options[0].attributes("aria-selected")).toBe("true");
     await options[1].trigger("click");
@@ -169,7 +177,104 @@ describe("@mango-write/ui-mp overlays", () => {
     useMpNotify().success("重启动后仍可提示", undefined, 0);
     await nextTick();
     expect(second.find('[data-testid="mp-toast-item"]').text()).toContain("重启动后仍可提示");
+    expect(second.find('[data-testid="mp-toast-host"]').attributes("style")).toContain("--mw-mp-keyboard-offset");
     useMpNotify().clear();
     second.unmount();
+  });
+
+  it("activates initial open=true overlays, manages scrollLockStack independently, and prevents fast-close focus steal", async () => {
+    document.body.style.overflow = "auto";
+    const Host = defineComponent({
+      components: { MpSheet },
+      setup() {
+        return { containedOpen: ref(true), modalOpen: ref(false) };
+      },
+      template: `
+        <button id="bg-btn">背景按钮</button>
+        <MpSheet v-model:open="containedOpen" contained title="内嵌面板"><button id="c-btn">C</button></MpSheet>
+        <MpSheet v-model:open="modalOpen" title="模态面板"><button id="m-btn">M</button></MpSheet>
+      `,
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    await nextTick();
+    await nextTick();
+    expect(wrapper.find('[data-testid="mp-sheet-backdrop"]').exists()).toBe(true);
+    expect(document.body.style.overflow).toBe("auto");
+
+    (wrapper.vm as any).modalOpen = true;
+    await nextTick();
+    await nextTick();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    (wrapper.vm as any).modalOpen = false;
+    await nextTick();
+    expect(document.body.style.overflow).toBe("auto");
+
+    const trigger = wrapper.find("#bg-btn").element as HTMLElement;
+    trigger.focus();
+    (wrapper.vm as any).modalOpen = true;
+    (wrapper.vm as any).modalOpen = false;
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(trigger);
+    wrapper.unmount();
+  });
+
+  it("enforces ConfirmCoreRequest dismissableMask, closeOnEscape, defaultFocus, and explicit service", async () => {
+    const service = createMpConfirmService();
+    const wrapper = mount(MpConfirmHost, {
+      props: { contained: true, service },
+      attachTo: document.body,
+    });
+    expect(wrapper.find('[data-testid="mp-confirm-dialog"]').exists()).toBe(false);
+
+    const p1 = service.ask({
+      title: "确认操作",
+      message: "不可点击遮罩或 Esc 关闭",
+      dismissableMask: false,
+      closeOnEscape: false,
+      defaultFocus: "accept",
+    });
+    await nextTick();
+    await nextTick();
+    expect(wrapper.find(".mw-mp-dialog").classes()).toContain("mw-frost");
+    expect(wrapper.find(".mw-mp-dialog").classes()).toContain("mw-frost--thick");
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("mp-confirm-accept");
+
+    await wrapper.find('[data-testid="mp-confirm-dialog"]').trigger("click");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(service.active.value).not.toBeNull();
+
+    await wrapper.find('[data-testid="mp-confirm-accept"]').trigger("click");
+    await expect(p1).resolves.toBe(true);
+
+    const p2 = service.ask({
+      title: "危险删除",
+      message: "确认删除",
+      danger: true,
+      dismissableMask: true,
+    });
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement?.getAttribute("data-testid")).toBe("mp-confirm-cancel");
+    await wrapper.find('[data-testid="mp-confirm-dialog"]').trigger("click");
+    await expect(p2).resolves.toBe(false);
+
+    const FirstPage = defineComponent({
+      setup() {
+        useMpConfirm();
+        return {};
+      },
+      template: "<div />",
+    });
+    const first = mount(FirstPage);
+    first.unmount();
+    const p3 = useMpConfirm().ask({ title: "跨页确认", message: "ok" });
+    expect(useMpConfirm().active.value?.title).toBe("跨页确认");
+    useMpConfirm().reject();
+    await expect(p3).resolves.toBe(false);
+
+    wrapper.unmount();
   });
 });

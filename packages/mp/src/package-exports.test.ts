@@ -37,10 +37,49 @@ function buildExpectedStylesWxss(): { tokensWxss: string; stylesWxss: string } {
 }
 
 describe("@mango-write/ui-mp package exports & built styles", () => {
-  it("keeps exports and publishConfig.exports keys 1:1 aligned", () => {
-    const exportKeys = Object.keys(pkgJson.exports ?? {}).sort();
-    const publishKeys = Object.keys(pkgJson.publishConfig?.exports ?? {}).sort();
+  it("keeps exports and publishConfig.exports keys 1:1 aligned and maps component types to .vue.d.ts", () => {
+    const exportsMap = (pkgJson.exports ?? {}) as Record<string, any>;
+    const publishMap = (pkgJson.publishConfig?.exports ?? {}) as Record<string, any>;
+    const exportKeys = Object.keys(exportsMap).sort();
+    const publishKeys = Object.keys(publishMap).sort();
     expect(exportKeys).toEqual(publishKeys);
+
+    const componentKeys = exportKeys.filter((k) => k.startsWith("./components/Mp"));
+    expect(componentKeys).toHaveLength(29);
+    const hasDist = existsSync(join(pkgRoot, "dist", "index.d.ts"));
+    let verifiedTypesCount = 0;
+
+    for (const key of componentKeys) {
+      const name = key.slice("./components/".length);
+      const expectedSource = `./src/components/${name}.vue`;
+      const expectedTypes = `./dist/components/${name}.vue.d.ts`;
+      const expectedRuntime = `./dist/components/${name}.js`;
+
+      const expEntry = exportsMap[key];
+      const pubEntry = publishMap[key];
+      expect(expEntry["mango-source"]).toEqual({ types: expectedSource, default: expectedSource });
+      expect(expEntry.types).toBe(expectedTypes);
+      expect(expEntry.default).toBe(expectedRuntime);
+      expect(pubEntry.types).toBe(expectedTypes);
+      expect(pubEntry.import).toBe(expectedRuntime);
+      expect(pubEntry.default).toBe(expectedRuntime);
+      expect(existsSync(join(pkgRoot, expectedSource))).toBe(true);
+
+      if (hasDist) {
+        expect(existsSync(join(pkgRoot, expEntry.types))).toBe(true);
+        expect(existsSync(join(pkgRoot, expEntry.default))).toBe(true);
+        expect(existsSync(join(pkgRoot, pubEntry.types))).toBe(true);
+        expect(existsSync(join(pkgRoot, pubEntry.import))).toBe(true);
+        expect(existsSync(join(pkgRoot, pubEntry.default))).toBe(true);
+        verifiedTypesCount += 2;
+      }
+    }
+
+    if (hasDist) {
+      expect(verifiedTypesCount).toBe(58);
+      expect(existsSync(join(pkgRoot, exportsMap["."].types))).toBe(true);
+      expect(existsSync(join(pkgRoot, exportsMap["."].default))).toBe(true);
+    }
   });
 
   it("keeps source WXSS artifacts fresh, free of illegal wcsc selectors, and compilable by wcsc", () => {

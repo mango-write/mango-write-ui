@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref, useSlots } from "vue";
+import { useMpMessages } from "../lib/mp-locale.js";
 import { useMpOverlay } from "../lib/use-mp-overlay.js";
 import MpIcon from "./MpIcon.vue";
 
@@ -8,6 +9,8 @@ defineOptions({
   inheritAttrs: true,
   options: { styleIsolation: "shared", virtualHost: false },
 } as any);
+const slots = useSlots();
+const messages = useMpMessages();
 
 export interface MpSheetProps {
   open?: boolean;
@@ -17,6 +20,8 @@ export interface MpSheetProps {
   dismissableMask?: boolean;
   contained?: boolean;
   closeLabel?: string;
+  hasHeader?: boolean;
+  hasFooter?: boolean;
 }
 
 const props = withDefaults(defineProps<MpSheetProps>(), {
@@ -26,10 +31,18 @@ const props = withDefaults(defineProps<MpSheetProps>(), {
   closable: true,
   dismissableMask: true,
   contained: false,
-  closeLabel: "关闭",
+  closeLabel: undefined,
+  hasHeader: undefined,
+  hasFooter: undefined,
 });
 const emit = defineEmits<{ "update:open": [value: boolean]; close: [] }>();
 const panel = ref<HTMLElement | null>(null);
+
+const resolvedCloseLabel = computed(() => props.closeLabel ?? messages.value.action.close);
+const headerPresent = computed(
+  () => Boolean(props.title || props.subtitle || props.closable) || (props.hasHeader ?? Boolean(slots.header)),
+);
+const footerPresent = computed(() => props.hasFooter ?? Boolean(slots.footer));
 
 function closeSheet(): void {
   emit("update:open", false);
@@ -62,16 +75,16 @@ const { layerZ, rendered, closing } = useMpOverlay({
   >
     <div
       ref="panel"
-      class="mw-mp-sheet mw-frost--thick"
+      class="mw-mp-sheet mw-frost mw-frost--thick"
       :class="{ 'mw-mp-sheet--closing': closing }"
       role="dialog"
       aria-modal="true"
-      :aria-label="title || closeLabel"
+      :aria-label="title || resolvedCloseLabel"
       tabindex="-1"
       @click.stop
     >
       <div class="mw-mp-sheet__handle-bar" aria-hidden="true"><span class="mw-mp-sheet__handle" /></div>
-      <div v-if="title || subtitle || closable || $slots.header" class="mw-mp-sheet__header">
+      <div v-if="headerPresent" class="mw-mp-sheet__header">
         <slot name="header">
           <div class="mw-mp-sheet__title-wrap">
             <span v-if="title" class="mw-mp-sheet__title">{{ title }}</span>
@@ -83,7 +96,7 @@ const { layerZ, rendered, closing } = useMpOverlay({
           type="button"
           class="mw-mp-sheet__close"
           hover-class="is-pressed"
-          :aria-label="closeLabel"
+          :aria-label="resolvedCloseLabel"
           data-testid="mp-sheet-close"
           @click="closeSheet"
         >
@@ -91,7 +104,7 @@ const { layerZ, rendered, closing } = useMpOverlay({
         </button>
       </div>
       <div class="mw-mp-sheet__body"><slot /></div>
-      <div v-if="$slots.footer" class="mw-mp-sheet__footer"><slot name="footer" /></div>
+      <div v-if="footerPresent" class="mw-mp-sheet__footer"><slot name="footer" /></div>
     </div>
   </div>
 </template>

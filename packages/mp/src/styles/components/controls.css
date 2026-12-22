@@ -38,6 +38,29 @@
   transition: transform var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
 
+.mw-mp-btn::after {
+  border: 0;
+  content: none;
+}
+
+.mw-mp-btn.mw-size-sm::before {
+  position: absolute;
+  top: calc(0px - var(--space-1));
+  right: 0;
+  bottom: calc(0px - var(--space-1));
+  left: 0;
+  content: "";
+}
+
+.mw-mp-btn.mw-size-sm.mw-mp-btn--icon-only::before {
+  right: calc(0px - var(--space-1));
+  left: calc(0px - var(--space-1));
+}
+
+.mw-mp-btn__spinner {
+  flex-shrink: 0;
+}
+
 .mw-mp-btn--fluid,
 .mw-mp-btn--block {
   display: flex;
@@ -54,19 +77,25 @@
   padding: 0;
 }
 
-.mw-mp-btn:active,
-.mw-mp-btn.is-pressed {
+.mw-mp-btn:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn.is-pressed:not(.is-disabled):not(:disabled) {
   transform: scale(var(--mp-press-scale));
 }
 
 .mw-mp-btn--filled.mw-mp-btn--primary {
-  background-color: var(--accent);
-  color: var(--mp-accent-ink);
+  background-color: var(--mp-accent-solid);
+  color: var(--mp-text-on-accent);
 }
 
-.mw-mp-btn--filled.mw-mp-btn--primary:active,
-.mw-mp-btn--filled.mw-mp-btn--primary.is-pressed {
-  background-color: var(--accent-pressed);
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--filled.mw-mp-btn--primary:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--mp-accent-solid-hover);
+  }
+}
+
+.mw-mp-btn--filled.mw-mp-btn--primary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--primary.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--mp-accent-solid-pressed);
 }
 
 .mw-mp-btn--filled.mw-mp-btn--secondary {
@@ -75,20 +104,33 @@
   color: var(--text-primary);
 }
 
-.mw-mp-btn--filled.mw-mp-btn--secondary:active,
-.mw-mp-btn--filled.mw-mp-btn--secondary.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--filled.mw-mp-btn--secondary:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--control-bg-hover);
+    border-color: var(--control-border-hover);
+  }
+}
+
+.mw-mp-btn--filled.mw-mp-btn--secondary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--secondary.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--fill-strong);
   border-color: var(--control-border-hover);
 }
 
 .mw-mp-btn--filled.mw-mp-btn--danger {
-  background-color: var(--danger);
-  color: var(--text-on-danger);
+  background-color: var(--mp-danger);
+  color: var(--mp-text-on-danger);
 }
 
-.mw-mp-btn--filled.mw-mp-btn--danger:active,
-.mw-mp-btn--filled.mw-mp-btn--danger.is-pressed {
-  background-color: var(--danger-hover);
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--filled.mw-mp-btn--danger:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--mp-danger-hover);
+  }
+}
+
+.mw-mp-btn--filled.mw-mp-btn--danger:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--danger.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--mp-danger-hover);
 }
 
 .mw-mp-btn--filled.mw-mp-btn--contrast {
@@ -96,15 +138,10 @@
   color: var(--text-inverse);
 }
 
-.mw-mp-btn--filled.mw-mp-btn--contrast:active,
-.mw-mp-btn--filled.mw-mp-btn--contrast.is-pressed {
-  opacity: 0.88;
-}
-
 .mw-mp-btn--success {
   --mw-btn-tint: var(--success-subtle);
   --mw-btn-tint-hover: var(--success-border);
-  --mw-btn-tint-text: var(--success-text);
+  --mw-btn-tint-text: var(--mp-success-text);
 }
 
 .mw-mp-btn--info {
@@ -116,7 +153,7 @@
 .mw-mp-btn--warning {
   --mw-btn-tint: var(--warning-subtle);
   --mw-btn-tint-hover: var(--warning-border);
-  --mw-btn-tint-text: var(--warning-text);
+  --mw-btn-tint-text: var(--mp-warning-text);
 }
 
 .mw-mp-btn--tinted.mw-mp-btn--primary,
@@ -127,24 +164,42 @@
 .mw-mp-btn--tinted.mw-mp-btn--success,
 .mw-mp-btn--tinted.mw-mp-btn--warning {
   background-color: var(--mw-btn-tint, var(--accent-subtle));
-  color: var(--mw-btn-tint-text, var(--text-accent));
+  color: var(--mw-btn-tint-text, var(--mp-text-accent));
 }
 
-.mw-mp-btn--tinted.mw-mp-btn--primary:active,
-.mw-mp-btn--tinted.mw-mp-btn--primary.is-pressed,
-.mw-mp-btn--filled.mw-mp-btn--info:active,
-.mw-mp-btn--filled.mw-mp-btn--info.is-pressed,
-.mw-mp-btn--filled.mw-mp-btn--success:active,
-.mw-mp-btn--filled.mw-mp-btn--success.is-pressed,
-.mw-mp-btn--filled.mw-mp-btn--warning:active,
-.mw-mp-btn--filled.mw-mp-btn--warning.is-pressed,
-.mw-mp-btn--tinted.mw-mp-btn--info:active,
-.mw-mp-btn--tinted.mw-mp-btn--info.is-pressed,
-.mw-mp-btn--tinted.mw-mp-btn--success:active,
-.mw-mp-btn--tinted.mw-mp-btn--success.is-pressed,
-.mw-mp-btn--tinted.mw-mp-btn--warning:active,
-.mw-mp-btn--tinted.mw-mp-btn--warning.is-pressed {
-  background-color: var(--mw-btn-tint-hover, var(--accent-subtle-hover));
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--tinted.mw-mp-btn--primary:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--accent-subtle-hover);
+  }
+
+  .mw-mp-btn--filled.mw-mp-btn--info:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--filled.mw-mp-btn--success:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--filled.mw-mp-btn--warning:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--tinted.mw-mp-btn--info:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--tinted.mw-mp-btn--success:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--tinted.mw-mp-btn--warning:hover:not(.is-disabled):not(:disabled) {
+    border-color: var(--mw-btn-tint-hover);
+  }
+}
+
+.mw-mp-btn--tinted.mw-mp-btn--primary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--primary.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--accent-subtle-hover);
+}
+
+.mw-mp-btn--filled.mw-mp-btn--info:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--info.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--success:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--success.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--warning:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--filled.mw-mp-btn--warning.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--info:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--info.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--success:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--success.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--warning:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--warning.is-pressed:not(.is-disabled):not(:disabled) {
+  border-color: var(--mw-btn-tint-hover);
 }
 
 .mw-mp-btn--tinted.mw-mp-btn--secondary,
@@ -153,21 +208,34 @@
   color: var(--text-primary);
 }
 
-.mw-mp-btn--tinted.mw-mp-btn--secondary:active,
-.mw-mp-btn--tinted.mw-mp-btn--secondary.is-pressed,
-.mw-mp-btn--tinted.mw-mp-btn--contrast:active,
-.mw-mp-btn--tinted.mw-mp-btn--contrast.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--tinted.mw-mp-btn--secondary:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--tinted.mw-mp-btn--contrast:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--fill-strong);
+  }
+}
+
+.mw-mp-btn--tinted.mw-mp-btn--secondary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--secondary.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--contrast:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--contrast.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--fill-strong);
 }
 
 .mw-mp-btn--tinted.mw-mp-btn--danger {
   background-color: var(--danger-subtle);
-  color: var(--danger-text);
+  color: var(--mp-danger-text);
 }
 
-.mw-mp-btn--tinted.mw-mp-btn--danger:active,
-.mw-mp-btn--tinted.mw-mp-btn--danger.is-pressed {
-  background-color: var(--danger-border);
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--tinted.mw-mp-btn--danger:hover:not(.is-disabled):not(:disabled) {
+    border-color: var(--danger-border);
+  }
+}
+
+.mw-mp-btn--tinted.mw-mp-btn--danger:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--tinted.mw-mp-btn--danger.is-pressed:not(.is-disabled):not(:disabled) {
+  border-color: var(--danger-border);
 }
 
 .mw-mp-btn--outlined {
@@ -176,30 +244,50 @@
   color: var(--text-primary);
 }
 
-.mw-mp-btn--outlined:active,
-.mw-mp-btn--outlined.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--outlined:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--fill-subtle);
+    border-color: var(--border-strong);
+  }
+}
+
+.mw-mp-btn--outlined:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--fill-subtle);
   border-color: var(--border-strong);
 }
 
 .mw-mp-btn--outlined.mw-mp-btn--primary {
   border-color: var(--accent-border);
-  color: var(--text-accent);
+  color: var(--mp-text-accent);
 }
 
-.mw-mp-btn--outlined.mw-mp-btn--primary:active,
-.mw-mp-btn--outlined.mw-mp-btn--primary.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--outlined.mw-mp-btn--primary:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--accent-subtle);
+    border-color: var(--accent);
+  }
+}
+
+.mw-mp-btn--outlined.mw-mp-btn--primary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--primary.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--accent-subtle);
   border-color: var(--accent);
 }
 
 .mw-mp-btn--outlined.mw-mp-btn--danger {
   border-color: var(--danger-border);
-  color: var(--danger-text);
+  color: var(--mp-danger-text);
 }
 
-.mw-mp-btn--outlined.mw-mp-btn--danger:active,
-.mw-mp-btn--outlined.mw-mp-btn--danger.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--outlined.mw-mp-btn--danger:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--danger-subtle);
+  }
+}
+
+.mw-mp-btn--outlined.mw-mp-btn--danger:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--danger.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--danger-subtle);
 }
 
@@ -210,13 +298,37 @@
   color: var(--mw-btn-tint-text);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--outlined.mw-mp-btn--success:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--outlined.mw-mp-btn--info:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--outlined.mw-mp-btn--warning:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--mw-btn-tint);
+  }
+}
+
+.mw-mp-btn--outlined.mw-mp-btn--success:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--success.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--info:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--info.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--warning:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--outlined.mw-mp-btn--warning.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--mw-btn-tint);
+}
+
 .mw-mp-btn--text {
   background-color: transparent;
   color: var(--text-secondary);
 }
 
-.mw-mp-btn--text:active,
-.mw-mp-btn--text.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--text:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--fill-default);
+    color: var(--text-primary);
+  }
+}
+
+.mw-mp-btn--text:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--fill-default);
   color: var(--text-primary);
 }
@@ -226,29 +338,60 @@
 }
 
 .mw-mp-btn--text.mw-mp-btn--primary {
-  color: var(--text-accent);
+  color: var(--mp-text-accent);
 }
 
-.mw-mp-btn--text.mw-mp-btn--primary:active,
-.mw-mp-btn--text.mw-mp-btn--primary.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--text.mw-mp-btn--primary:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--accent-subtle);
+    color: var(--mp-text-accent);
+  }
+}
+
+.mw-mp-btn--text.mw-mp-btn--primary:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--primary.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--accent-subtle);
-  color: var(--text-accent);
+  color: var(--mp-text-accent);
 }
 
 .mw-mp-btn--text.mw-mp-btn--danger {
-  color: var(--danger-text);
+  color: var(--mp-danger-text);
 }
 
-.mw-mp-btn--text.mw-mp-btn--danger:active,
-.mw-mp-btn--text.mw-mp-btn--danger.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--text.mw-mp-btn--danger:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--danger-subtle);
+    color: var(--mp-danger-text);
+  }
+}
+
+.mw-mp-btn--text.mw-mp-btn--danger:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--danger.is-pressed:not(.is-disabled):not(:disabled) {
   background-color: var(--danger-subtle);
-  color: var(--danger-text);
+  color: var(--mp-danger-text);
 }
 
 .mw-mp-btn--text.mw-mp-btn--success,
 .mw-mp-btn--text.mw-mp-btn--info,
 .mw-mp-btn--text.mw-mp-btn--warning {
   color: var(--mw-btn-tint-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-btn--text.mw-mp-btn--success:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--text.mw-mp-btn--info:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-btn--text.mw-mp-btn--warning:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--mw-btn-tint);
+  }
+}
+
+.mw-mp-btn--text.mw-mp-btn--success:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--success.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--info:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--info.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--warning:active:not(.is-disabled):not(:disabled),
+.mw-mp-btn--text.mw-mp-btn--warning.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--mw-btn-tint);
 }
 
 .mw-mp-btn.is-disabled,
@@ -261,6 +404,13 @@
 .mw-mp-search {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+}
+
+.mw-mp-search > view {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
   gap: var(--space-2);
 }
 
@@ -329,7 +479,22 @@
   margin-right: calc(0px - var(--space-3));
 }
 
+.mw-mp-search__clear::after,
+.mw-mp-input__clear::after {
+  border: 0;
+  content: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-search__clear:hover,
+  .mw-mp-input__clear:hover {
+    background-color: var(--fill-subtle);
+  }
+}
+
+.mw-mp-search__clear:active,
 .mw-mp-search__clear.is-pressed,
+.mw-mp-input__clear:active,
 .mw-mp-input__clear.is-pressed {
   background-color: var(--fill-default);
 }
@@ -389,13 +554,25 @@
   transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.mw-mp-input:focus,
-.mw-mp-input-wrap.is-focused .mw-mp-input,
-.mw-mp-textarea:focus,
-.mw-mp-textarea.is-focused {
+.mw-mp-input.is-readonly,
+.mw-mp-textarea.is-readonly {
+  background-color: var(--control-bg-readonly);
+  color: var(--text-primary);
+}
+
+.mw-mp-input:focus:not(.is-readonly):not(.is-disabled),
+.mw-mp-input-wrap.is-focused:not(.is-readonly):not(.is-disabled) .mw-mp-input,
+.mw-mp-textarea:focus:not(.is-readonly):not(.is-disabled),
+.mw-mp-textarea.is-focused:not(.is-readonly):not(.is-disabled) {
   border-color: var(--accent-border);
   background-color: var(--control-bg-hover);
   box-shadow: var(--focus-shadow);
+}
+
+.mw-mp-input.is-readonly:focus-visible,
+.mw-mp-textarea.is-readonly:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
 }
 
 .mw-mp-input-wrap.is-invalid .mw-mp-input,
@@ -415,6 +592,10 @@
   color: var(--mp-text-meta);
   font-size: var(--mp-type-caption-size);
   line-height: var(--mp-type-caption-line);
+}
+
+.mw-mp-filter-bar > mp-filter-chip {
+  flex-shrink: 0;
 }
 
 .mw-mp-filter-chip {
@@ -448,21 +629,39 @@
   content: "";
 }
 
+.mw-mp-filter-chip::after,
+.mw-mp-switch::after {
+  border: 0;
+  content: none;
+}
+
 .mw-mp-filter-chip--selected,
 .mw-mp-filter-chip.is-selected {
   border-color: var(--accent-border);
   background-color: var(--accent-subtle);
-  color: var(--text-accent);
+  color: var(--mp-text-accent);
   font-weight: var(--weight-semibold);
 }
 
-.mw-mp-filter-chip:active,
-.mw-mp-filter-chip.is-pressed {
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-filter-chip:hover:not(.is-disabled):not(:disabled):not(.is-selected) {
+    background-color: var(--control-bg-hover);
+    border-color: var(--control-border-hover);
+  }
+
+  .mw-mp-filter-chip.is-selected:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--accent-subtle-hover);
+  }
+}
+
+.mw-mp-filter-chip:active:not(.is-disabled):not(:disabled),
+.mw-mp-filter-chip.is-pressed:not(.is-disabled):not(:disabled) {
   transform: scale(var(--mp-press-scale));
 }
 
 .mw-mp-filter-chip.is-disabled {
   opacity: var(--opacity-disabled);
+  cursor: not-allowed;
 }
 
 .mw-mp-switch {
@@ -493,8 +692,22 @@
 
 .mw-mp-switch--checked,
 .mw-mp-switch.is-checked {
-  background-color: var(--accent);
+  background-color: var(--mp-accent-solid);
   box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mw-mp-switch--checked:hover:not(.is-disabled):not(:disabled),
+  .mw-mp-switch.is-checked:hover:not(.is-disabled):not(:disabled) {
+    background-color: var(--mp-accent-solid-hover);
+  }
+}
+
+.mw-mp-switch--checked:active:not(.is-disabled):not(:disabled),
+.mw-mp-switch--checked.is-pressed:not(.is-disabled):not(:disabled),
+.mw-mp-switch.is-checked:active:not(.is-disabled):not(:disabled),
+.mw-mp-switch.is-checked.is-pressed:not(.is-disabled):not(:disabled) {
+  background-color: var(--mp-accent-solid-pressed);
 }
 
 .mw-mp-switch__thumb {
@@ -512,12 +725,15 @@
   transform: translateX(var(--space-5));
 }
 
-.mw-mp-switch.is-pressed .mw-mp-switch__thumb {
+.mw-mp-switch:active:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb,
+.mw-mp-switch.is-pressed:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb {
   transform: scale(var(--mp-press-scale));
 }
 
-.mw-mp-switch--checked.is-pressed .mw-mp-switch__thumb,
-.mw-mp-switch.is-checked.is-pressed .mw-mp-switch__thumb {
+.mw-mp-switch--checked:active:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb,
+.mw-mp-switch--checked.is-pressed:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb,
+.mw-mp-switch.is-checked:active:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb,
+.mw-mp-switch.is-checked.is-pressed:not(.is-disabled):not(:disabled) .mw-mp-switch__thumb {
   transform: translateX(var(--space-5)) scale(var(--mp-press-scale));
 }
 
