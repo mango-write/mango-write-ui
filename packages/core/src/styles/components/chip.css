@@ -72,6 +72,17 @@
   height: calc(var(--control-icon) * 0.75);
 }
 
+@media (pointer: coarse) {
+  .mw-chip {
+    min-height: var(--hit-min);
+  }
+
+  .mw-chip__remove {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-chip__remove {
     transition: none;

@@ -202,7 +202,7 @@ export function attachSwitchLens(
             height: h,
             fillEnd: padX + w,
             track: tokens.trackCss,
-            accent: tokens.accentCss,
+            accent: tokens.accentSolidCss,
             fillOpacity: fillAlpha,
           });
           if (tokens.invalid && fillAlpha < 0.99) {
@@ -210,7 +210,7 @@ export function attachSwitchLens(
             bg.globalAlpha = 1 - fillAlpha;
             drawRoundRect(bg, padX + 0.5, padTop + 0.5, w - 1, h - 1, Math.max(0, h / 2 - 0.5));
             bg.lineWidth = 1.25;
-            bg.strokeStyle = tokens.accentCss;
+            bg.strokeStyle = tokens.accentSolidCss;
             bg.stroke();
             bg.restore();
           }
@@ -1005,7 +1005,7 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           bg.globalAlpha = 1 - p;
           drawRoundRect(bg, x + 0.5, y + 0.5, curBox - 1, curBox - 1, Math.max(0, r - 0.5));
           bg.lineWidth = tokens.invalid ? 1.25 : 1;
-          bg.strokeStyle = tokens.invalid ? tokens.accentCss : tokens.borderCss;
+          bg.strokeStyle = tokens.invalid ? tokens.accentSolidCss : tokens.borderCss;
           bg.stroke();
           bg.restore();
         }
@@ -1015,7 +1015,7 @@ export function attachCapLens(rootEl: HTMLElement, options: CapLensOptions): Cap
           bg.globalAlpha = p;
           // 底色微扩 0.75px 被透镜 SDF 精准裁切，杜绝边缘亚像素漏底灰线
           drawRoundRect(bg, x - 0.75, y - 0.75, curBox + 1.5, curBox + 1.5, r + 0.75);
-          bg.fillStyle = tokens.accentCss;
+          bg.fillStyle = tokens.accentSolidCss;
           bg.fill();
           drawCapMark(
             options.kind,

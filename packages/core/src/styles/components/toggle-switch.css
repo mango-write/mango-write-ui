@@ -24,8 +24,8 @@
 }
 
 .mw-toggle-switch[data-state="checked"] {
-  background-color: var(--accent);
-  border-color: var(--accent);
+  background-color: var(--accent-solid);
+  border-color: var(--accent-solid);
 }
 
 /* 根节点带 .mw-control，全局 hover 会以更高优先级把轨道刷成近白、吞掉白片旋钮；
@@ -35,8 +35,21 @@
 }
 
 .mw-toggle-switch[data-state="checked"]:hover:not(:disabled):not([data-disabled]):not([data-readonly]) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background-color: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
+}
+
+.mw-toggle-switch:disabled,
+.mw-toggle-switch[data-disabled],
+.mw-toggle-switch--disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.mw-toggle-switch[data-invalid="true"],
+.mw-toggle-switch[data-invalid=""],
+.mw-toggle-switch[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 .mw-toggle-switch__thumb {
@@ -68,6 +81,63 @@
 
 .mw-toggle-switch[data-mw-lens-ready] .mw-toggle-switch__thumb {
   opacity: 0;
+}
+
+@media (pointer: coarse) {
+  .mw-toggle-switch::after {
+    content: "";
+    position: absolute;
+    inset-block: calc((var(--_ts-h) - var(--hit-min)) / 2);
+    inset-inline: 0;
+    pointer-events: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-toggle-switch {
+    background-color: Canvas;
+    border-color: ButtonText;
+  }
+
+  .mw-toggle-switch[data-state="checked"] {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .mw-toggle-switch__thumb {
+    background-color: ButtonText;
+    border: var(--border-width) solid ButtonText;
+    box-shadow: none;
+  }
+
+  .mw-toggle-switch[data-state="checked"] .mw-toggle-switch__thumb {
+    background-color: HighlightText;
+    border-color: HighlightText;
+  }
+
+  .mw-toggle-switch[data-mw-lens-ready] .mw-toggle-switch__thumb {
+    opacity: 1;
+  }
+
+  .mw-toggle-switch:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
+
+  .mw-toggle-switch:disabled,
+  .mw-toggle-switch[data-disabled],
+  .mw-toggle-switch--disabled {
+    opacity: 1;
+    border-color: GrayText;
+    background-color: Canvas;
+  }
+
+  .mw-toggle-switch:disabled .mw-toggle-switch__thumb,
+  .mw-toggle-switch[data-disabled] .mw-toggle-switch__thumb,
+  .mw-toggle-switch--disabled .mw-toggle-switch__thumb {
+    background-color: GrayText;
+    border-color: GrayText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

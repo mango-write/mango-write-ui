@@ -89,12 +89,50 @@ page,
   --mp-press-scale: 0.97;
   --mp-press-scale-subtle: 0.985;
   --mp-accent-ink: var(--text-on-accent);
+  --mp-accent-solid: var(--accent-solid);
+  --mp-accent-solid-hover: var(--accent-solid-hover);
+  --mp-accent-solid-pressed: var(--accent-solid-pressed);
+  --mp-text-on-accent: var(--text-on-accent);
+  --mp-danger: var(--danger);
+  --mp-danger-hover: var(--danger-hover);
+  --mp-danger-text: var(--danger-text);
+  --mp-text-on-danger: var(--text-on-danger);
+  --mp-text-tertiary: var(--text-tertiary);
+  --mp-text-accent: var(--text-accent);
+  --mp-success-text: var(--success-text);
+  --mp-warning-text: var(--warning-text);
   --mp-text-meta: var(--text-secondary);
   --mw-mp-icon-image: none;
 }
 
+page,
+.mw-mp-root,
+page[data-theme="light"],
+page.mw-theme-light,
+.mw-mp-root[data-theme="light"],
+.mw-mp-root.mw-theme-light {
+  --mp-accent-ink: var(--text-on-accent);
+  --mp-frost-bg-clear: rgb(252 250 247 / 0.895);
+  --mp-frost-bg: rgb(252 250 247 / 0.922);
+  --mp-frost-bg-tinted: rgb(252 250 247 / 0.945);
+  --mp-frost-bg-thick-clear: rgb(252 250 247 / 0.928);
+  --mp-frost-bg-thick: rgb(252 250 247 / 0.9496);
+  --mp-frost-bg-thick-tinted: rgb(252 250 247 / 0.968);
+  --mp-frost-specular: var(--frost-specular);
+}
+
+page[data-theme="dark"],
+page.mw-theme-dark,
+.mw-mp-root[data-theme="dark"],
 .mw-mp-root.mw-theme-dark {
   --mp-accent-ink: var(--text-on-accent);
+  --mp-frost-bg-clear: rgb(34 32 30 / 0.895);
+  --mp-frost-bg: rgb(34 32 30 / 0.922);
+  --mp-frost-bg-tinted: rgb(34 32 30 / 0.945);
+  --mp-frost-bg-thick-clear: rgb(34 32 30 / 0.928);
+  --mp-frost-bg-thick: rgb(34 32 30 / 0.9496);
+  --mp-frost-bg-thick-tinted: rgb(34 32 30 / 0.968);
+  --mp-frost-specular: none;
 }
 
 .mw-mp-root {

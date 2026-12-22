@@ -8,7 +8,7 @@
   --color-primary-50: var(--accent-subtle);
   --color-primary-100: var(--accent-subtle-hover);
   --color-primary-200: var(--accent-border);
-  --color-primary-300: var(--palette-mango-300);
+  --color-primary-300: var(--accent-soft);
   --color-primary-400: var(--accent-hover);
   --color-primary-500: var(--accent);
   --color-primary-600: var(--accent-pressed);
@@ -152,10 +152,14 @@ body {
   inherits: false;
 }
 
-.mw-frost {
+/* .mw-glass / .mw-glass--strong：已废弃（deprecated），存量兼容别名，新代码统一用 .mw-frost / .mw-frost--thick。 */
+.mw-frost,
+.mw-glass,
+.mw-hovercard__panel {
+  --text-tertiary: var(--text-secondary);
   color: var(--text-primary);
   background-color: var(--frost-bg);
-  background-color: rgb(var(--frost-rgb) / clamp(0.54, calc(0.54 + var(--frost-opacity, 0.62) * 0.4), 0.95));
+  background-color: rgb(var(--frost-rgb) / clamp(0.86, calc(0.86 + var(--frost-opacity, 0.62) * 0.1), 0.96));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur);
   backdrop-filter: var(--frost-blur);
@@ -163,16 +167,20 @@ body {
   box-shadow: var(--frost-highlight), var(--shadow-floating);
 }
 
-.mw-frost--thick {
+.mw-frost--thick,
+.mw-glass--strong {
+  --text-tertiary: var(--text-secondary);
+  color: var(--text-primary);
   background-color: var(--frost-bg-thick);
-  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
+  background-color: rgb(var(--frost-rgb) / clamp(0.9, calc(0.9 + var(--frost-opacity, 0.62) * 0.08), 0.98));
   background-image: var(--frost-specular);
   -webkit-backdrop-filter: var(--frost-blur-thick);
   backdrop-filter: var(--frost-blur-thick);
+  border: var(--border-width) solid var(--frost-border);
   box-shadow: var(--frost-highlight), var(--shadow-overlay);
 }
 
-/* WebGL2 液态玻璃霜接管态：仅作用于显式注册且首帧已落地的宿主，绝不覆盖最大化实底等例外。 */
+/* WebGL2 液态玻璃霜接管态：仅接管背景/滤镜/材质边，绝不以 !important 吞掉 :focus-visible 或 [data-invalid] 边框与焦点环。 */
 :where([data-mw-frost-host]) {
   position: relative;
   isolation: isolate;
@@ -188,27 +196,30 @@ body {
 [data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
   background-color: transparent !important;
   background-image: none !important;
-  border-color: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
-/* 交由 WebGL2 着色器绘制连续无台阶的弧面高光与极细边线；浮层只留纯外投影，贴边顶栏保持无投影 */
-[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(.mw-site-header):not([data-mw-frost-flat]) {
-  box-shadow: var(--shadow-floating) !important;
+[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
+  border-color: transparent;
 }
 
-.mw-frost--thick[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
-  box-shadow: var(--shadow-overlay) !important;
+/* 交由 WebGL2 着色器绘制连续无台阶的弧面高光与极细边线；浮层只留纯外投影，贴边顶栏保持无投影 */
+[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(.mw-site-header):not([data-mw-frost-flat]):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
+  box-shadow: var(--shadow-floating);
+}
+
+.mw-frost--thick[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
+  box-shadow: var(--shadow-overlay);
 }
 
 .mw-site-header[data-mw-frost-host][data-mw-frost-ready] {
-  border-bottom-color: var(--border-subtle) !important;
-  box-shadow: none !important;
+  border-bottom-color: var(--border-subtle);
+  box-shadow: none;
 }
 
 [data-mw-frost-flat][data-mw-frost-host][data-mw-frost-ready] {
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 /* JS 物理弹簧接管入场与保持态期间，屏蔽宿主 CSS 入场关键帧（避免落稳后重播第二遍）；关闭期自动恢复退场动画 */
@@ -218,9 +229,11 @@ body {
 }
 
 html.mw-lowfx .mw-frost-canvas,
+[data-fx="low"] .mw-frost-canvas,
 [data-frost-tier="lightweight"] .mw-frost-canvas,
 [data-frost-tier="solid"] .mw-frost-canvas,
 html.mw-lowfx .mw-lens-canvas,
+[data-fx="low"] .mw-lens-canvas,
 [data-frost-tier="lightweight"] .mw-lens-canvas,
 [data-frost-tier="solid"] .mw-lens-canvas {
   display: none !important;
@@ -241,34 +254,105 @@ html.mw-lowfx .mw-lens-canvas,
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .mw-frost,
-  .mw-frost--thick {
+  .mw-frost--thick,
+  .mw-glass,
+  .mw-glass--strong,
+  .mw-hovercard__panel {
     background-color: var(--frost-fallback);
     background-image: none;
+  }
+
+  .mw-frost-canvas,
+  .mw-lens-canvas {
+    display: none !important;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .mw-frost,
-  .mw-frost--thick {
+  .mw-frost--thick,
+  .mw-glass,
+  .mw-glass--strong,
+  .mw-hovercard__panel {
     background-color: var(--frost-fallback);
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
-  .mw-frost-canvas {
+  .mw-frost-canvas,
+  .mw-lens-canvas {
     display: none !important;
   }
 }
 
 html.mw-lowfx .mw-frost,
 html.mw-lowfx .mw-frost--thick,
+html.mw-lowfx .mw-glass,
+html.mw-lowfx .mw-glass--strong,
+html.mw-lowfx .mw-hovercard__panel,
+[data-fx="low"] .mw-frost,
+[data-fx="low"] .mw-frost--thick,
+[data-fx="low"] .mw-glass,
+[data-fx="low"] .mw-glass--strong,
+[data-fx="low"] .mw-hovercard__panel,
+[data-fx="low"].mw-frost,
+[data-fx="low"].mw-frost--thick,
 [data-frost-tier="solid"] .mw-frost,
-[data-frost-tier="solid"] .mw-frost--thick {
+[data-frost-tier="solid"] .mw-frost--thick,
+[data-frost-tier="solid"] .mw-glass,
+[data-frost-tier="solid"] .mw-glass--strong,
+[data-frost-tier="solid"] .mw-hovercard__panel,
+[data-mw-frost-solid].mw-frost,
+[data-mw-frost-solid].mw-frost--thick {
   background-color: var(--frost-fallback);
   background-image: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+@media (forced-colors: active) {
+  .mw-frost-canvas,
+  .mw-lens-canvas {
+    display: none !important;
+  }
+
+  .mw-frost,
+  .mw-frost--thick,
+  .mw-glass,
+  .mw-glass--strong,
+  .mw-hovercard__panel,
+  .mw-group-card,
+  .mw-inlay {
+    background-color: Canvas;
+    background-image: none;
+    color: CanvasText;
+    border: var(--border-width) solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  [data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
+    background-color: Canvas !important;
+    border-color: CanvasText;
+  }
+
+  :where(a, button, [role="button"], [tabindex], input, select, textarea):focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
+
+  ::selection {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-filter-batch,
+  .mw-list-count {
+    border-color: CanvasText;
+    color: CanvasText;
+  }
 }
 
 /* 内容微转场（MwSwap / MwReveal）：仅合成层 transform + opacity（CSS @keyframes 不动画 filter，避免掉帧与触发 ui:check），减少动态效果下退化为纯淡入。 */
@@ -535,7 +619,7 @@ svg.lucide {
   vertical-align: -0.125em;
 }
 
-/* Tooltip / HoverCard 浮层 ────────────────────────────────────────────────── */
+/* Tooltip / HoverCard 浮层（材质与降级由上方 .mw-frost 共用规则提供） */
 .mw-hovercard__panel {
   position: fixed;
   z-index: var(--z-tooltip);
@@ -543,37 +627,12 @@ svg.lucide {
   max-width: 320px;
   padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-md);
-  background-color: var(--frost-bg-thick);
-  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
-  background-image: var(--frost-specular);
-  -webkit-backdrop-filter: var(--frost-blur);
-  backdrop-filter: var(--frost-blur);
-  border: var(--border-width) solid var(--frost-border);
-  box-shadow: var(--frost-highlight), var(--shadow-floating);
-  color: var(--text-primary);
   font-size: var(--type-caption-size);
   line-height: var(--type-caption-line);
 }
 
 .mw-hovercard__panel--static {
   pointer-events: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .mw-hovercard__panel {
-    background-color: var(--frost-fallback);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-html.mw-lowfx .mw-hovercard__panel,
-[data-frost-tier="solid"] .mw-hovercard__panel {
-  background-color: var(--frost-fallback);
-  background-image: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .mw-hovercard-enter-active:not([data-mw-motion]) {
@@ -840,7 +899,8 @@ html.vt-crossfade .mw-wshell__center {
   }
 }
 
-html.mw-lowfx .mw-source-card {
+html.mw-lowfx .mw-source-card,
+[data-fx="low"] .mw-source-card {
   animation: none;
 }
 
@@ -862,53 +922,6 @@ html.mw-lowfx .mw-source-card {
     --site-section-y: var(--space-16);
     --site-stack: var(--space-8);
   }
-}
-
-/* Legacy 类名（存量 app 仍在用；新代码用 .mw-frost），同步响应全局 --frost-opacity 与 solid 降级。 */
-.mw-glass {
-  background-color: var(--frost-bg);
-  background-color: rgb(var(--frost-rgb) / clamp(0.54, calc(0.54 + var(--frost-opacity, 0.62) * 0.4), 0.95));
-  background-image: var(--frost-specular);
-  -webkit-backdrop-filter: var(--frost-blur);
-  backdrop-filter: var(--frost-blur);
-  border-color: var(--frost-border);
-  box-shadow: var(--frost-highlight), var(--shadow-floating);
-}
-
-.mw-glass--strong {
-  background-color: var(--frost-bg-thick);
-  background-color: rgb(var(--frost-rgb) / clamp(0.68, calc(0.68 + var(--frost-opacity, 0.62) * 0.3), 0.97));
-  background-image: var(--frost-specular);
-  -webkit-backdrop-filter: var(--frost-blur-thick);
-  backdrop-filter: var(--frost-blur-thick);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mw-glass,
-  .mw-glass--strong {
-    background-color: var(--frost-fallback);
-    background-image: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .mw-glass,
-  .mw-glass--strong {
-    background-color: var(--frost-fallback);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-html.mw-lowfx .mw-glass,
-html.mw-lowfx .mw-glass--strong,
-[data-frost-tier="solid"] .mw-glass,
-[data-frost-tier="solid"] .mw-glass--strong {
-  background-color: var(--frost-fallback);
-  background-image: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 /* 主题切换过渡（View Transitions API 径向揭幕 + 降级色彩插值）─────────────────

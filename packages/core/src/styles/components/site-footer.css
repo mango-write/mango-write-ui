@@ -88,7 +88,9 @@
 }
 
 .mw-site-footer__social-item:hover .mw-site-footer__qr,
-.mw-site-footer__social-item:focus-within .mw-site-footer__qr {
+.mw-site-footer__social-item:focus-within .mw-site-footer__qr,
+.mw-site-footer__qr.is-open,
+.mw-site-footer__qr[data-state="open"] {
   opacity: 1;
   pointer-events: auto;
   transform: none;
@@ -161,6 +163,13 @@
   .mw-site-footer__top {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (pointer: coarse) {
+  .mw-site-footer__social-btn {
+    width: var(--hit-min);
+    height: var(--hit-min);
   }
 }
 

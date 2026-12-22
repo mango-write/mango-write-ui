@@ -1,5 +1,5 @@
 .mw-site-hero {
-  --mw-site-hero-title-max: 3.375rem;
+  --mw-site-hero-title-max: calc(var(--type-display-size) * 1.6875);
   --mw-site-hero-glow-bg: radial-gradient(
     circle,
     color-mix(in srgb, var(--accent) 24%, transparent) 0%,

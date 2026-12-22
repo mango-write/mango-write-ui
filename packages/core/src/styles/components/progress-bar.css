@@ -2,6 +2,9 @@
   --_pb-h: var(--icon-lg);
   --_pb-ind-dur: calc(var(--duration-slow) * 4);
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: var(--_pb-h);
   border-radius: var(--radius-full);
@@ -15,34 +18,40 @@
 }
 
 .mw-progress-bar__indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--accent-solid);
   border-radius: var(--radius-full);
-  overflow: hidden;
 }
 
 .mw-progress-bar--determinate .mw-progress-bar__indicator {
-  transition: width var(--duration-slow) var(--ease-standard);
+  transform-origin: left center;
+  transform: scaleX(var(--mw-progress, 0));
+  transition: transform var(--duration-slow) var(--ease-standard);
 }
 
 .mw-progress-bar--indeterminate .mw-progress-bar__indicator {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
   width: 40%;
   animation: mw-progress-bar-indeterminate var(--_pb-ind-dur) var(--ease-standard) infinite;
 }
 
 .mw-progress-bar__label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-1-5);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-raised);
+  color: var(--text-primary);
   font-size: var(--type-caption-size);
   font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-  padding-inline: var(--space-1-5);
 }
 
 @keyframes mw-progress-bar-indeterminate {
@@ -51,6 +60,23 @@
   }
   100% {
     transform: translateX(250%);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-progress-bar {
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .mw-progress-bar__indicator {
+    background-color: Highlight;
+    border: var(--border-width) solid Highlight;
+  }
+
+  .mw-progress-bar__label {
+    background-color: Canvas;
+    color: CanvasText;
   }
 }
 

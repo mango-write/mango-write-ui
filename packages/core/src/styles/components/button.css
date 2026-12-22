@@ -42,6 +42,10 @@
   opacity: 1;
 }
 
+.mw-btn--filled:is(.mw-btn--primary, .mw-btn--danger, .mw-btn--contrast, .mw-btn--help)::after {
+  background-image: none;
+}
+
 .mw-btn:focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
@@ -78,16 +82,16 @@
 
 /* filled：只有 primary / danger / contrast 是实心动作色；状态色不承担动作，退为 tinted。 */
 .mw-btn--filled.mw-btn--primary {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
 .mw-btn--filled.mw-btn--primary:hover:not([data-disabled]) {
-  background-color: var(--accent-hover);
+  background-color: var(--accent-solid-hover);
 }
 
 .mw-btn--filled.mw-btn--primary:active:not([data-disabled]) {
-  background-color: var(--accent-pressed);
+  background-color: var(--accent-solid-pressed);
 }
 
 .mw-btn--filled.mw-btn--secondary {
@@ -110,7 +114,8 @@
   color: var(--text-on-danger);
 }
 
-.mw-btn--filled.mw-btn--danger:hover:not([data-disabled]) {
+.mw-btn--filled.mw-btn--danger:hover:not([data-disabled]),
+.mw-btn--filled.mw-btn--danger:active:not([data-disabled]) {
   background-color: var(--danger-hover);
 }
 
@@ -122,7 +127,12 @@
 
 .mw-btn--filled.mw-btn--contrast:hover:not([data-disabled]),
 .mw-btn--filled.mw-btn--help:hover:not([data-disabled]) {
-  opacity: 0.88;
+  background-color: color-mix(in srgb, var(--bg-inverse) 88%, var(--text-inverse));
+}
+
+.mw-btn--filled.mw-btn--contrast:active:not([data-disabled]),
+.mw-btn--filled.mw-btn--help:active:not([data-disabled]) {
+  background-color: color-mix(in srgb, var(--bg-inverse) 80%, var(--text-inverse));
 }
 
 .mw-btn--tinted.mw-btn--primary,
@@ -137,24 +147,25 @@
 .mw-btn--filled.mw-btn--info:hover:not([data-disabled]),
 .mw-btn--filled.mw-btn--success:hover:not([data-disabled]),
 .mw-btn--filled.mw-btn--warning:hover:not([data-disabled]) {
-  background-color: var(--mw-btn-tint-hover, var(--accent-subtle-hover));
+  background-color: var(--mw-btn-tint, var(--accent-subtle));
+  border-color: var(--mw-btn-tint-border, var(--accent-border));
 }
 
 .mw-btn--success {
   --mw-btn-tint: var(--success-subtle);
-  --mw-btn-tint-hover: var(--success-border);
+  --mw-btn-tint-border: var(--success-border);
   --mw-btn-tint-text: var(--success-text);
 }
 
 .mw-btn--info {
   --mw-btn-tint: var(--info-subtle);
-  --mw-btn-tint-hover: var(--info-border);
+  --mw-btn-tint-border: var(--info-border);
   --mw-btn-tint-text: var(--info-text);
 }
 
 .mw-btn--warning {
   --mw-btn-tint: var(--warning-subtle);
-  --mw-btn-tint-hover: var(--warning-border);
+  --mw-btn-tint-border: var(--warning-border);
   --mw-btn-tint-text: var(--warning-text);
 }
 
@@ -177,7 +188,8 @@
 }
 
 .mw-btn--tinted.mw-btn--danger:hover:not([data-disabled]) {
-  background-color: var(--danger-border);
+  background-color: var(--danger-subtle);
+  border-color: var(--danger-border);
 }
 
 .mw-btn--tinted.mw-btn--success,
@@ -185,6 +197,13 @@
 .mw-btn--tinted.mw-btn--warning {
   background-color: var(--mw-btn-tint);
   color: var(--mw-btn-tint-text);
+}
+
+.mw-btn--tinted.mw-btn--success:hover:not([data-disabled]),
+.mw-btn--tinted.mw-btn--info:hover:not([data-disabled]),
+.mw-btn--tinted.mw-btn--warning:hover:not([data-disabled]) {
+  background-color: var(--mw-btn-tint);
+  border-color: var(--mw-btn-tint-border);
 }
 
 .mw-btn--outlined {
@@ -205,7 +224,7 @@
 
 .mw-btn--outlined.mw-btn--primary:hover:not([data-disabled]) {
   background-color: var(--accent-subtle);
-  border-color: var(--accent);
+  border-color: var(--focus-color);
 }
 
 .mw-btn--outlined.mw-btn--danger {
@@ -220,8 +239,14 @@
 .mw-btn--outlined.mw-btn--success,
 .mw-btn--outlined.mw-btn--info,
 .mw-btn--outlined.mw-btn--warning {
-  border-color: var(--mw-btn-tint-hover);
+  border-color: var(--mw-btn-tint-border);
   color: var(--mw-btn-tint-text);
+}
+
+.mw-btn--outlined.mw-btn--success:hover:not([data-disabled]),
+.mw-btn--outlined.mw-btn--info:hover:not([data-disabled]),
+.mw-btn--outlined.mw-btn--warning:hover:not([data-disabled]) {
+  background-color: var(--mw-btn-tint);
 }
 
 .mw-btn--text {
@@ -306,13 +331,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mw-btn--filled.mw-btn--primary > .mw-btn__badge:not([data-severity]) {
-  background-color: color-mix(in srgb, var(--text-on-accent) 22%, transparent);
-  color: var(--text-on-accent);
+.mw-btn--filled:is(.mw-btn--primary, .mw-btn--danger, .mw-btn--contrast, .mw-btn--help) > .mw-btn__badge:not([data-severity]) {
+  background-color: transparent;
+  color: inherit;
 }
 
 .mw-btn__badge[data-severity="primary"] {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
@@ -355,6 +380,54 @@
     content: "";
     position: absolute;
     inset: min(0px, calc((var(--control-h) - var(--hit-min)) / 2));
+    pointer-events: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-btn {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .mw-btn--filled:is(.mw-btn--primary, .mw-btn--danger, .mw-btn--contrast, .mw-btn--help) {
+    background-color: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-btn--text,
+  .mw-btn--link {
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  .mw-btn--link {
+    color: LinkText;
+  }
+
+  .mw-btn:hover:not([data-disabled]) {
+    border-color: Highlight;
+  }
+
+  .mw-btn:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
+
+  .mw-btn:disabled,
+  .mw-btn[data-disabled] {
+    opacity: 1;
+    border-color: GrayText;
+    background-color: ButtonFace;
+    color: GrayText;
+  }
+
+  .mw-btn__badge {
+    border: var(--border-width) solid currentColor;
+    background-color: Canvas;
+    color: CanvasText;
   }
 }
 
@@ -365,7 +438,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mw-btn {
+  .mw-btn,
+  .mw-btn::after {
     transition: none;
+  }
+
+  .mw-btn__spinner {
+    animation: none;
   }
 }

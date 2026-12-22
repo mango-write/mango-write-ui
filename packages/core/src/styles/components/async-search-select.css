@@ -15,6 +15,16 @@
   min-width: 0;
 }
 
+.mw-ass[data-disabled="true"],
+.mw-ass[data-disabled=""] {
+  cursor: not-allowed;
+}
+
+.mw-ass[data-readonly="true"],
+.mw-ass[data-readonly=""] {
+  cursor: default;
+}
+
 .mw-ass-input {
   flex: 1 1 auto;
   min-width: 0;
@@ -173,4 +183,20 @@
 
 .mw-ass-note {
   color: var(--text-tertiary);
+}
+
+@media (pointer: coarse) {
+  .mw-ass {
+    min-height: var(--hit-min);
+  }
+
+  .mw-ass-clear,
+  .mw-ass-dropdown {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+
+  .mw-ass-option {
+    min-height: var(--hit-min);
+  }
 }

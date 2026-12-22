@@ -114,10 +114,9 @@
 }
 
 @media (pointer: coarse) {
-  .mw-paginator__btn::after {
-    content: "";
-    position: absolute;
-    inset: min(0px, calc((var(--control-h) - var(--hit-min)) / 2));
+  .mw-paginator__btn {
+    min-width: var(--hit-min);
+    height: var(--hit-min);
   }
 }
 

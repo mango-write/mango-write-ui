@@ -190,6 +190,45 @@
   height: calc(var(--control-icon) * 0.75);
 }
 
+@media (pointer: coarse) {
+  .mw-input-number {
+    min-height: var(--hit-min);
+  }
+
+  .mw-input-number__input {
+    min-height: var(--hit-min);
+  }
+
+  .mw-input-number--stacked {
+    --mw-input-number-step-w: var(--hit-min);
+    height: calc(var(--hit-min) * 2);
+  }
+
+  .mw-input-number--stacked .mw-input-number__input {
+    height: 100%;
+  }
+
+  .mw-input-number__button,
+  .mw-input-number__clear {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-input-number--horizontal .mw-input-number__button,
+  .mw-input-number--vertical .mw-input-number__button {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .mw-input-number__button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-input-number__button,
   .mw-input-number__clear {

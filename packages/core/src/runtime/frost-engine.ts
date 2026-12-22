@@ -12,6 +12,9 @@
  * 3. 全局 `--frost-opacity`（0 ~ 1）实时驱动折射、磨砂、覆盖率与环境倒影协同变化。
  */
 import {
+  clampFrostOpacity,
+  FROST_PRESET_OPACITY,
+  parseFrostPreset,
   resolveFrostOptics,
   type FrostConfigSnapshot,
   type FrostVariant,
@@ -19,7 +22,6 @@ import {
 } from "../headless/frost-core.js";
 import {
   clamp,
-  lerp,
   MOTION_GLOW,
   MOTION_LIGHT,
   smoothstep,
@@ -81,7 +83,7 @@ uniform vec4 uCorners, uFieldCorners;
 // Glisse 弧面 Bezel 光学参数：x=斜切宽，y=外缘最大折光拉距，z=中心微放大，w=边缘色散展宽
 uniform vec4 uBezel;
 uniform float uBezelShine;
-uniform vec3 uSurface, uColor, uBorder;
+uniform vec3 uSurface, uColor, uBorder, uTone;
 uniform float uBorderWidth, uBorderAlpha;
 uniform sampler2D uBack, uAround, uFrostPic;
 uniform float uFrost, uFrostBlur, uSaturation;
@@ -200,8 +202,10 @@ void main() {
     glass = max(mix(vec3(dot(glass, vec3(0.2126, 0.7152, 0.0722))), glass, uSaturation), 0.0);
   }
 
-  // 均匀纯净的霜底色融合（不叠加内偏暗环，保持与 liquid-glass Card / Pane 一致的清透平滑度）
-  glass = mix(glass, uColor, uFrost);
+  // 最终 pass 饱和度之后只调制背景一次，随后与暖纸/暖炭霜底混合
+  vec3 s = clamp(glass, 0.0, 1.0);
+  vec3 g = clamp((s * uTone.x - 0.5) * uTone.y + 0.5, 0.0, 1.0);
+  glass = mix(g, uColor, uFrost);
 
   // 极柔和的环境边缘色散倒影（仅提色不压黑，保留周遭暖色/冷色反射气韵）
   float into = clamp(-dist / max(uMirror.z, 0.01), 0.0, 1.0);
@@ -259,6 +263,13 @@ void main() {
     }
   }
 
+  // 倒影/GLOW/LIGHT/描边/bezel 之后、乘 mask 之前，对距轮廓 >= 4 CSS px 的正文区逐通道保底/封顶
+  vec3 safeGlass = uTone.z < 0.5
+    ? max(glass, vec3(200.0 / 255.0))
+    : min(glass, vec3(66.0 / 255.0));
+  float bodySafe = smoothstep(2.0, 4.0, -dist / max(uCssPx, 1e-4));
+  glass = mix(glass, safeGlass, bodySafe);
+
   outColor = vec4(clamp(glass, 0.0, 1.0), 1.0) * mask;
 }
 `;
@@ -266,26 +277,50 @@ void main() {
 const isVisibleColor = (c: string) =>
   !!c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c);
 
-function surfaceColorOf(el: Element | null, doc: Document): string {
-  for (let a = el; a; a = a.parentElement) {
+function surfaceColorOf(host: HTMLElement, doc: Document): string {
+  for (let a = host.parentElement; a; a = a.parentElement) {
     const c = getComputedStyle(a).backgroundColor;
     if (isVisibleColor(c)) return c;
   }
+  const hostToken = getComputedStyle(host).getPropertyValue("--bg-surface").trim();
+  if (hostToken) return hostToken;
   const token = getComputedStyle(doc.documentElement).getPropertyValue("--bg-surface").trim();
   return token || "Canvas";
 }
 
-function isDarkTheme(el: Element, doc: Document): boolean {
-  const scoped = el.closest("[data-theme]") as HTMLElement | null;
+function isDarkTheme(el: Element, _doc: Document): boolean {
+  const scoped = el.closest('[data-theme="dark"], [data-theme="light"]') as HTMLElement | null;
   if (scoped?.dataset.theme === "dark") return true;
   if (scoped?.dataset.theme === "light") return false;
-  if (doc.documentElement.dataset.theme === "dark") return true;
-  if (doc.documentElement.dataset.theme === "light") return false;
   return (
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches
   );
+}
+
+function resolveEffectiveOpacity(
+  host: HTMLElement,
+  doc: Document,
+  hostStyle: CSSStyleDeclaration,
+  globalOpacity: number,
+): number {
+  const inlineRaw = host.style.getPropertyValue("--frost-opacity").trim();
+  if (inlineRaw !== "") {
+    const parsed = Number(inlineRaw);
+    if (Number.isFinite(parsed)) return clampFrostOpacity(parsed);
+  }
+  const scoped = host.closest("[data-frost-preset]") as HTMLElement | null;
+  if (scoped && scoped !== doc.documentElement) {
+    const preset = parseFrostPreset(scoped.dataset.frostPreset);
+    if (preset) return FROST_PRESET_OPACITY[preset];
+  }
+  const cssRaw = hostStyle.getPropertyValue("--frost-opacity").trim();
+  if (cssRaw !== "") {
+    const parsed = Number(cssRaw);
+    if (Number.isFinite(parsed)) return clampFrostOpacity(parsed);
+  }
+  return globalOpacity;
 }
 
 interface Picture {
@@ -554,6 +589,16 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     const w = host.offsetWidth || rect.width;
     const h = host.offsetHeight || rect.height;
     if (w < 4 || h < 4) return;
+    if (w < 20 || h < 20 || host.closest('[data-fx="low"], .mw-lowfx')) {
+      host.dataset.mwFrostSolid = "";
+      if (v.ready) {
+        v.ready = false;
+        delete host.dataset.mwFrostReady;
+        v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
+      }
+      return;
+    }
+    delete host.dataset.mwFrostSolid;
 
     const dpr = Math.min(win.devicePixelRatio || 1, 2);
     const devW = Math.max(2, Math.round(w * dpr));
@@ -572,11 +617,14 @@ function createFrostEngine(doc: Document): FrostEngine | null {
       v.sent.length = 0;
     }
 
+    const st = getComputedStyle(host);
     const dark = isDarkTheme(host, doc);
-    const optics = resolveFrostOptics(cfg.opacity, dark, v.variant);
+    const effectiveOpacity = resolveEffectiveOpacity(host, doc, st, cfg.opacity);
+    const optics = resolveFrostOptics(effectiveOpacity, dark, v.variant);
     v.lastOptics = optics;
 
-    const surfRgba = resolveColor(surfaceColorOf(host.parentElement, doc));
+    const hostSurfaceCss = surfaceColorOf(host, doc);
+    const surfRgba = resolveColor(hostSurfaceCss);
     const surface: Rgb = [surfRgba[0], surfRgba[1], surfRgba[2]];
 
     const softDev = optics.blurPx * dpr;
@@ -633,7 +681,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
           v.pageCanvas.height = bh;
         }
         v.pageCtx.setTransform(1, 0, 0, 1, 0, 0);
-        v.pageCtx.fillStyle = surfaceColorOf(host.parentElement, doc);
+        v.pageCtx.fillStyle = hostSurfaceCss;
         v.pageCtx.fillRect(0, 0, bw, bh);
         v.pageCtx.setTransform(bw / capW, 0, 0, bh / capH, 0, 0);
         const found: DomSnapshotFound = { pinned: [], touched: false, loose: false, hasIframe: false };
@@ -689,7 +737,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
       }
       workAroundCtx.setTransform(1, 0, 0, 1, 0, 0);
       // 预填页面底色而非透明黑，杜绝透明区域在倒影采样时渗出黑边
-      workAroundCtx.fillStyle = surfaceColorOf(host.parentElement, doc);
+      workAroundCtx.fillStyle = hostSurfaceCss;
       workAroundCtx.fillRect(0, 0, aw, ah);
       workAroundCtx.setTransform(AROUND_SCALE, 0, 0, AROUND_SCALE, reach * AROUND_SCALE, reach * AROUND_SCALE);
       drawAround(
@@ -709,7 +757,6 @@ function createFrostEngine(doc: Document): FrostEngine | null {
       uploadedAround = true;
     }
 
-    const st = getComputedStyle(host);
     const pxOf = (val: string) =>
       val.endsWith("%") ? (Math.min(w, h) * parseFloat(val)) / 100 : parseFloat(val) || 0;
     const unit = Math.max(Math.min(h, 160), 32) / DESIGN_HEIGHT;
@@ -722,7 +769,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     const bezelPx = Math.min(optics.bendDepth * Math.min(w, h) * 0.5, 28);
     const bezelU = Math.max(bezelPx / unit, 1);
     const pullU = (bezelPx * 0.55 * optics.refraction) / unit;
-    const zoom = 1 + 0.015 * clamp(1 - cfg.opacity);
+    const zoom = 1 + 0.015 * clamp(1 - effectiveOpacity);
     const splitAmt = 0.2 * optics.dispersion;
     const fieldR = (c: number) =>
       Math.min(Math.max(c, bezelU), Math.max(0, (Math.min(w, h) / 2 - 0.5) / unit));
@@ -767,6 +814,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     setU("uSurface", surface[0], surface[1], surface[2]);
     setU("uColor", optics.tintRgb[0], optics.tintRgb[1], optics.tintRgb[2]);
     setU("uBorder", optics.borderRgb[0], optics.borderRgb[1], optics.borderRgb[2]);
+    setU("uTone", optics.uTone[0], optics.uTone[1], optics.uTone[2]);
     setU("uBorderWidth", optics.borderWidth / unit);
     setU("uBorderAlpha", borderAlpha);
 
@@ -1001,20 +1049,110 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     wake();
   };
 
+  if (typeof win.matchMedia === "function") {
+    const onMediaChange = () => invalidateAll();
+    win.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onMediaChange, {
+      signal: ac.signal,
+    });
+    win.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", onMediaChange, {
+      signal: ac.signal,
+    });
+  }
+
+  const isInternalNode = (node: Node): boolean => {
+    if (node instanceof Element) {
+      if (node.classList.contains("mw-frost-canvas") || node.classList.contains("mw-lens-canvas")) {
+        return true;
+      }
+    }
+    for (const v of views) {
+      if (v.canvas === node || v.canvas.contains(node)) return true;
+    }
+    return false;
+  };
+
+  const isStrictlyInsideViewHost = (node: Node): boolean => {
+    for (const v of views) {
+      if (v.host !== node && v.host.contains(node)) return true;
+    }
+    return false;
+  };
+
+  const isHostOrAncestor = (node: Node): boolean => {
+    if (!(node instanceof Element)) return false;
+    for (const v of views) {
+      if (node === v.host || node.contains(v.host)) return true;
+    }
+    return false;
+  };
+
   const mo = new MutationObserver((records) => {
+    if (disposed || views.size === 0) return;
     let backdropChanged = false;
+    let opticsChanged = false;
     for (const r of records) {
-      if (r.attributeName === "data-theme" || r.attributeName === "class") {
+      if (isInternalNode(r.target)) continue;
+      if (r.type === "attributes") {
+        const attr = r.attributeName;
+        if (
+          attr === "data-theme" ||
+          attr === "data-frost-preset" ||
+          attr === "data-frost-tier" ||
+          attr === "data-fx"
+        ) {
+          if (r.target === doc.documentElement || isHostOrAncestor(r.target)) {
+            if (attr === "data-theme") backdropChanged = true;
+            else opticsChanged = true;
+            continue;
+          }
+        }
+        if (r.target === doc.documentElement) {
+          if (attr === "class") backdropChanged = true;
+          else if (attr === "style") opticsChanged = true;
+          continue;
+        }
+        if (isStrictlyInsideViewHost(r.target)) continue;
+        let isOwnHost = false;
+        for (const v of views) {
+          if (v.host === r.target) {
+            isOwnHost = true;
+            break;
+          }
+        }
+        if (isOwnHost) {
+          opticsChanged = true;
+        } else {
+          backdropChanged = true;
+        }
+      } else if (r.type === "childList") {
+        if (isStrictlyInsideViewHost(r.target)) continue;
+        const onlyInternal = [...r.addedNodes, ...r.removedNodes].every((n) => isInternalNode(n));
+        if (!onlyInternal) backdropChanged = true;
+      } else if (r.type === "characterData") {
+        if (isStrictlyInsideViewHost(r.target)) continue;
         backdropChanged = true;
-        break;
       }
     }
     if (backdropChanged) invalidateAll();
-    else invalidateOptics();
+    else if (opticsChanged) invalidateOptics();
   });
   mo.observe(doc.documentElement, {
     attributes: true,
-    attributeFilter: ["class", "data-theme", "data-frost-preset", "data-frost-tier", "style"],
+    attributeFilter: [
+      "class",
+      "style",
+      "data-theme",
+      "data-frost-preset",
+      "data-frost-tier",
+      "data-fx",
+      "hidden",
+      "disabled",
+      "data-state",
+      "src",
+    ],
+    subtree: true,
+    childList: true,
+    characterData: true,
   });
 
   const unsubTier = subscribeFrostConfig((snap) => {
@@ -1038,6 +1176,7 @@ function createFrostEngine(doc: Document): FrostEngine | null {
       v.ready = false;
       delete v.host.dataset.mwFrostReady;
       delete v.host.dataset.mwFrostTone;
+      delete v.host.dataset.mwFrostSolid;
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
       if (v.backPic.tex) gl.deleteTexture(v.backPic.tex);
       if (v.aroundPic.tex) gl.deleteTexture(v.aroundPic.tex);
@@ -1053,6 +1192,11 @@ function createFrostEngine(doc: Document): FrostEngine | null {
     gl.deleteProgram(program);
     gl.deleteShader(vs);
     gl.deleteShader(fs);
+    try {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      // 忽略测试环境上下文释放异常
+    }
     engines.delete(doc);
   };
 
@@ -1172,6 +1316,7 @@ export function bindFrostSurface(
     delete host.dataset.mwFrostHost;
     delete host.dataset.mwFrostReady;
     delete host.dataset.mwFrostTone;
+    delete host.dataset.mwFrostSolid;
   };
 
   const attach = () => {

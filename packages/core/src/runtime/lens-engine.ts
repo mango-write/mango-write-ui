@@ -8,7 +8,12 @@
  */
 import type { LensState } from "../headless/lens-core.js";
 import { clamp, MOTION_SPRINGS, stepSpring, type Spring } from "../headless/motion-core.js";
-import { getFrostConfig, subscribeFrostConfig, type FrostConfigSnapshot } from "./frost-controller.js";
+import {
+  getFrostConfig,
+  notifyFrostWebGLLost,
+  subscribeFrostConfig,
+  type FrostConfigSnapshot,
+} from "./frost-controller.js";
 import { prefersReducedMotion } from "./motion-runtime.js";
 
 export type LensRgb = [number, number, number];
@@ -23,6 +28,7 @@ export interface ResolvedLensTokens {
   wellCss: string;
   borderCss: string;
   accentCss: string;
+  accentSolidCss: string;
   knobCss: string;
   knobRgb: LensRgb;
   knobEdgeRgb: LensRgb;
@@ -456,14 +462,26 @@ function createLensEngine(doc: Document): LensEngine | null {
     const surfaceCss = resolveSurfaceCss(host);
     const sRgba = parseRgba(surfaceCss);
     const surfaceRgb: LensRgb = [sRgba[0], sRgba[1], sRgba[2]];
-    const scopedTheme = (host.closest("[data-theme]") as HTMLElement | null)?.dataset.theme;
+    const scopedTheme = (
+      host.closest('[data-theme="dark"], [data-theme="light"]') as HTMLElement | null
+    )?.dataset.theme;
+    const prefersDark =
+      typeof win.matchMedia === "function" &&
+      win.matchMedia("(prefers-color-scheme: dark)").matches;
     const luma = 0.299 * surfaceRgb[0] + 0.587 * surfaceRgb[1] + 0.114 * surfaceRgb[2];
     const dark =
-      scopedTheme === "dark" ? true : scopedTheme === "light" ? false : luma < 0.5;
+      scopedTheme === "dark"
+        ? true
+        : scopedTheme === "light"
+          ? false
+          : prefersDark || luma < 0.5;
     const invalid = host.hasAttribute("data-invalid");
     const accentCss = invalid
       ? readVar("--danger", formatCssColor(220, 38, 38))
       : readVar("--accent", formatCssColor(249, 115, 22));
+    const accentSolidCss = invalid
+      ? readVar("--danger", formatCssColor(220, 38, 38))
+      : readVar("--accent-solid", readVar("--accent", formatCssColor(249, 115, 22)));
     const knobCss = readVar("--control-knob", formatCssColor(255, 255, 255));
     const kRgba = parseRgba(knobCss);
     const knobRgb: LensRgb = [kRgba[0], kRgba[1], kRgba[2]];
@@ -494,6 +512,7 @@ function createLensEngine(doc: Document): LensEngine | null {
         dark ? formatCssColor(255, 255, 255, 0.2) : formatCssColor(31, 27, 23, 0.18),
       ),
       accentCss,
+      accentSolidCss,
       knobCss,
       knobRgb,
       knobEdgeRgb,
@@ -632,18 +651,8 @@ function createLensEngine(doc: Document): LensEngine | null {
     "webglcontextlost",
     (e) => {
       e.preventDefault();
-      alive = false;
-      if (raf) {
-        win.cancelAnimationFrame(raf);
-        raf = 0;
-        lastNow = 0;
-      }
-      for (const v of views) {
-        v.ready = false;
-        delete v.host.dataset.mwLensReady;
-        v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
-        v.onDetach?.();
-      }
+      dispose();
+      notifyFrostWebGLLost();
     },
     { signal: ac.signal },
   );
@@ -718,18 +727,61 @@ function createLensEngine(doc: Document): LensEngine | null {
   win.addEventListener("pointercancel", releaseLight, { passive: true, signal: ac.signal });
   win.addEventListener("blur", releaseLight, { signal: ac.signal });
 
+  if (typeof win.matchMedia === "function") {
+    const onThemeMedia = () => {
+      colorCache.clear();
+      invalidateAll();
+    };
+    const onMotionMedia = () => invalidateAll();
+    win.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", onThemeMedia, {
+      signal: ac.signal,
+    });
+    win.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", onMotionMedia, {
+      signal: ac.signal,
+    });
+  }
+
+  const unsubFrost = subscribeFrostConfig((snap) => {
+    if (snap.resolvedTier !== "liquid") {
+      dispose();
+    } else {
+      colorCache.clear();
+      invalidateAll();
+    }
+  });
+
   if (typeof MutationObserver !== "undefined") {
-    themeMo = new MutationObserver(() => {
+    themeMo = new MutationObserver((records) => {
+      if (disposed || views.size === 0) return;
+      let relevant = false;
+      for (const r of records) {
+        if (r.target === doc.documentElement) {
+          relevant = true;
+          break;
+        }
+        if (r.target instanceof Element) {
+          for (const v of views) {
+            if (r.target === v.host || r.target.contains(v.host)) {
+              relevant = true;
+              break;
+            }
+          }
+          if (relevant) break;
+        }
+      }
+      if (!relevant) return;
       colorCache.clear();
       invalidateAll();
     });
     themeMo.observe(doc.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "class"],
+      attributeFilter: ["data-theme", "class", "data-fx"],
+      subtree: true,
     });
   }
 
   const drawView = (v: InternalLensView) => {
+    if (getFrostConfig().resolvedTier !== "liquid") return;
     const spec = v.getSpec();
     if (!(spec.width > 1 && spec.height > 1 && spec.unit > 0)) return;
     const dpr = Math.min(win.devicePixelRatio || 1, 2);
@@ -932,6 +984,7 @@ function createLensEngine(doc: Document): LensEngine | null {
       lastNow = 0;
     }
     ac.abort();
+    unsubFrost();
     themeMo?.disconnect();
     themeMo = null;
     for (const v of views) {
@@ -1050,6 +1103,7 @@ export function bindLensCanvas(
   const attach = () => {
     if (destroyed || view) return;
     if (getFrostConfig().resolvedTier !== "liquid") return;
+    if (host.closest('[data-fx="low"], .mw-lowfx')) return;
     const engine = getOrCreateLensEngine(doc);
     if (!engine || !engine.isAlive()) return;
 

@@ -97,7 +97,7 @@
 }
 
 .mw-message--contrast .mw-message__close:hover {
-  background-color: var(--fill-default);
+  background-color: color-mix(in srgb, currentColor 14%, transparent);
   color: inherit;
 }
 
@@ -109,6 +109,21 @@
 .mw-message__close svg {
   width: var(--icon-sm);
   height: var(--icon-sm);
+}
+
+@media (pointer: coarse) {
+  .mw-message__close {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-message {
+    border-color: CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

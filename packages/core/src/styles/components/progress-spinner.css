@@ -3,7 +3,7 @@
   display: inline-block;
   width: var(--mw-progress-spinner-size, var(--space-10));
   height: var(--mw-progress-spinner-size, var(--space-10));
-  color: var(--accent);
+  color: var(--focus-color);
 }
 
 .mw-progress-spinner__svg {
@@ -43,6 +43,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mw-progress-spinner__svg,
   .mw-progress-spinner__circle {
     animation: none;
   }

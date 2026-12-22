@@ -152,6 +152,46 @@
   height: var(--control-icon);
 }
 
+@media (pointer: coarse) {
+  .mw-select-button__item {
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-select-button {
+    border-color: ButtonText;
+    background-color: Canvas;
+  }
+
+  .mw-select-button__item {
+    color: ButtonText;
+  }
+
+  .mw-select-button__item--active,
+  .mw-select-button__item[data-state="checked"] {
+    background-color: Highlight;
+    background-image: none;
+    box-shadow: none;
+    border: var(--border-width) solid Highlight;
+    color: HighlightText;
+  }
+
+  .mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item--active,
+  .mw-select-button[data-mw-rail-ready="1"] .mw-select-button__item[data-state="checked"],
+  .mw-select-button[data-mw-lens-ready][data-mw-lens-active="1"] .mw-select-button__item--active,
+  .mw-select-button[data-mw-lens-ready][data-mw-lens-active="1"] .mw-select-button__item[data-state="checked"],
+  .mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item--active,
+  .mw-select-button[data-mw-lens-ready][data-mw-lens-moving="1"] .mw-select-button__item[data-state="checked"] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-select-button__item:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mw-select-button__item {
     transition: none;

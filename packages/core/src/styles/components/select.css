@@ -43,12 +43,14 @@
 }
 
 .mw-select--disabled,
-.mw-select[data-disabled="true"] {
+.mw-select[data-disabled="true"],
+.mw-select[data-disabled=""] {
   cursor: not-allowed;
 }
 
 .mw-select--readonly,
-.mw-select[data-readonly="true"] {
+.mw-select[data-readonly="true"],
+.mw-select[data-readonly=""] {
   cursor: default;
 }
 
@@ -337,8 +339,8 @@ svg.mw-select__chip-remove {
 
 .mw-select__toggle-all--checked,
 .mw-select__option[data-state="checked"] .mw-select__checkbox {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--accent-solid);
+  background-color: var(--accent-solid);
 }
 
 .mw-select__toggle-all svg,
@@ -450,6 +452,44 @@ svg.mw-select__chip-remove {
   flex-shrink: 0;
   padding-top: var(--space-1-5);
   border-top: var(--border-width) solid var(--border-subtle);
+}
+
+@media (pointer: coarse) {
+  .mw-select {
+    min-height: var(--hit-min);
+  }
+
+  .mw-select__clear,
+  .mw-select__dropdown,
+  .mw-select__chip-remove {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+
+  .mw-select__option {
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-select__toggle-all,
+  .mw-select__checkbox {
+    border-color: ButtonText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .mw-select__toggle-all--checked,
+  .mw-select__option[data-state="checked"] .mw-select__checkbox {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-select__option[data-highlighted]:not([data-disabled]),
+  .mw-select__option[data-state="checked"] {
+    outline: var(--border-width) solid Highlight;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,6 @@
-/* 顶栏借 .mw-frost 的材质与降级，但它是贴边的壳而非浮层：只留底边，静止时不投影。 */
+/* 顶栏仅在 .scrolled / .is-drawer-open 挂 .mw-frost（CSS regular）；它是贴边的壳而非浮层：只留底边，静止时不投影。 */
 .mw-site-header {
+  --mw-site-header-h: var(--shell-topbar-h);
   --mw-site-header-dropdown-w: calc(var(--shell-sidebar-w) + var(--space-16));
   --mw-site-header-mega-w: calc(var(--shell-sidebar-w) * 2 + var(--space-20) + var(--space-10));
   position: fixed;
@@ -8,13 +9,17 @@
   right: 0;
   z-index: var(--z-sticky);
   border-width: 0 0 var(--border-width);
-  border-color: var(--border-subtle);
+  border-style: solid;
+  border-color: transparent;
   box-shadow: none;
-  transition: box-shadow var(--duration-slow) var(--ease-standard);
+  transition:
+    box-shadow var(--duration-slow) var(--ease-standard),
+    border-color var(--duration-slow) var(--ease-standard);
 }
 
 .mw-site-header.scrolled,
 .mw-site-header.is-drawer-open {
+  border-color: var(--border-subtle);
   box-shadow: var(--shadow-raised);
 }
 
@@ -119,21 +124,17 @@
 }
 
 .mw-site-header__dropdown-bridge {
-  position: absolute;
-  top: 100%;
-  left: 0;
+  --mw-site-header-h: var(--shell-topbar-h);
+  --mw-site-header-dropdown-w: calc(var(--shell-sidebar-w) + var(--space-16));
+  --mw-site-header-mega-w: calc(var(--shell-sidebar-w) * 2 + var(--space-20) + var(--space-10));
+  position: fixed;
   padding-top: var(--space-2);
   z-index: var(--z-dropdown);
 }
 
-.mw-site-header__dropdown-bridge.is-mega {
-  left: 50%;
-  transform: translateX(-34%);
-}
-
 .mw-site-header__dropdown {
   width: var(--mw-site-header-dropdown-w);
-  max-height: calc(100dvh - var(--mw-site-header-chrome, 64px) - var(--space-6));
+  max-height: calc(100dvh - var(--mw-site-header-h, var(--mw-site-header-chrome, 64px)) - var(--space-6));
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-2);
@@ -362,7 +363,7 @@
 .mw-site-header__drawer {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--mw-site-header-chrome, 64px));
+  max-height: calc(100dvh - var(--mw-site-header-h, var(--mw-site-header-chrome, 64px)));
   border-top: var(--border-width) solid var(--border-subtle);
   animation: mw-site-header-slide-down var(--duration-base) var(--ease-enter);
 }
@@ -605,6 +606,18 @@
   .mw-site-header__drawer-nav {
     flex: none;
     overflow-y: visible;
+  }
+}
+
+@media (pointer: coarse) {
+  .mw-site-header__link {
+    min-height: var(--hit-min);
+  }
+
+  .mw-site-header__icon-btn,
+  .mw-site-header__burger {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
   }
 }
 

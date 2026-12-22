@@ -168,7 +168,7 @@
   inset-inline-end: var(--space-0-5);
   width: var(--space-0-5);
   border-radius: var(--radius-full);
-  background: var(--accent);
+  background: var(--focus-color);
 }
 
 .mw-datatable__body-cell {
@@ -200,7 +200,8 @@
   --mw-datatable-row-fill: var(--fill-selected);
 }
 
-.mw-datatable--hoverable .mw-datatable__tbody > .mw-datatable__row--selected:hover {
+.mw-datatable--hoverable .mw-datatable__tbody > .mw-datatable__row--selected:hover,
+.mw-datatable--hoverable.mw-datatable--striped .mw-datatable__tbody > .mw-datatable__row--selected:hover {
   --mw-datatable-row-fill: var(--fill-selected-hover);
 }
 
@@ -224,6 +225,7 @@
 
 .mw-datatable__checkbox,
 .mw-datatable__radio {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -245,10 +247,26 @@
 .mw-datatable__checkbox[data-state="checked"],
 .mw-datatable__checkbox[data-state="indeterminate"],
 .mw-datatable__radio[data-state="checked"] {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   background-image: none;
-  border-color: var(--accent);
+  border-color: var(--accent-solid);
   color: var(--text-on-accent);
+}
+
+.mw-datatable__checkbox[data-state="checked"]:hover:not(:disabled):not([data-disabled]),
+.mw-datatable__checkbox[data-state="indeterminate"]:hover:not(:disabled):not([data-disabled]),
+.mw-datatable__radio[data-state="checked"]:hover:not(:disabled):not([data-disabled]) {
+  background-color: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
+  color: var(--text-on-accent);
+}
+
+.mw-datatable__checkbox:disabled,
+.mw-datatable__checkbox[data-disabled],
+.mw-datatable__radio:disabled,
+.mw-datatable__radio[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
 }
 
 .mw-datatable__checkbox-icon {
@@ -322,7 +340,7 @@
 .mw-datatable__loading-spinner {
   width: var(--icon-2xl);
   height: var(--icon-2xl);
-  border: var(--focus-width) solid var(--accent);
+  border: var(--focus-width) solid var(--focus-color);
   border-right-color: transparent;
   border-radius: var(--radius-full);
   animation: mw-datatable-spin calc(var(--duration-slower) * 2) linear infinite;
@@ -331,6 +349,63 @@
 @keyframes mw-datatable-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .mw-datatable {
+    --mw-datatable-row-h: var(--hit-min);
+  }
+
+  .mw-datatable__checkbox::after,
+  .mw-datatable__radio::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--icon-lg) - var(--hit-min)) / 2);
+    pointer-events: auto;
+  }
+
+  .mw-datatable__expander {
+    width: var(--hit-min);
+    height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-datatable {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .mw-datatable__checkbox,
+  .mw-datatable__radio {
+    border-color: ButtonText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .mw-datatable__checkbox[data-state="checked"],
+  .mw-datatable__checkbox[data-state="indeterminate"],
+  .mw-datatable__radio[data-state="checked"] {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-datatable__checkbox:disabled,
+  .mw-datatable__checkbox[data-disabled],
+  .mw-datatable__radio:disabled,
+  .mw-datatable__radio[data-disabled] {
+    opacity: 1;
+    border-color: GrayText;
+    background-color: Canvas;
+    color: GrayText;
+  }
+
+  .mw-datatable__tbody > .mw-datatable__row--selected > .mw-datatable__body-cell {
+    background-color: Highlight;
+    color: HighlightText;
   }
 }
 

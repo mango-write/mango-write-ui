@@ -61,3 +61,24 @@
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
 }
+
+@media (pointer: coarse) {
+  .mw-input-text {
+    min-height: var(--hit-min);
+  }
+
+  .mw-input-text--clearable {
+    padding-inline-end: calc(var(--control-px) + var(--hit-min));
+  }
+
+  .mw-input-text__clear {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-input-text__clear {
+    transition: none;
+  }
+}

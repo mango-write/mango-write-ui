@@ -199,20 +199,30 @@
 }
 
 .mw-calendar__month-option[aria-pressed="true"] {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
   font-weight: var(--weight-semibold);
 }
 
 @media (pointer: coarse) {
-  .mw-calendar__switcher-head .mw-calendar__nav-btn {
+  .mw-calendar {
+    --mw-calendar-cell: var(--hit-min);
+  }
+
+  .mw-calendar__nav-btn {
     width: var(--hit-min);
     height: var(--hit-min);
   }
 
+  .mw-calendar__switcher-btn,
+  .mw-calendar__today-shortcut,
   .mw-calendar__switcher-year input,
   .mw-calendar__month-option {
     min-height: var(--hit-min);
+  }
+
+  .mw-calendar__switcher.mw-popover {
+    width: max(calc(var(--size-xs-h) * 9), calc(var(--hit-min) * 5 + var(--space-4)));
   }
 }
 
@@ -295,25 +305,25 @@
 }
 
 .mw-calendar__day--heat-2 {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
   font-weight: var(--weight-semibold);
 }
 
 .mw-calendar__day--heat-2:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: var(--accent-solid-hover);
 }
 
 .mw-calendar__day--selected,
 .mw-calendar__day--selected:hover:not(:disabled) {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   color: var(--text-on-accent);
   font-weight: var(--weight-semibold);
 }
 
 .mw-calendar--has-days .mw-calendar__day--selected,
 .mw-calendar--has-days .mw-calendar__day--selected:hover:not(:disabled) {
-  background-color: var(--accent-pressed);
+  background-color: var(--accent-solid-pressed);
   color: var(--text-on-accent);
 }
 
@@ -356,6 +366,65 @@
 .mw-calendar-fade-leave-to {
   opacity: 0;
   transform: translateY(calc(var(--motion-enter-offset) * -1));
+}
+
+@media (forced-colors: active) {
+  .mw-calendar--card {
+    background-color: Canvas;
+    border-color: CanvasText;
+  }
+
+  .mw-calendar__day,
+  .mw-calendar__nav-btn,
+  .mw-calendar__switcher-btn,
+  .mw-calendar__today-shortcut,
+  .mw-calendar__month-option {
+    border: var(--border-width) solid transparent;
+    color: ButtonText;
+  }
+
+  .mw-calendar__day:hover:not(:disabled),
+  .mw-calendar__nav-btn:hover:not(:disabled),
+  .mw-calendar__switcher-btn:hover:not(:disabled),
+  .mw-calendar__today-shortcut:hover:not(:disabled),
+  .mw-calendar__month-option:hover:not([aria-pressed="true"]) {
+    border-color: Highlight;
+  }
+
+  .mw-calendar__day--today:not(.mw-calendar__day--selected) {
+    border-color: Highlight;
+    box-shadow: none;
+  }
+
+  .mw-calendar__day--in-range {
+    border-color: Highlight;
+  }
+
+  .mw-calendar__day--selected,
+  .mw-calendar__day--selected:hover:not(:disabled),
+  .mw-calendar--has-days .mw-calendar__day--selected,
+  .mw-calendar--has-days .mw-calendar__day--selected:hover:not(:disabled),
+  .mw-calendar__month-option[aria-pressed="true"] {
+    background-color: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-calendar__day--other-month,
+  .mw-calendar__day--disabled,
+  .mw-calendar:not(.mw-calendar--has-days) .mw-calendar__day--disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .mw-calendar__day:focus-visible,
+  .mw-calendar__nav-btn:focus-visible,
+  .mw-calendar__switcher-btn:focus-visible,
+  .mw-calendar__today-shortcut:focus-visible,
+  .mw-calendar__month-option:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

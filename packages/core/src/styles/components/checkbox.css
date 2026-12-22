@@ -26,16 +26,29 @@
 
 .mw-checkbox[data-state="checked"],
 .mw-checkbox[data-state="indeterminate"] {
-  background-color: var(--accent);
+  background-color: var(--accent-solid);
   background-image: none;
-  border-color: var(--accent);
+  border-color: var(--accent-solid);
   color: var(--text-on-accent);
 }
 
 .mw-checkbox[data-state="checked"]:hover:not(:disabled):not([data-disabled]):not([data-readonly]),
 .mw-checkbox[data-state="indeterminate"]:hover:not(:disabled):not([data-disabled]):not([data-readonly]) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background-color: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
+}
+
+.mw-checkbox[data-invalid="true"],
+.mw-checkbox[data-invalid=""],
+.mw-checkbox[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.mw-checkbox:disabled,
+.mw-checkbox[data-disabled],
+.mw-checkbox--disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
 }
 
 .mw-checkbox__indicator {
@@ -52,13 +65,46 @@
   height: var(--_cb-icon);
 }
 
-/* WebGL2 玻璃帽就绪后由画布绘制凹槽、弹簧填色与描边对勾；DOM 保留焦点环与点击区域 */
-.mw-checkbox[data-mw-lens-ready],
-.mw-checkbox[data-mw-lens-ready]:hover {
-  background-color: transparent !important;
-  border-color: transparent !important;
+@media (pointer: coarse) {
+  .mw-checkbox::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--_cb-size) - var(--hit-min)) / 2);
+    pointer-events: auto;
+  }
 }
 
-.mw-checkbox[data-mw-lens-ready] .mw-checkbox__indicator {
-  opacity: 0;
+@media (forced-colors: active) {
+  .mw-checkbox {
+    border-color: ButtonText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .mw-checkbox[data-state="checked"],
+  .mw-checkbox[data-state="indeterminate"] {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .mw-checkbox:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+  }
+
+  .mw-checkbox:disabled,
+  .mw-checkbox[data-disabled],
+  .mw-checkbox--disabled {
+    opacity: 1;
+    border-color: GrayText;
+    background-color: Canvas;
+    color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-checkbox {
+    transition: none;
+  }
 }

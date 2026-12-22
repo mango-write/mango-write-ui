@@ -27,7 +27,7 @@
   z-index: 1;
   height: var(--space-0-5);
   border-radius: var(--radius-full);
-  background-color: var(--accent);
+  background-color: var(--focus-color);
   pointer-events: none;
   opacity: 0;
 }
@@ -90,7 +90,7 @@
   bottom: 0;
   height: var(--space-0-5);
   border-radius: var(--radius-full);
-  background-color: var(--accent);
+  background-color: var(--focus-color);
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
@@ -173,6 +173,28 @@
   border-radius: var(--radius-item);
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
+}
+
+@media (pointer: coarse) {
+  .mw-tab {
+    min-height: var(--hit-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .mw-tab[data-state="active"] {
+    color: Highlight;
+  }
+
+  .mw-tab::after,
+  .mw-tab-list__indicator {
+    background-color: Highlight;
+  }
+
+  .mw-tab:focus-visible,
+  .mw-tab-panel:focus-visible {
+    outline: var(--focus-width) solid Highlight;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

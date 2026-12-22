@@ -10,8 +10,8 @@
 }
 
 .mw-site-faq__title {
-  --mw-site-faq-title-min: 1.75rem;
-  --mw-site-faq-title-max: 2.5rem;
+  --mw-site-faq-title-min: calc(var(--type-display-size) * 0.875);
+  --mw-site-faq-title-max: calc(var(--type-display-size) * 1.25);
   margin: var(--space-0);
   font-family: var(--font-serif);
   font-size: clamp(var(--mw-site-faq-title-min), 3.4vw, var(--mw-site-faq-title-max));
@@ -119,5 +119,12 @@
 
   .mw-site-faq__head {
     margin-bottom: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-site-faq__item,
+  .mw-site-faq__icon {
+    transition: none;
   }
 }

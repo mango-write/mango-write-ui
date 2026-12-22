@@ -61,24 +61,39 @@
     box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.mw-radio:hover:not([data-disabled]):not([data-readonly]) .mw-radio__box {
-  border-color: var(--accent);
-}
-
-.mw-radio__input:focus-visible + .mw-radio__box {
+.mw-radio:not(.mw-radio--disabled):not([data-disabled]):not(.mw-radio--readonly):not([data-readonly]):not(.mw-radio--invalid):not([data-invalid]):not(.mw-radio--checked):not([data-state="checked"]):hover .mw-radio__box {
   border-color: var(--focus-color);
-  box-shadow: var(--focus-shadow);
-}
-
-.mw-radio[data-invalid] .mw-radio__box {
-  border-color: var(--danger);
 }
 
 .mw-radio--checked .mw-radio__box,
 .mw-radio[data-state="checked"] .mw-radio__box {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  box-shadow: none;
+  background-color: var(--accent-solid);
+  border-color: var(--accent-solid);
+}
+
+.mw-radio--checked:not(.mw-radio--disabled):not([data-disabled]):not(.mw-radio--readonly):not([data-readonly]):not(.mw-radio--invalid):not([data-invalid]):hover .mw-radio__box,
+.mw-radio[data-state="checked"]:not(.mw-radio--disabled):not([data-disabled]):not(.mw-radio--readonly):not([data-readonly]):not(.mw-radio--invalid):not([data-invalid]):hover .mw-radio__box {
+  background-color: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
+}
+
+.mw-radio__input:focus-visible + .mw-radio__box {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+  border-color: var(--focus-color);
+  box-shadow: var(--focus-shadow);
+}
+
+.mw-radio[data-invalid] .mw-radio__box,
+.mw-radio--invalid .mw-radio__box {
+  border-color: var(--danger);
+}
+
+.mw-radio[data-invalid] .mw-radio__input:focus-visible + .mw-radio__box,
+.mw-radio--invalid .mw-radio__input:focus-visible + .mw-radio__box {
+  outline-color: var(--danger);
+  border-color: var(--danger);
+  box-shadow: var(--focus-shadow-danger);
 }
 
 .mw-radio__icon {
@@ -95,14 +110,53 @@
   transform: scale(1);
 }
 
-/* WebGL2 玻璃帽就绪后由画布接管视觉，保留原生 input 键盘与聚焦环 */
-.mw-radio[data-mw-lens-ready] .mw-radio__box {
-  opacity: 0;
+@media (pointer: coarse) {
+  .mw-radio__input {
+    inset: calc((var(--_rb-size) - var(--hit-min)) / 2);
+    width: var(--hit-min);
+    height: var(--hit-min);
+  }
 }
 
-.mw-radio[data-mw-lens-ready]:has(.mw-radio__input:focus-visible) {
-  border-radius: var(--radius-full);
-  box-shadow: var(--focus-shadow);
+@media (forced-colors: active) {
+  .mw-radio__box {
+    background-color: Canvas;
+    border-color: ButtonText;
+  }
+
+  .mw-radio--checked .mw-radio__box,
+  .mw-radio[data-state="checked"] .mw-radio__box {
+    background-color: Highlight;
+    border-color: Highlight;
+  }
+
+  .mw-radio__icon {
+    background-color: HighlightText;
+    border: var(--border-width) solid HighlightText;
+  }
+
+  .mw-radio__input:focus-visible + .mw-radio__box {
+    outline: var(--focus-width) solid Highlight;
+    outline-offset: var(--focus-offset);
+    box-shadow: none;
+  }
+
+  .mw-radio--disabled,
+  .mw-radio[data-disabled] {
+    opacity: 1;
+  }
+
+  .mw-radio--disabled .mw-radio__box,
+  .mw-radio[data-disabled] .mw-radio__box {
+    border-color: GrayText;
+    background-color: Canvas;
+  }
+
+  .mw-radio--disabled .mw-radio__icon,
+  .mw-radio[data-disabled] .mw-radio__icon {
+    background-color: GrayText;
+    border-color: GrayText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

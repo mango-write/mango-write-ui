@@ -92,8 +92,8 @@
 
 .mw-site-section-head__title,
 .mw-site-cta__title {
-  --mw-site-title-min: 1.75rem;
-  --mw-site-title-max: 2.5rem;
+  --mw-site-title-min: calc(var(--type-display-size) * 0.875);
+  --mw-site-title-max: calc(var(--type-display-size) * 1.25);
   margin: var(--space-0);
   font-family: var(--font-serif);
   font-size: clamp(var(--mw-site-title-min), 3.4vw, var(--mw-site-title-max));
@@ -257,8 +257,8 @@
 
 /* 展示级大钮（Hero 与居中收尾 CTA）：通过 --control-* 尺寸轴扩展 Button 的 48px 几何与品牌光晕，不另建平行按钮体系。 */
 .mw-btn.mw-btn--hero {
-  --mw-btn-hero-glow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 45%, transparent);
-  --mw-btn-hero-glow-hover: 0 12px 32px -8px color-mix(in srgb, var(--accent) 50%, transparent);
+  --mw-btn-hero-glow: 0 var(--space-1-5) var(--space-4) calc(var(--space-1-5) * -1) color-mix(in srgb, var(--accent) 45%, transparent);
+  --mw-btn-hero-glow-hover: 0 var(--space-3) var(--space-8) calc(var(--space-2) * -1) color-mix(in srgb, var(--accent) 50%, transparent);
   --control-h: var(--space-12);
   --control-px: var(--space-6);
   --control-gap: var(--space-2);
@@ -419,7 +419,7 @@
 }
 
 .mw-site-code {
-  --mw-site-code-size: 0.92em;
+  --mw-site-code-size: 92%;
   padding: var(--space-0-5) var(--space-1-5);
   border-radius: var(--radius-sm);
   background: var(--fill-default);

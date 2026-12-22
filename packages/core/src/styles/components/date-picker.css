@@ -24,26 +24,47 @@
   display: flex;
 }
 
+.mw-date-picker--xs {
+  --control-h: var(--size-xs-h);
+  --control-font: var(--size-xs-font);
+  --control-icon: var(--size-xs-icon);
+  --control-px: var(--size-xs-px);
+  --control-gap: var(--size-xs-gap);
+  --control-radius: var(--size-xs-radius);
+}
+
 .mw-date-picker--sm {
   --control-h: var(--size-sm-h);
   --control-font: var(--size-sm-font);
+  --control-icon: var(--size-sm-icon);
   --control-px: var(--size-sm-px);
+  --control-gap: var(--size-sm-gap);
   --control-radius: var(--size-sm-radius);
 }
 
 .mw-date-picker--lg {
   --control-h: var(--size-lg-h);
   --control-font: var(--size-lg-font);
+  --control-icon: var(--size-lg-icon);
   --control-px: var(--size-lg-px);
+  --control-gap: var(--size-lg-gap);
   --control-radius: var(--size-lg-radius);
 }
 
-.mw-date-picker--disabled {
+.mw-date-picker--disabled,
+.mw-date-picker[data-disabled="true"],
+.mw-date-picker[data-disabled=""] {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 
-.mw-date-picker--invalid {
+.mw-date-picker--readonly,
+.mw-date-picker[data-readonly="true"],
+.mw-date-picker[data-readonly=""] {
+  cursor: default;
+}
+
+.mw-date-picker.mw-date-picker--invalid {
   border-color: var(--danger);
 }
 
@@ -167,6 +188,23 @@
 
 .mw-date-picker__bar-btn:hover {
   background-color: var(--fill-default);
+}
+
+@media (pointer: coarse) {
+  .mw-date-picker {
+    min-height: var(--hit-min);
+  }
+
+  .mw-date-picker__clear,
+  .mw-date-picker__dropdown,
+  .mw-date-picker__time-btn {
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+  }
+
+  .mw-date-picker__bar-btn {
+    min-height: var(--hit-min);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
