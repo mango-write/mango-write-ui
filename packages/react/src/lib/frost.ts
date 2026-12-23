@@ -4,6 +4,7 @@ import {
   type FrostConfigSnapshot,
   type FrostExperimentalFlags,
   type FrostPreset,
+  type FrostSurfaceOptions,
   type FrostTierPreference,
   type FrostVariant,
   type ResolvedFrostTier,
@@ -20,8 +21,6 @@ import {
   setMotionTempo,
   subscribeFrostConfig,
   type FrostInitOptions,
-  type FrostSurfaceHandle,
-  type FrostSurfaceOptions,
   type PopupMotionHandle,
 } from "@mango-write/ui-core/runtime/frost";
 import {
@@ -85,7 +84,7 @@ export interface UseFrostSurfaceOptions {
   disabled?: boolean;
   live?: boolean;
   choices?: boolean;
-  /** 附加液态弹簧浮层入场动效（grow / morph / rise） */
+  /** 附加物理弹簧浮层入场动效（grow / morph / rise / arrive） */
   motion?: PopupMotionKind;
   /** 搭配 motion 使用的受控开关状态 */
   open?: boolean;
@@ -107,10 +106,8 @@ function unwrapPopperHost(el: HTMLElement | null): HTMLElement | null {
 }
 
 /**
- * 显式注册单个浮层/面板的液态玻璃霜表面与物理动效（与 Vue `useFrostSurface` 1:1 对等）：
- * - 仅在 resolvedTier === "liquid" 且 !disabled 时懒加载并挂接 WebGL2 渲染器；
- * - 降级到 lightweight / solid 或最大化实底（disabled=true）时即时清理画布，零残留；
- * - 物理弹簧动效（motion）独立于 WebGL，全性能档位均保持丝滑手感。
+ * 为浮层/面板挂接合成层物理弹簧动效（与 Vue `useFrostSurface` 1:1 对等）；
+ * 霜材质由原生 CSS `.mw-frost` / `.mw-frost--thick` 承载，零主线程开销。
  */
 export function useFrostSurface(
   element: HTMLElement | null,
@@ -118,17 +115,8 @@ export function useFrostSurface(
 ): void {
   const host = unwrapPopperHost(element);
   const cfg = useFrostConfig();
-  const {
-    variant = "regular",
-    disabled = false,
-    live = false,
-    choices = true,
-    motion,
-    open = false,
-    side = "bottom",
-  } = options;
+  const { motion, open = false, side = "bottom" } = options;
 
-  const surfaceRef = useRef<FrostSurfaceHandle | null>(null);
   const motionRef = useRef<PopupMotionHandle | null>(null);
   const lastOpenRef = useRef<boolean>(false);
   const tempoRef = useRef<MotionTempo>(cfg.tempo);
@@ -137,33 +125,10 @@ export function useFrostSurface(
   sideRef.current = side;
 
   useEffect(() => {
-    if (!host || disabled || cfg.resolvedTier !== "liquid") {
-      surfaceRef.current?.destroy();
-      surfaceRef.current = null;
-      return;
-    }
-
-    let cancelled = false;
-    void import("@mango-write/ui-core/runtime/frost").then(({ bindFrostSurface }) => {
-      if (cancelled || !host.isConnected) return;
-      if (getFrostConfig().resolvedTier !== "liquid") return;
-      surfaceRef.current?.destroy();
-      surfaceRef.current = bindFrostSurface(host, { variant, disabled, live, choices });
-    });
-
-    return () => {
-      cancelled = true;
-      surfaceRef.current?.destroy();
-      surfaceRef.current = null;
-    };
-  }, [host, disabled, cfg.resolvedTier, variant, live, choices]);
-
-  useEffect(() => {
     if (!host || !motion) return;
     const handle = attachPopupMotion(host, motion, {
       getTempo: () => tempoRef.current,
       getSide: () => sideRef.current,
-      onFrame: () => surfaceRef.current?.refresh(),
     });
     motionRef.current = handle;
     lastOpenRef.current = open;

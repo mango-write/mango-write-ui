@@ -7,7 +7,6 @@
 import {
   clamp,
   computeGrowAxes,
-  formatSafeBlur,
   lerp,
   MOTION_ARRIVE,
   MOTION_DEADLINE_MS,
@@ -33,7 +32,6 @@ const KEYBOARD_WINDOW_MS = 140;
 
 interface DocScheduler {
   drivers: Set<MotionDriver>;
-  afterStepHooks: Set<(dt: number) => void>;
   raf: number;
   lastNow: number;
   lastKeyAt: number;
@@ -49,7 +47,6 @@ function getScheduler(doc: Document): DocScheduler {
   const ac = new AbortController();
   s = {
     drivers: new Set(),
-    afterStepHooks: new Set(),
     raf: 0,
     lastNow: 0,
     lastKeyAt: -Infinity,
@@ -100,13 +97,6 @@ function scheduleTick(doc: Document, s: DocScheduler) {
         s.drivers.delete(driver);
       }
     }
-    for (const hook of [...s.afterStepHooks]) {
-      try {
-        hook(dt);
-      } catch {
-        // 单条后置钩子异常不得阻断共享 rAF 主循环
-      }
-    }
     if (active) scheduleTick(doc, s);
     else s.lastNow = 0;
   });
@@ -121,20 +111,6 @@ export function driveMotion(driver: MotionDriver, doc?: Document): () => void {
   scheduleTick(targetDoc, s);
   return () => {
     s.drivers.delete(driver);
-  };
-}
-
-/** WebGL2 引擎挂接在所有 layout drivers 之后的同帧绘制钩子。 */
-export function registerAfterMotionHook(
-  hook: (dt: number) => void,
-  doc?: Document,
-): () => void {
-  const targetDoc = doc ?? (typeof document !== "undefined" ? document : null);
-  if (!targetDoc) return () => {};
-  const s = getScheduler(targetDoc);
-  s.afterStepHooks.add(hook);
-  return () => {
-    s.afterStepHooks.delete(hook);
   };
 }
 
@@ -197,8 +173,8 @@ export function attachPopupMotion(
   let wroteInline = false;
   const touchedProps =
     kind === "rise"
-      ? (["transform", "opacity", "filter"] as const)
-      : (["translate", "scale", "opacity", "filter"] as const);
+      ? (["transform", "opacity"] as const)
+      : (["translate", "scale", "opacity"] as const);
   let savedInline: Array<readonly [string, string, string]> | null = null;
 
   const snapshotInlineStyles = () => {
@@ -241,11 +217,10 @@ export function attachPopupMotion(
 
   const applyFrame = (p: number, cross: number, calm: number) => {
     snapshotInlineStyles();
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     const side = options.getSide?.() ?? (panelEl.getAttribute("data-side") as "top" | "bottom" | "left" | "right") ?? "bottom";
     const alongY = side === "top" || side === "bottom";
 
-    // 使用 CSS 独立变换属性 translate / scale（不碰 transform），避免与 Floating UI / 居中位移冲突
+    // 纯合成层属性（translate / scale / transform / opacity），不写 filter 避免每帧重光栅化
     if (kind === "grow") {
       const { px, py } = computeGrowAxes(p, alongY);
       const sx = clamp(lerp(0.92, 1, px), 0.85, 1.04);
@@ -254,45 +229,30 @@ export function attachPopupMotion(
       const dirX = side === "left" ? 6 : side === "right" ? -6 : 0;
       const tx = dirX * (1 - clamp(px));
       const ty = dirY * (1 - clamp(py));
-      const soft = formatSafeBlur(
-        MOTION_GROW.contentBlurPx * (1 - smoothstep(MOTION_GROW.contentFrom, MOTION_GROW.contentTo, clamp(p))),
-        dpr,
-      );
       panelEl.style.translate = `${tx.toFixed(2)}px ${ty.toFixed(2)}px`;
       panelEl.style.scale = `${sx.toFixed(4)} ${sy.toFixed(4)}`;
       panelEl.style.opacity = clamp(smoothstep(0, 0.35, p)).toFixed(3);
-      if (soft) panelEl.style.filter = soft;
-      else panelEl.style.removeProperty("filter");
     } else if (kind === "morph") {
       const sx = clamp(lerp(0.9, 1, alongY ? cross : p), 0.82, MOTION_MORPH.maxStretch);
       const sy = clamp(lerp(0.88, 1, alongY ? p : cross), 0.82, MOTION_MORPH.maxStretch);
       const ty = (side === "top" ? 5 : -5) * (1 - clamp(p));
-      const soft = formatSafeBlur(MOTION_MORPH.contentBlurPx * (1 - clamp(calm)), dpr);
       panelEl.style.translate = `0px ${ty.toFixed(2)}px`;
       panelEl.style.scale = `${sx.toFixed(4)} ${sy.toFixed(4)}`;
       panelEl.style.opacity = clamp(smoothstep(0, 0.3, calm)).toFixed(3);
-      if (soft) panelEl.style.filter = soft;
-      else panelEl.style.removeProperty("filter");
     } else if (kind === "arrive") {
       const s = lerp(MOTION_ARRIVE.startScale, 1, p);
       const offset = MOTION_ARRIVE.startOffsetPx * (1 - p);
       const tx = side === "right" ? offset : side === "left" ? -offset : 0;
       const ty = side === "top" ? -offset : side === "bottom" ? offset : 0;
-      const soft = formatSafeBlur(MOTION_ARRIVE.contentBlurPx * (1 - clamp(calm)), dpr);
       panelEl.style.translate = `${tx.toFixed(2)}px ${ty.toFixed(2)}px`;
       panelEl.style.scale = `${s.toFixed(4)}`;
       panelEl.style.opacity = clamp(smoothstep(0, 0.35, calm)).toFixed(3);
-      if (soft) panelEl.style.filter = soft;
-      else panelEl.style.removeProperty("filter");
     } else {
       // rise (Dialog / ConfirmHost)：宿主用 CSS `translate: -50% -50%` 居中，走 transform 与其叠加而不覆盖居中
       const s = lerp(MOTION_RISE.startScale, 1, p);
       const ty = MOTION_RISE.startOffsetY * (1 - p);
-      const soft = formatSafeBlur(MOTION_RISE.contentBlurPx * (1 - clamp(calm)), dpr);
       panelEl.style.transform = `translate3d(0px, ${ty.toFixed(2)}px, 0px) scale(${s.toFixed(4)})`;
       panelEl.style.opacity = clamp(smoothstep(0, 0.4, calm)).toFixed(3);
-      if (soft) panelEl.style.filter = soft;
-      else panelEl.style.removeProperty("filter");
     }
     options.onFrame?.();
   };
@@ -617,7 +577,6 @@ export function attachAccordionMotion(contentEl: HTMLElement): AccordionMotionHa
     if (!inner) return;
     inner.style.removeProperty("opacity");
     inner.style.removeProperty("translate");
-    inner.style.removeProperty("filter");
   };
 
   const applyInstant = (open: boolean) => {
@@ -662,7 +621,6 @@ export function attachAccordionMotion(contentEl: HTMLElement): AccordionMotionHa
       heightSpring.v = 0;
     }
     const targetH = open ? fullHeight : 0;
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
 
     contentEl.setAttribute("data-mw-motion", "entering");
     contentEl.style.overflow = "hidden";
@@ -687,9 +645,6 @@ export function attachAccordionMotion(contentEl: HTMLElement): AccordionMotionHa
         const ratio = clamp(h / Math.max(fullHeight, 1));
         inner.style.opacity = clamp(smoothstep(0.08, 0.85, ratio)).toFixed(3);
         inner.style.translate = `0px ${((1 - ratio) * -6).toFixed(2)}px`;
-        const soft = formatSafeBlur(2.2 * (1 - ratio), dpr);
-        if (soft) inner.style.filter = soft;
-        else inner.style.removeProperty("filter");
       }
 
       if (!moving) {
@@ -774,7 +729,6 @@ export function attachSwitchMotion(
     if (
       destroyed ||
       prefersReducedMotion() ||
-      rootEl.hasAttribute("data-mw-lens-ready") ||
       !(measureTravel() > 0)
     ) {
       pos.x = target;
@@ -883,7 +837,7 @@ export function attachSliderMotion(rootEl: HTMLElement): () => void {
   };
 
   const kick = () => {
-    if (destroyed || prefersReducedMotion() || rootEl.hasAttribute("data-mw-lens-ready")) {
+    if (destroyed || prefersReducedMotion()) {
       clear();
       return;
     }
@@ -893,7 +847,7 @@ export function attachSliderMotion(rootEl: HTMLElement): () => void {
         cancelDrive = null;
         return false;
       }
-      if (prefersReducedMotion() || rootEl.hasAttribute("data-mw-lens-ready")) {
+      if (prefersReducedMotion()) {
         cancelDrive = null;
         clear();
         return false;
@@ -1091,7 +1045,6 @@ export function attachRevealMotion(
     wrapEl.style[prop] = open ? "" : "0px";
     innerEl.style.opacity = open ? "1" : "0";
     innerEl.style.removeProperty("translate");
-    innerEl.style.removeProperty("filter");
     sizeSpring.v = 0;
     sizeSpring.x = open ? measure() : 0;
   };
@@ -1114,7 +1067,6 @@ export function attachRevealMotion(
       sizeSpring.v = 0;
     }
     const target = open ? full : 0;
-    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     wrapEl.style.overflow = "hidden";
     wrapEl.style[prop] = `${Math.max(0, sizeSpring.x).toFixed(2)}px`;
 
@@ -1135,9 +1087,6 @@ export function attachRevealMotion(
       const shift = (1 - ratio) * -4;
       innerEl.style.translate =
         axis === "height" ? `0px ${shift.toFixed(2)}px` : `${shift.toFixed(2)}px 0px`;
-      const soft = formatSafeBlur(MOTION_REVEAL.contentBlurPx * (1 - ratio), dpr);
-      if (soft) innerEl.style.filter = soft;
-      else innerEl.style.removeProperty("filter");
 
       if (!moving) {
         cancelDrive = null;
@@ -1158,7 +1107,6 @@ export function attachRevealMotion(
       wrapEl.style.removeProperty(prop);
       innerEl.style.removeProperty("opacity");
       innerEl.style.removeProperty("translate");
-      innerEl.style.removeProperty("filter");
     },
   };
 }
@@ -1169,13 +1117,11 @@ export function playSwapMotion(
 ): () => void {
   if (prefersReducedMotion()) return () => {};
   const spring: Spring = { x: 0, v: 0 };
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   const startedAt = performance.now();
 
   const clear = () => {
     el.style.removeProperty("opacity");
     el.style.removeProperty("translate");
-    el.style.removeProperty("filter");
   };
 
   const apply = (p: number) => {
@@ -1183,11 +1129,6 @@ export function playSwapMotion(
     el.style.opacity = clamp(smoothstep(0, 0.7, t)).toFixed(3);
     if (mode === "slide" || mode === "blur") {
       el.style.translate = `0px ${((1 - t) * 4).toFixed(2)}px`;
-    }
-    if (mode === "blur") {
-      const soft = formatSafeBlur(3.2 * (1 - t), dpr);
-      if (soft) el.style.filter = soft;
-      else el.style.removeProperty("filter");
     }
   };
 

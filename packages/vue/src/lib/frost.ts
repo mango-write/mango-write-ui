@@ -12,6 +12,7 @@ import {
   type FrostConfigSnapshot,
   type FrostExperimentalFlags,
   type FrostPreset,
+  type FrostSurfaceOptions,
   type FrostTierPreference,
   type FrostVariant,
   type ResolvedFrostTier,
@@ -28,8 +29,6 @@ import {
   setMotionTempo,
   subscribeFrostConfig,
   type FrostInitOptions,
-  type FrostSurfaceHandle,
-  type FrostSurfaceOptions,
   type PopupMotionHandle,
 } from "@mango-write/ui-core/runtime/frost";
 import {
@@ -100,7 +99,7 @@ export interface UseFrostSurfaceOptions {
   disabled?: MaybeRefOrGetter<boolean>;
   live?: MaybeRefOrGetter<boolean>;
   choices?: MaybeRefOrGetter<boolean>;
-  /** 附加液态弹簧浮层入场动效（grow / morph / rise） */
+  /** 附加物理弹簧浮层入场动效（grow / morph / rise / arrive） */
   motion?: PopupMotionKind;
   /** 搭配 motion 使用的受控开关状态 */
   open?: MaybeRefOrGetter<boolean>;
@@ -134,84 +133,38 @@ function resolveElement(target: FrostTargetLike): HTMLElement | null {
 }
 
 /**
- * 显式注册单个浮层/面板的液态玻璃霜表面与物理动效：
- * - 仅在 resolvedTier === "liquid" 且 !disabled 时懒加载并挂接 WebGL2 渲染器；
- * - 降级到 lightweight / solid 或最大化实底（disabled=true）时即时清理画布，零残留；
- * - 物理弹簧动效（motion）独立于 WebGL，全性能档位均保持丝滑手感。
+ * 为浮层/面板挂接合成层物理弹簧动效（grow / morph / rise / arrive）；
+ * 霜材质本身由纯原生 CSS `.mw-frost` / `.mw-frost--thick` 承载，零主线程开销。
  */
 export function useFrostSurface(
   target: MaybeRefOrGetter<FrostTargetLike>,
   options: UseFrostSurfaceOptions = {},
 ) {
-  let surfaceHandle: FrostSurfaceHandle | null = null;
   let motionHandle: PopupMotionHandle | null = null;
   let boundEl: HTMLElement | null = null;
-  let bindSeq = 0;
-
-  const cleanupSurface = () => {
-    bindSeq += 1;
-    surfaceHandle?.destroy();
-    surfaceHandle = null;
-  };
 
   const cleanupMotion = () => {
     motionHandle?.destroy();
     motionHandle = null;
   };
 
-  const syncSurface = (el: HTMLElement | null, cfg: FrostConfigSnapshot) => {
-    const disabled = Boolean(toValue(options.disabled));
-    const variant = toValue(options.variant) ?? "regular";
-    const live = Boolean(toValue(options.live));
-    const choices = options.choices === undefined ? true : Boolean(toValue(options.choices));
-
-    if (!el || disabled || cfg.resolvedTier !== "liquid") {
-      cleanupSurface();
-      return;
-    }
-
-    if (surfaceHandle && boundEl === el) {
-      surfaceHandle.update({ variant, disabled, live, choices });
-      return;
-    }
-
-    cleanupSurface();
-    const seq = ++bindSeq;
-    void import("@mango-write/ui-core/runtime/frost").then(({ bindFrostSurface }) => {
-      if (seq !== bindSeq || !el.isConnected) return;
-      if (getFrostConfig().resolvedTier !== "liquid" || Boolean(toValue(options.disabled))) return;
-      surfaceHandle = bindFrostSurface(el, { variant, disabled, live, choices });
-    });
-  };
-
   const cfgRef = useFrostConfig();
 
   watch(
-    [
-      () => resolveElement(toValue(target)),
-      () => cfgRef.value,
-      () => Boolean(toValue(options.disabled)),
-      () => toValue(options.variant),
-      () => Boolean(toValue(options.live)),
-      () => options.choices === undefined ? true : Boolean(toValue(options.choices)),
-    ],
-    ([el, cfg]) => {
-      if (el !== boundEl) {
-        cleanupMotion();
-        cleanupSurface();
-        boundEl = el;
-        if (el && options.motion) {
-          motionHandle = attachPopupMotion(el, options.motion, {
-            getTempo: () => cfgRef.value.tempo,
-            getSide: () => toValue(options.side) ?? "bottom",
-            onFrame: () => surfaceHandle?.refresh(),
-          });
-          if (Boolean(toValue(options.open))) {
-            motionHandle.setOpen(true);
-          }
+    () => resolveElement(toValue(target)),
+    (el) => {
+      if (el === boundEl) return;
+      cleanupMotion();
+      boundEl = el;
+      if (el && options.motion) {
+        motionHandle = attachPopupMotion(el, options.motion, {
+          getTempo: () => cfgRef.value.tempo,
+          getSide: () => toValue(options.side) ?? "bottom",
+        });
+        if (Boolean(toValue(options.open))) {
+          motionHandle.setOpen(true);
         }
       }
-      syncSurface(el, cfg);
     },
     { immediate: true, flush: "post" },
   );
@@ -229,12 +182,11 @@ export function useFrostSurface(
 
   onBeforeUnmount(() => {
     cleanupMotion();
-    cleanupSurface();
     boundEl = null;
   });
 
   return {
-    refresh: () => surfaceHandle?.refresh(),
+    refresh: () => {},
   };
 }
 
@@ -251,39 +203,14 @@ export interface FrostSurfaceDirectiveValue {
 interface DirectiveState {
   host: HTMLElement;
   opts: FrostSurfaceDirectiveValue;
-  surface: FrostSurfaceHandle | null;
   motion: PopupMotionHandle | null;
-  unsub: () => void;
-  bindSeq: number;
   lastOpen: boolean;
 }
 
 const directiveStates = new WeakMap<HTMLElement, DirectiveState>();
 
-function syncDirectiveSurface(state: DirectiveState, cfg: FrostConfigSnapshot) {
-  const host = state.host;
-  const { variant = "regular", disabled = false, live = false, choices = true } = state.opts;
-  if (disabled || cfg.resolvedTier !== "liquid") {
-    state.bindSeq += 1;
-    state.surface?.destroy();
-    state.surface = null;
-    return;
-  }
-  if (state.surface) {
-    state.surface.update({ variant, disabled, live, choices });
-    return;
-  }
-  const seq = ++state.bindSeq;
-  void import("@mango-write/ui-core/runtime/frost").then(({ bindFrostSurface }) => {
-    if (seq !== state.bindSeq || !host.isConnected) return;
-    if (getFrostConfig().resolvedTier !== "liquid" || state.opts.disabled) return;
-    state.surface = bindFrostSurface(host, { variant, disabled, live, choices });
-  });
-}
-
 /**
- * Vue 指令：直接挂在 Reka UI / 原生浮层根元素上（与 v-scroll-fade / v-tooltip 同风格），
- * 规避跨 Portal 的模板 ref 所有权问题，自动管理 WebGL2 液态霜与物理弹簧生命周期。
+ * Vue 指令：挂在 Reka UI / 原生浮层根元素上，自动下钻 Popper 包裹层并驱动合成层弹簧入场。
  */
 export const vFrostSurface: Directive<HTMLElement, FrostSurfaceDirectiveValue | undefined> = {
   mounted(el, binding) {
@@ -292,23 +219,17 @@ export const vFrostSurface: Directive<HTMLElement, FrostSurfaceDirectiveValue | 
     const state: DirectiveState = {
       host,
       opts,
-      surface: null,
       motion: null,
-      unsub: () => {},
-      bindSeq: 0,
       lastOpen: Boolean(opts.open),
     };
     if (opts.motion) {
       state.motion = attachPopupMotion(host, opts.motion, {
         getTempo: () => getFrostConfig().tempo,
         getSide: () => state.opts.side ?? "bottom",
-        onFrame: () => state.surface?.refresh(),
       });
       if (opts.open) state.motion.setOpen(true);
     }
-    state.unsub = subscribeFrostConfig((cfg) => syncDirectiveSurface(state, cfg));
     directiveStates.set(el, state);
-    syncDirectiveSurface(state, getFrostConfig());
   },
   updated(el, binding) {
     const state = directiveStates.get(el);
@@ -321,7 +242,6 @@ export const vFrostSurface: Directive<HTMLElement, FrostSurfaceDirectiveValue | 
       state.motion = attachPopupMotion(state.host, next.motion, {
         getTempo: () => getFrostConfig().tempo,
         getSide: () => state.opts.side ?? "bottom",
-        onFrame: () => state.surface?.refresh(),
       });
     } else if (!next.motion && state.motion) {
       state.motion.destroy();
@@ -332,15 +252,11 @@ export const vFrostSurface: Directive<HTMLElement, FrostSurfaceDirectiveValue | 
       state.lastOpen = nextOpen;
       state.motion.setOpen(nextOpen);
     }
-    syncDirectiveSurface(state, getFrostConfig());
   },
   beforeUnmount(el) {
     const state = directiveStates.get(el);
     if (!state) return;
-    state.bindSeq += 1;
-    state.unsub();
     state.motion?.destroy();
-    state.surface?.destroy();
     directiveStates.delete(el);
   },
 };

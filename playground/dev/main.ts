@@ -15,19 +15,7 @@ import {
 import "./style.css";
 
 initTheme({ storageKey: "mango-write-ui:dev-theme" });
-const frostSnap = initFrost({ storageKey: "mango-write-ui:dev-frost" });
-if (frostSnap.resolvedTier === "liquid" && typeof window !== "undefined") {
-  const warm = () => {
-    void import("@mango-write/ui-core/runtime/frost").then(({ prewarmFrostEngine }) => {
-      prewarmFrostEngine();
-    });
-  };
-  if (typeof window.requestIdleCallback === "function") {
-    window.requestIdleCallback(warm, { timeout: 600 });
-  } else {
-    window.setTimeout(warm, 120);
-  }
-}
+initFrost({ storageKey: "mango-write-ui:dev-frost" });
 
 const i18n = createI18n({
   legacy: false,

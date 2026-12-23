@@ -72,17 +72,6 @@
   transition: none;
 }
 
-/* WebGL2 微透镜就绪后由画布接管轨道与液态折射胶囊，DOM 保留无障碍焦点框与点击区域 */
-.mw-toggle-switch[data-mw-lens-ready],
-.mw-toggle-switch[data-mw-lens-ready]:hover {
-  background-color: transparent !important;
-  border-color: transparent !important;
-}
-
-.mw-toggle-switch[data-mw-lens-ready] .mw-toggle-switch__thumb {
-  opacity: 0;
-}
-
 @media (pointer: coarse) {
   .mw-toggle-switch::after {
     content: "";
@@ -113,10 +102,6 @@
   .mw-toggle-switch[data-state="checked"] .mw-toggle-switch__thumb {
     background-color: HighlightText;
     border-color: HighlightText;
-  }
-
-  .mw-toggle-switch[data-mw-lens-ready] .mw-toggle-switch__thumb {
-    opacity: 1;
   }
 
   .mw-toggle-switch:focus-visible {

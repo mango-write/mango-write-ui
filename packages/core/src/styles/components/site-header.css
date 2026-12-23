@@ -17,8 +17,11 @@
     border-color var(--duration-slow) var(--ease-standard);
 }
 
+/* .mw-frost 来自后加载的 base.css 且写四边 border 简写；用双类特异性锁死顶栏只留底边，避免滚动加霜时顶边从 0→1px 导致内层漂移。 */
+.mw-site-header.mw-frost,
 .mw-site-header.scrolled,
 .mw-site-header.is-drawer-open {
+  border-width: 0 0 var(--border-width);
   border-color: var(--border-subtle);
   box-shadow: var(--shadow-raised);
 }

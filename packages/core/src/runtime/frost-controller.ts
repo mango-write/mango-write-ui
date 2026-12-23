@@ -2,7 +2,7 @@
  * MangoWrite UI · 全组件库霜材质与动效节拍浏览器控制器（仅桌面浏览器运行时子路径）
  *
  * 统一维护 <html data-frost-tier data-frost-preset data-motion-tempo style="--frost-opacity: ...">，
- * 自动探测 WebGL2 / GPU 硬件能力、prefers-reduced-transparency 与 html.mw-lowfx，
+ * 探测 backdrop-filter、prefers-reduced-transparency、forced-colors 与 html.mw-lowfx，
  * 供 @mango-write/ui-vue 与 @mango-write/ui-react 共享同一份全局材质状态。
  */
 import {
@@ -10,9 +10,9 @@ import {
   DEFAULT_FROST_OPACITY,
   DEFAULT_FROST_STORAGE_KEY,
   DEFAULT_FROST_TIER,
-  detectLowEndDevice,
   FROST_PRESET_OPACITY,
   matchFrostPreset,
+  parseFrostTier,
   parsePersistedFrostState,
   resolveFrostTier,
   serializeFrostState,
@@ -20,6 +20,7 @@ import {
   type FrostConfigSnapshot,
   type FrostExperimentalFlags,
   type FrostPreset,
+  type FrostSurfaceOptions,
   type FrostTierPreference,
   type ResolvedFrostTier,
 } from "../headless/frost-core.js";
@@ -30,6 +31,7 @@ export type {
   FrostConfigSnapshot,
   FrostExperimentalFlags,
   FrostPreset,
+  FrostSurfaceOptions,
   FrostTierPreference,
   MotionTempo,
   ResolvedFrostTier,
@@ -54,41 +56,10 @@ let opacity = DEFAULT_FROST_OPACITY;
 let tierPreference: FrostTierPreference = DEFAULT_FROST_TIER;
 let tempo: MotionTempo = "default";
 let experimental: FrostExperimentalFlags = { pull: false, cohesion: false };
-let cachedCaps: FrostCapabilities | null = null;
-let webglBroken = false;
 let initialized = false;
 let teardownWatchers: (() => void) | null = null;
 
 const listeners = new Set<Listener>();
-
-function probeWebGL2AndGpu(): { hasWebGL2: boolean; rendererString?: string } {
-  if (webglBroken || typeof document === "undefined") return { hasWebGL2: false };
-  try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2", {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      failIfMajorPerformanceCaveat: true,
-    });
-    if (!gl) return { hasWebGL2: false };
-    let rendererString: string | undefined;
-    try {
-      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-      if (dbg) {
-        const raw = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
-        if (typeof raw === "string") rendererString = raw;
-      }
-    } catch {
-      // 部分隐私浏览器屏蔽渲染器字符串，按可用处理
-    }
-    const lose = gl.getExtension("WEBGL_lose_context");
-    lose?.loseContext();
-    return { hasWebGL2: true, rendererString };
-  } catch {
-    return { hasWebGL2: false };
-  }
-}
 
 function readCapabilities(): FrostCapabilities {
   const root = pickRoot();
@@ -108,35 +79,7 @@ function readCapabilities(): FrostCapabilities {
   const lowFxClass =
     !!root?.classList.contains("mw-lowfx") || root?.dataset.fx === "low";
 
-  if (!cachedCaps) {
-    const gpu = probeWebGL2AndGpu();
-    const nav =
-      typeof navigator !== "undefined"
-        ? (navigator as Navigator & { deviceMemory?: number })
-        : undefined;
-    const coarsePointer =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(pointer: coarse)").matches;
-    const isLowEndDevice = detectLowEndDevice({
-      hardwareConcurrency: nav?.hardwareConcurrency,
-      deviceMemory: nav?.deviceMemory,
-      rendererString: gpu.rendererString,
-      coarsePointer,
-    });
-    cachedCaps = {
-      hasWebGL2: gpu.hasWebGL2,
-      isLowEndDevice,
-      supportsBackdropFilter,
-      prefersReducedTransparency,
-      lowFxClass,
-      forcedColors,
-    };
-  }
-
   return {
-    ...cachedCaps,
-    hasWebGL2: cachedCaps.hasWebGL2 && !webglBroken,
     supportsBackdropFilter,
     prefersReducedTransparency,
     lowFxClass,
@@ -224,7 +167,6 @@ function ensureWatchers() {
       "(prefers-reduced-transparency: reduce)",
       "(forced-colors: active)",
       "(prefers-reduced-motion: reduce)",
-      "(prefers-color-scheme: dark)",
     ];
     for (const q of queries) {
       window.matchMedia(q).addEventListener?.("change", onEnvChange, { signal: ac.signal });
@@ -263,7 +205,7 @@ export function initFrost(options: FrostInitOptions = {}): FrostConfigSnapshot {
   opacity = clampFrostOpacity(
     persisted.opacity ?? options.defaultOpacity ?? DEFAULT_FROST_OPACITY,
   );
-  tierPreference = persisted.tier ?? options.defaultTier ?? DEFAULT_FROST_TIER;
+  tierPreference = parseFrostTier(persisted.tier ?? options.defaultTier ?? DEFAULT_FROST_TIER);
   tempo = parseMotionTempo(persisted.tempo ?? options.defaultTempo ?? "default");
   experimental = {
     pull: persisted.pull ?? false,
@@ -283,7 +225,7 @@ export function getFrostConfig(): FrostConfigSnapshot {
   return snap;
 }
 
-/** 全组件库连续调节霜不透明度（0 ~ 1，类 iOS 26 统一调节）。 */
+/** 全组件库连续调节霜不透明度（0 ~ 1）。 */
 export function setFrostOpacity(nextOpacity: number): FrostConfigSnapshot {
   opacity = clampFrostOpacity(nextOpacity);
   initialized = true;
@@ -297,10 +239,9 @@ export function setFrostPreset(preset: FrostPreset): FrostConfigSnapshot {
   return setFrostOpacity(FROST_PRESET_OPACITY[preset]);
 }
 
-/** 切换全局性能/降级档位：auto / liquid / lightweight / solid。 */
+/** 切换全局性能/降级档位：auto / lightweight / solid。 */
 export function setFrostTier(nextTier: FrostTierPreference): FrostConfigSnapshot {
-  tierPreference = nextTier;
-  if (nextTier === "liquid") webglBroken = false;
+  tierPreference = parseFrostTier(nextTier);
   initialized = true;
   ensureWatchers();
   persistState();
@@ -327,12 +268,6 @@ export function setFrostExperimental(
   return emitChange();
 }
 
-/** 运行时 WebGL2 上下文彻底丢失时调用，将整库无缝回退到轻量级 CSS 霜。 */
-export function notifyFrostWebGLLost(): FrostConfigSnapshot {
-  webglBroken = true;
-  return emitChange();
-}
-
 export function subscribeFrostConfig(listener: Listener): () => void {
   ensureWatchers();
   listeners.add(listener);
@@ -345,8 +280,6 @@ export function subscribeFrostConfig(listener: Listener): () => void {
 export function resetFrostController() {
   teardownWatchers?.();
   listeners.clear();
-  cachedCaps = null;
-  webglBroken = false;
   initialized = false;
   opacity = DEFAULT_FROST_OPACITY;
   tierPreference = DEFAULT_FROST_TIER;

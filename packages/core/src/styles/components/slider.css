@@ -148,18 +148,6 @@
   box-shadow: var(--focus-shadow);
 }
 
-/* WebGL2 微透镜就绪后由画布接管轨道、刻度与液态透镜滑块；键盘焦点环保留在根容器 */
-.mw-slider[data-mw-lens-ready] .mw-slider__track,
-.mw-slider[data-mw-lens-ready] .mw-slider__ticks,
-.mw-slider[data-mw-lens-ready] .mw-slider__handle {
-  opacity: 0;
-}
-
-.mw-slider[data-mw-lens-ready]:has(.mw-slider__input:focus-visible) {
-  border-radius: var(--radius-full);
-  box-shadow: var(--focus-shadow);
-}
-
 @media (pointer: coarse) {
   .mw-slider {
     --_sl-hit: var(--hit-min);
@@ -214,12 +202,6 @@
   .mw-slider[data-disabled] .mw-slider__handle {
     background-color: Canvas;
     border-color: GrayText;
-  }
-
-  .mw-slider[data-mw-lens-ready] .mw-slider__track,
-  .mw-slider[data-mw-lens-ready] .mw-slider__ticks,
-  .mw-slider[data-mw-lens-ready] .mw-slider__handle {
-    opacity: 1;
   }
 }
 

@@ -98,10 +98,8 @@ body {
 }
 
 /* 霜（Frost）· 唯一的浮层材质 ─────────────────────────────────────────────
-   高不透明度底色保证上层文字可读，模糊暗示「底下有内容」，配斜向微光与顶缘内高光。
-   桌面高端设备通过显式注册升级为 WebGL2 液态玻璃霜（data-mw-frost-ready 隐藏底层 CSS 霜）；
-   低性能设备、无 WebGL2 或 data-frost-tier="lightweight" 无缝回退至下方轻量级 CSS 霜，
-   并统一响应全局 --frost-opacity（0 ~ 1）与 data-frost-preset 预设。
+   高不透明度底色保证上层文字可读，原生 GPU backdrop-filter 模糊暗示「底下有内容」，配斜向微光与顶缘内高光。
+   统一响应全局 --frost-opacity（0 ~ 1）与 data-frost-preset 预设，在降级档落回不透明 --frost-fallback。
    霜面内部只允许半透明填充（--fill-* / *-subtle / --control-bg）。 */
 [data-frost-preset="clear"] {
   --frost-opacity: 0.35;
@@ -180,70 +178,10 @@ body {
   box-shadow: var(--frost-highlight), var(--shadow-overlay);
 }
 
-/* WebGL2 液态玻璃霜接管态：仅接管背景/滤镜/材质边，绝不以 !important 吞掉 :focus-visible 或 [data-invalid] 边框与焦点环。 */
-:where([data-mw-frost-host]) {
-  position: relative;
-  isolation: isolate;
-}
-
-.mw-frost-canvas {
-  position: absolute;
-  z-index: -1;
-  max-width: none;
-  pointer-events: none;
-}
-
-[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
-  background-color: transparent !important;
-  background-image: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-
-[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
-  border-color: transparent;
-}
-
-/* 交由 WebGL2 着色器绘制连续无台阶的弧面高光与极细边线；浮层只留纯外投影，贴边顶栏保持无投影 */
-[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(.mw-site-header):not([data-mw-frost-flat]):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
-  box-shadow: var(--shadow-floating);
-}
-
-.mw-frost--thick[data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized):not(:focus-visible):not([data-focused="true"]):not([data-invalid="true"]):not([data-invalid=""]):not([aria-invalid="true"]) {
-  box-shadow: var(--shadow-overlay);
-}
-
-.mw-site-header[data-mw-frost-host][data-mw-frost-ready] {
-  border-bottom-color: var(--border-subtle);
-  box-shadow: none;
-}
-
-[data-mw-frost-flat][data-mw-frost-host][data-mw-frost-ready] {
-  box-shadow: none;
-}
-
 /* JS 物理弹簧接管入场与保持态期间，屏蔽宿主 CSS 入场关键帧（避免落稳后重播第二遍）；关闭期自动恢复退场动画 */
 [data-mw-motion="entering"]:not([data-state="closed"]),
 [data-mw-motion="open"]:not([data-state="closed"]) {
   animation-name: none !important;
-}
-
-html.mw-lowfx .mw-frost-canvas,
-[data-fx="low"] .mw-frost-canvas,
-[data-frost-tier="lightweight"] .mw-frost-canvas,
-[data-frost-tier="solid"] .mw-frost-canvas,
-html.mw-lowfx .mw-lens-canvas,
-[data-fx="low"] .mw-lens-canvas,
-[data-frost-tier="lightweight"] .mw-lens-canvas,
-[data-frost-tier="solid"] .mw-lens-canvas {
-  display: none !important;
-}
-
-.mw-lens-canvas {
-  position: absolute;
-  max-width: none;
-  pointer-events: none;
-  z-index: 2;
 }
 
 .mw-inlay {
@@ -261,11 +199,6 @@ html.mw-lowfx .mw-lens-canvas,
     background-color: var(--frost-fallback);
     background-image: none;
   }
-
-  .mw-frost-canvas,
-  .mw-lens-canvas {
-    display: none !important;
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -278,11 +211,6 @@ html.mw-lowfx .mw-lens-canvas,
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-
-  .mw-frost-canvas,
-  .mw-lens-canvas {
-    display: none !important;
   }
 }
 
@@ -312,11 +240,6 @@ html.mw-lowfx .mw-hovercard__panel,
 }
 
 @media (forced-colors: active) {
-  .mw-frost-canvas,
-  .mw-lens-canvas {
-    display: none !important;
-  }
-
   .mw-frost,
   .mw-frost--thick,
   .mw-glass,
@@ -331,11 +254,6 @@ html.mw-lowfx .mw-hovercard__panel,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
-  }
-
-  [data-mw-frost-host][data-mw-frost-ready]:not(.mw-dialog--maximized) {
-    background-color: Canvas !important;
-    border-color: CanvasText;
   }
 
   :where(a, button, [role="button"], [tabindex], input, select, textarea):focus-visible {
