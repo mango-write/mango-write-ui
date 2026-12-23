@@ -10,18 +10,6 @@ import {
   type RailIndicatorHandle,
   type SwitchMotionHandle,
 } from "@mango-write/ui-core/runtime/motion";
-import {
-  attachCapLens,
-  attachRailLens,
-  attachSliderLens,
-  attachSwitchLens,
-  type CapCheckState,
-  type CapLensHandle,
-  type CapLensKind,
-  type RailLensHandle,
-  type SliderLensHandle,
-  type SwitchLensHandle,
-} from "@mango-write/ui-core/runtime/lens";
 
 export interface RailIndicatorDirectiveValue {
   mode: "pill" | "underline";
@@ -31,7 +19,7 @@ export interface RailIndicatorDirectiveValue {
 
 const railHandles = new WeakMap<
   HTMLElement,
-  { handle: RailIndicatorHandle; lens: RailLensHandle | null; disabled: boolean }
+  { handle: RailIndicatorHandle; disabled: boolean }
 >();
 
 export const vRailIndicator: Directive<HTMLElement, RailIndicatorDirectiveValue> = {
@@ -40,19 +28,12 @@ export const vRailIndicator: Directive<HTMLElement, RailIndicatorDirectiveValue>
     const state = {
       disabled: Boolean(opts.disabled),
       handle: null as unknown as RailIndicatorHandle,
-      lens: null as RailLensHandle | null,
     };
     state.handle = attachRailIndicator(el, {
       mode: opts.mode,
       activeSelector: opts.activeSelector,
       isDisabled: () => state.disabled,
     });
-    if (opts.mode === "pill") {
-      state.lens = attachRailLens(el, {
-        activeSelector: opts.activeSelector,
-        disabled: state.disabled,
-      });
-    }
     railHandles.set(el, state);
   },
   updated(el, binding) {
@@ -60,13 +41,10 @@ export const vRailIndicator: Directive<HTMLElement, RailIndicatorDirectiveValue>
     if (!state) return;
     state.disabled = Boolean(binding.value.disabled);
     state.handle.sync(false);
-    state.lens?.setDisabled(state.disabled);
-    state.lens?.sync(false);
   },
   beforeUnmount(el) {
     const state = railHandles.get(el);
     state?.handle.destroy();
-    state?.lens?.destroy();
     railHandles.delete(el);
   },
 };
@@ -97,10 +75,7 @@ export type SwitchMotionDirectiveValue =
       onToggle?: (next: boolean) => void;
     };
 
-const switchHandles = new WeakMap<
-  HTMLElement,
-  { motion: SwitchMotionHandle; lens: SwitchLensHandle; onToggle?: (next: boolean) => void }
->();
+const switchHandles = new WeakMap<HTMLElement, SwitchMotionHandle>();
 
 export const vSwitchMotion: Directive<HTMLElement, SwitchMotionDirectiveValue> = {
   mounted(el, binding) {
@@ -110,35 +85,19 @@ export const vSwitchMotion: Directive<HTMLElement, SwitchMotionDirectiveValue> =
     if (!root || !thumb) return;
     const raw = binding.value;
     const checked = typeof raw === "boolean" ? raw : Boolean(raw?.checked);
-    const disabled = typeof raw === "boolean" ? false : Boolean(raw?.disabled);
-    const state = {
-      motion: attachSwitchMotion(root, thumb),
-      lens: null as unknown as SwitchLensHandle,
-      onToggle: typeof raw === "boolean" ? undefined : raw?.onToggle,
-    };
-    state.motion.setChecked(checked, true);
-    state.lens = attachSwitchLens(root, {
-      initialChecked: checked,
-      disabled,
-      onToggle: (next) => state.onToggle?.(next),
-    });
-    switchHandles.set(el, state);
+    const motion = attachSwitchMotion(root, thumb);
+    motion.setChecked(checked, true);
+    switchHandles.set(el, motion);
   },
   updated(el, binding) {
-    const state = switchHandles.get(el);
-    if (!state) return;
+    const motion = switchHandles.get(el);
+    if (!motion) return;
     const raw = binding.value;
     const checked = typeof raw === "boolean" ? raw : Boolean(raw?.checked);
-    const disabled = typeof raw === "boolean" ? false : Boolean(raw?.disabled);
-    state.onToggle = typeof raw === "boolean" ? undefined : raw?.onToggle;
-    state.motion.setChecked(checked, false);
-    state.lens.setChecked(checked);
-    state.lens.setDisabled(disabled);
+    motion.setChecked(checked, false);
   },
   beforeUnmount(el) {
-    const state = switchHandles.get(el);
-    state?.motion.destroy();
-    state?.lens.destroy();
+    switchHandles.get(el)?.destroy();
     switchHandles.delete(el);
   },
 };
@@ -152,71 +111,15 @@ export interface SliderMotionDirectiveValue {
   ticks?: readonly number[];
 }
 
-const sliderHandles = new WeakMap<
-  HTMLElement,
-  { stopMotion: () => void; lens: SliderLensHandle }
->();
+const sliderHandles = new WeakMap<HTMLElement, () => void>();
 
 export const vSliderMotion: Directive<HTMLElement, SliderMotionDirectiveValue | undefined> = {
-  mounted(el, binding) {
-    const opts = binding.value;
-    const stopMotion = attachSliderMotion(el);
-    const lens = attachSliderLens(el, {
-      initialFraction: opts?.fraction ?? 0,
-      initialStartFraction: opts?.startFraction ?? 0,
-      range: opts?.range,
-      orientation: opts?.orientation,
-      enabled: Boolean(opts?.enabled),
-      ticks: opts?.ticks,
-    });
-    sliderHandles.set(el, { stopMotion, lens });
-  },
-  updated(el, binding) {
-    const state = sliderHandles.get(el);
-    const opts = binding.value;
-    if (!state || !opts) return;
-    state.lens.setMode({ range: opts.range, orientation: opts.orientation });
-    state.lens.setEnabled(Boolean(opts.enabled));
-    state.lens.setFraction(opts.fraction, opts.startFraction);
-    state.lens.setTicks(opts.ticks ?? []);
+  mounted(el) {
+    sliderHandles.set(el, attachSliderMotion(el));
   },
   beforeUnmount(el) {
-    const state = sliderHandles.get(el);
-    state?.stopMotion();
-    state?.lens.destroy();
+    sliderHandles.get(el)?.();
     sliderHandles.delete(el);
-  },
-};
-
-export interface CapLensDirectiveValue {
-  kind: CapLensKind;
-  state: CapCheckState;
-  disabled?: boolean;
-}
-
-const capHandles = new WeakMap<HTMLElement, CapLensHandle>();
-
-export const vCapLens: Directive<HTMLElement, CapLensDirectiveValue> = {
-  mounted(el, binding) {
-    const opts = binding.value;
-    capHandles.set(
-      el,
-      attachCapLens(el, {
-        kind: opts.kind,
-        initialState: opts.state,
-        disabled: opts.disabled,
-      }),
-    );
-  },
-  updated(el, binding) {
-    const handle = capHandles.get(el);
-    if (!handle) return;
-    handle.setState(binding.value.state);
-    handle.setDisabled(Boolean(binding.value.disabled));
-  },
-  beforeUnmount(el) {
-    capHandles.get(el)?.destroy();
-    capHandles.delete(el);
   },
 };
 

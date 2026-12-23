@@ -21,7 +21,6 @@ import {
   type FrostTierPreference,
   type MotionTempo,
 } from "@mango-write/ui-vue";
-import { vFrostSurface } from "@mango-write/ui-vue/lib/frost";
 import { FRAMEWORK_OPTIONS, desktopFramework, setDesktopFramework } from "../framework";
 import { locale, setLocale, t } from "../i18n";
 
@@ -65,7 +64,6 @@ const s = {
   presetTinted: { zh: "实感", en: "Tinted" },
   tierLabel: { zh: "渲染档位", en: "Render tier" },
   tierAuto: { zh: "自动", en: "Auto" },
-  tierLiquid: { zh: "液态", en: "Liquid" },
   tierLightweight: { zh: "轻霜", en: "Light" },
   tierSolid: { zh: "实底", en: "Solid" },
   tempoLabel: { zh: "动效节拍", en: "Motion tempo" },
@@ -84,7 +82,6 @@ const frostPresets: Array<{ value: FrostPreset; label: { zh: string; en: string 
 ];
 const frostTiers: Array<{ value: FrostTierPreference; label: { zh: string; en: string } }> = [
   { value: "auto", label: s.tierAuto },
-  { value: "liquid", label: s.tierLiquid },
   { value: "lightweight", label: s.tierLightweight },
   { value: "solid", label: s.tierSolid },
 ];
@@ -113,8 +110,6 @@ function toggleLocale() {
 
 <template>
   <header
-    v-frost-surface="{ variant: 'regular', choices: false }"
-    data-mw-frost-flat=""
     class="dev-topbar mw-frost"
   >
     <RouterLink to="/" class="dev-topbar__brand" :aria-label="t(s.brandHome)">
